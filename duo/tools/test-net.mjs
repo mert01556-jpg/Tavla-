@@ -1,0 +1,18 @@
+// Gerçek ağ katmanı testi: yerel MQTT + WebRTC, yalnız aracılı MQTT, gerçek PeerJS bulutu + WebRTC.
+// aedes ve ws gerekir (npm i aedes ws) ; NODE_MODULES=<yol> ile yer verilebilir.
+import { createRequire } from 'module'; import http from 'http'; import { open } from './duo.mjs';
+const require = createRequire((process.env.NODE_MODULES || process.cwd()) + '/x.js'); const { Aedes } = require('aedes'), { WebSocketServer, createWebSocketStream } = require('ws');
+const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) process.exitCode = 1; };
+const ae = await Aedes.createBroker(), hs = http.createServer(), wss = new WebSocketServer({ server: hs }); wss.on('connection', (w, q) => ae.handle(createWebSocketStream(w), q)); await new Promise(r => hs.listen(0, r));
+const proxy = process.env.HTTPS_PROXY ? ['--proxy-server=' + process.env.HTTPS_PROXY, '--proxy-bypass-list=localhost;127.0.0.1'] : [];
+const D = await open({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns', ...proxy] }); const L = ['ws://localhost:' + hs.address().port];
+async function run(name, signal, { noRtc, wantRtc } = {}) {
+  const mk = async (n, s) => { const p = await D.ctx.newPage(); p.on('pageerror', e => { D.errors.push(String(e)); console.log('[HATA]', n, e); }); if (noRtc) await p.addInitScript(() => { delete window.RTCPeerConnection; }); await p.goto(D.base + '?ns=' + name + n); await p.waitForFunction(() => window.__duo?.app); await p.evaluate(([s, nm]) => { __duo.local.set('signal', s); __duo.local.set('name', nm); __duo.local.set('onboarded', true); }, [signal, n === 'a' ? 'Can' : 'Ayşe']); return p; };
+  const A = await mk('a'), B = await mk('b'), t = Date.now(), code = await A.evaluate(() => __duo.session.host()); await B.evaluate(c => __duo.session.join(c), code);
+  const on = p => p.waitForFunction(() => __duo.session.paired && __duo.session.online, null, { timeout: 25000 }); try { await Promise.all([on(A), on(B)]); } catch (e) { ok(false, name + ' bağlanamadı ' + JSON.stringify(await A.evaluate(() => [__duo.session.status, __duo.session.link?.channels.map(c => c.name + c.up)]))); return; }
+  ok(true, `${name}: eşleşti (${Date.now() - t} ms)`); if (wantRtc) { await A.waitForFunction(() => __duo.session.link.rtcUp, null, { timeout: 20000 }).then(() => ok(true, name + ': doğrudan bağlantı kuruldu')).catch(() => ok(false, name + ': RTC yok')); }
+  await A.evaluate(() => { for (let i = 0; i < 300; i++) __duo.store.inc('t'); __duo.store.set('big', 'ş'.repeat(60000)); }); await B.waitForFunction(() => __duo.store.count('t') === 300 && __duo.store.get('big')?.length === 60000, null, { timeout: 15000 }).then(() => ok(true, name + ': veri tam geldi')).catch(() => ok(false, name + ': veri eksik'));
+  await A.waitForTimeout(1200); console.log('  rtt', await A.evaluate(() => Math.round(__duo.session.rtt)), 'saat farkı', await B.evaluate(() => __duo.session.now() - Date.now()).then(x => x.toFixed(1)));
+  await B.reload(); const t2 = Date.now(); await on(B).then(() => ok(true, name + `: yeniden açınca kodsuz bağlandı (${Date.now() - t2} ms)`)).catch(() => ok(false, name + ': yeniden bağlanamadı')); await A.close(); await B.close();
+}
+try { await Promise.all([process.argv.includes('--yalniz-gercek') ? 0 : run('mqttrtc', { mqtt: L, peer: [] }, { wantRtc: true }), process.argv.includes('--yalniz-gercek') ? 0 : run('aracili', { mqtt: L, peer: [] }, { noRtc: true }), process.argv.includes('--gercek') ? run('peerjs', { mqtt: [], peer: ['wss://0.peerjs.com'] }, { wantRtc: true }) : 0]); } catch (e) { console.log(e); process.exitCode = 1; } finally { await D.close(); process.exit(); }

@@ -1,0 +1,169 @@
+// Link: aynı anda birkaç yoldan (WebRTC, MQTT, BroadcastChannel) çerçeve taşır, güvenilirliği kendisi sağlar.
+// Çerçeve = {i:oturum, f:karşı oturum, n:no, a:onay, q:[[seq,type,data]…], e:{kanal:[ver,obj]}, p:benimSaat, r:[onunSaati,bekleme]}
+import { Emitter, uid } from '../util.js';
+import { deriveRoom } from './crypto.js';
+import { MqttChannel, PeerChannel, BcChannel, DEFAULT_SIGNAL } from './signal.js';
+
+const mono = () => performance.timeOrigin + performance.now();
+const CHUNK = 2600;
+const fp = sdp => (/a=fingerprint:\S+ (\S+)/.exec(sdp || '') || [])[1] || '';
+
+export class Link extends Emitter {
+  /** side 'A' = kurucu (host), 'B' = katılan */
+  constructor({ secret, side, dev = false, signal, bot = null }) {
+    super(); this.side = side; this.sid = uid(8); this.peer = null; this.signal = Object.assign({}, DEFAULT_SIGNAL, signal);
+    this.connected = false; this.lastRx = 0; this.channels = []; this.rtcUp = false; this.rtt = 0; this.offset = 0; this.samples = []; this.closed = false; this.relayOnly = false;
+    this._resetPeer();
+    this._tick = setInterval(() => this.tick(), 33);
+    this._init(secret, dev);
+  }
+  async _init(secret, dev) {
+    this.room = await deriveRoom(secret); if (this.closed) return; const t = this.room.topic, add = c => { c.onmsg = s => this._sealed(s, c); c.onsignal = m => this._onPeerSig(m).catch(e => console.warn('peer', e)); c.onstate = () => { this._hello(); this.emit('channels'); }; this.channels.push(c); };
+    if (dev) add(new BcChannel(t, this.side));
+    else { for (const u of this.signal.mqtt) add(new MqttChannel(u, t, this.side)); for (const u of this.signal.peer) add(new PeerChannel(u, t, this.side)); }
+    this.dev = dev; this._online = () => { for (const c of this.channels) c.poke(); if (this.pc && this.pc.connectionState !== 'connected') this._restart(); };
+    addEventListener('online', this._online); this._vis = () => { if (!document.hidden && !this.connected) this._online(); }; document.addEventListener('visibilitychange', this._vis);
+  }
+  _resetPeer() { this.seq = 0; this.unacked = []; this.rxSeq = 0; this.eph = {}; this.rxEph = {}; this.fn = 0; this.parts = {}; this.echo = null; this.lastTx = 0; this.lastRelayTx = 0; }
+
+  // ---------- gönderme ----------
+  /** Güvenilir, sıralı mesaj */
+  send(type, data) {
+    const s = JSON.stringify(data ?? null);
+    if (s.length > CHUNK) { const id = uid(6), n = Math.ceil(s.length / CHUNK); for (let i = 0; i < n; i++) this._q('#part', [id, i, n, type, s.slice(i * CHUNK, (i + 1) * CHUNK)]); }
+    else this._q(type, data ?? null);
+    if (!this._fl) { this._fl = true; queueMicrotask(() => { this._fl = false; this.tick(true); }); }
+  }
+  _q(t, d) { this.unacked.push([++this.seq, t, d, 0]); }
+  /** Geçici durum: yalnızca en yenisi önemli (konum vb.). Aradakiler atlanabilir. */
+  state(ch, obj) { const e = this.eph[ch] ||= { v: 0 }; e.v++; e.o = obj; e.left = 3; }
+  now() { return mono() + (this.side === 'B' ? this.offset : 0); }
+
+  tick(flush) {
+    if (this.closed || !this.room) return; const t = mono();
+    if (this.connected && t - this.lastRx > (this.rtcUp ? 5000 : 8000)) this._down();
+    if (!this.connected) this._blind(t);
+    if (!this.peer) { if (t - (this._lh || 0) > 1500) this._hello(); return; }
+    const rtc = this.rtcUp, gap = rtc || this.dev ? 30 : 110, since = t - (rtc ? this.lastTx : this.lastRelayTx);
+    const rto = Math.max(rtc ? 130 : 450, this.rtt * 1.8 + 40);
+    const need = flush && this.unacked.some(q => !q[3]) || Object.values(this.eph).some(e => e.left > 0) || this.unacked.some(q => t - q[3] > rto) || this._ackDue || since > 700;
+    if (!need || since < (flush ? (rtc || this.dev ? 0 : 60) : gap - 4)) return;
+    const f = { i: this.sid, f: this.peer, n: ++this.fn, a: this.rxSeq, p: Math.round(t * 100) / 100 };
+    if (this.echo) f.r = [this.echo[0], Math.round((t - this.echo[1]) * 100) / 100];
+    let size = 0; const q = []; const cap = rtc ? 12000 : 6000;
+    for (const u of this.unacked) { if (t - u[3] < rto) continue; const l = u.len ||= JSON.stringify(u[2]).length + 30; if (q.length && size + l > cap) break; size += l; u[3] = t; q.push(u.slice(0, 3)); if (q.length > 60) break; }
+    if (q.length) f.q = q;
+    let e; for (const c in this.eph) { const x = this.eph[c]; if (x.left > 0) { x.left--; (e ||= {})[c] = [x.v, x.o]; } } if (e) f.e = e;
+    this._ackDue = false; this.lastTx = t; if (!rtc) this.lastRelayTx = t; this._raw(JSON.stringify(f));
+  }
+  _raw(s) {
+    if (globalThis.__duoOffline) return;
+    if (this.rtcUp && this.dc?.readyState === 'open') { if (this.dc.bufferedAmount < 262144) try { this.dc.send(s); return; } catch {} else return; }
+    this._relay('F' + s);
+  }
+  async _relay(s, all) { if (!this.room) return; const c = await this.room.seal(s); for (const ch of this.channels) if ((ch.relay || all) && !this.closed) ch.send(c); }
+
+  // ---------- alma ----------
+  async _sealed(s, ch) {
+    if (globalThis.__duoOffline || this.closed) return;
+    const m = await this.room.open(s); if (!m || this.closed) return;
+    if (m[0] === 'F') return this._frame(m.slice(1));
+    let o; try { o = JSON.parse(m.slice(1)); } catch { return; }
+    if (m[0] === 'H') this._onHello(o); else if (m[0] === 'S' && o.to === this.sid && o.from === this.peer) this._onSignal(o);
+  }
+  _hello() { this._lh = mono(); this._relay('H' + JSON.stringify({ i: this.sid, see: this.peer, dev: this.dev || undefined }), true); }
+  _onHello(o) {
+    if (o.i === this.sid) return;
+    if (this.peer !== o.i) { // yeni ya da yeniden başlamış partner
+      if (this._old?.has(o.i)) return; // gecikmiş eski selam
+      this._adopt(o.i); this._hello(); if (this.side === 'A') this._offer();
+    } else if (o.see !== this.sid) this._hello();
+    if (o.see === this.sid && this.dev) this._up();
+  }
+  _adopt(sid, keepRtc) {
+    const had = this.peer; this._old ||= new Set(); if (had) this._old.add(had);
+    this.peer = sid; this._resetPeer(); if (!keepRtc) this._closeRtc(); this.samples = []; if (this.connected) this._down(true); this.emit('peer', { restarted: !!had });
+  }
+  _frame(s) {
+    let f; try { f = JSON.parse(s); } catch { return; }
+    if (f.i !== this.peer || f.f !== this.sid) { if (f.f === this.sid && !this.peer) this._onHello({ i: f.i, see: this.sid }); return; }
+    const t = mono(); this.lastRx = t; this._up();
+    if (!this.echo || f.p > this.echo[0]) this.echo = [f.p, t];
+    if (f.r) this._clock(f.r, f.p, t);
+    if (f.a) while (this.unacked.length && this.unacked[0][0] <= f.a) this.unacked.shift();
+    if (f.e) for (const c in f.e) { const [v, o] = f.e[c]; if (v > (this.rxEph[c] || 0)) { this.rxEph[c] = v; this.emit('state', c, o); } }
+    if (f.q) { for (const [seq, type, data] of f.q) if (seq === this.rxSeq + 1) { this.rxSeq = seq; this._deliver(type, data); } this._ackDue = true; }
+  }
+  _deliver(type, data) {
+    if (type === '#part') { const [id, i, n, t, s] = data, p = this.parts[id] ||= []; p[i] = s; if (i === n - 1) { delete this.parts[id]; try { this.emit('msg', t, JSON.parse(p.join(''))); } catch (e) { console.error(e); } } return; }
+    this.emit('msg', type, data);
+  }
+  _clock([mine, held], theirs, t) {
+    const rtt = Math.max(0, t - mine - held); this.samples.push([rtt, theirs + rtt / 2 - t]); if (this.samples.length > 40) this.samples.shift();
+    const best = [...this.samples].sort((a, b) => a[0] - b[0]).slice(0, 5); const off = best.reduce((s, b) => s + b[1], 0) / best.length; this.rtt = best[0][0] * .3 + this.samples.slice(-8).reduce((s, b) => s + b[0], 0) / Math.min(8, this.samples.length) * .7;
+    const d = off - this.offset; this.offset = this.samples.length < 6 || Math.abs(d) > 120 ? off : this.offset + Math.max(-1.5, Math.min(1.5, d));
+  }
+  _up() { if (!this.connected) { this.connected = true; this.lastRx = mono(); this.emit('up'); } }
+  _down(quiet) { this.connected = false; if (!quiet) this.rtcUp = false; this._lh = 0; this.emit('down'); if (!this.dev && !quiet) this._restart(); this._helloSoon(); }
+  _helloSoon() { clearInterval(this._hs); this._hs = setInterval(() => { if (this.connected || this.closed) clearInterval(this._hs); else { this._hello(); for (const c of this.channels) if (!c.up) c.poke(); } }, 2500); }
+
+  // ---------- WebRTC ----------
+  _pc() {
+    if (this.pc) return this.pc; if (typeof RTCPeerConnection === 'undefined') return null;
+    const pc = this.pc = new RTCPeerConnection({ iceServers: this.signal.ice }); this._pcAt = mono(); this._cands = []; this._pcid = this.side === 'A' ? uid(5) : null;
+    pc.onicecandidate = e => e.candidate && this._sig({ c: e.candidate.toJSON() });
+    pc.ontrack = e => { this.remoteStream = e.streams[0] || new MediaStream([e.track]); this.emit('stream', this.remoteStream); };
+    pc.onconnectionstatechange = () => { if (pc !== this.pc) return; this.emit('channels'); if (pc.connectionState === 'failed') { this.rtcUp = false; this._restart(); } };
+    const dc = this.dc = pc.createDataChannel('f', { negotiated: true, id: 7, ordered: false, maxRetransmits: 0 });
+    dc.onopen = () => { if (pc !== this.pc) return; this.rtcUp = true; this.samples = []; this.lastRx = mono(); this.emit('rtc', true); this.tick(true); };
+    dc.onclose = () => { if (pc !== this.pc) return; this.rtcUp = false; this.emit('rtc', false); };
+    dc.onmessage = e => this._frame(e.data);
+    return pc;
+  }
+  _sig(o) { if (this.peer) this._relay('S' + JSON.stringify({ ...o, id: this._pcid, from: this.sid, to: this.peer })); this._peerSig(o); }
+  // --- PeerJS yolu: karşı tarafın kim olduğu bilinmeden de teklif gönderilebilir; kimlik ve parmak izi oda anahtarıyla mühürlenir ---
+  async _peerSig(o) {
+    const chs = this.channels.filter(c => c.signal && c.up); if (!chs.length || o.want) return; const id = this._pcid;
+    if (o.c) { for (const c of chs) c.signal('CANDIDATE', { id, cand: o.c }); return; }
+    const sdp = o.o || o.an, meta = { tag: await this.room.seal(JSON.stringify([this.sid, id, fp(sdp)])) }; if (this._pcid !== id) return;
+    for (const c of chs) c.signal(o.o ? 'OFFER' : 'ANSWER', { id, sdp, meta });
+  }
+  async _onPeerSig(m) {
+    if (this.closed || globalThis.__duoOffline) return; if (m.kind === 'CANDIDATE') return this._onSignal({ c: m.cand, id: m.id });
+    if (!m.sdp || typeof m.meta?.tag !== 'string') return; let t; try { t = JSON.parse(await this.room.open(m.meta.tag)); } catch { return; } if (!t || t[1] !== m.id || t[2] !== fp(m.sdp) || this._old?.has(t[0])) return;
+    if (m.kind === 'OFFER' && this.side === 'B') { if (this.peer !== t[0]) this._adopt(t[0]); if (!this.rtcUp) await this._onSignal({ o: m.sdp, id: m.id }); }
+    else if (m.kind === 'ANSWER' && this.side === 'A' && m.id === this._pcid) { if (this.peer !== t[0]) this._adopt(t[0], true); await this._onSignal({ an: m.sdp, id: m.id }); }
+  }
+  /** MQTT'ye ulaşılamıyorsa: kurucu, PeerJS üzerinden düzenli teklif yollar */
+  _blind(t) {
+    if (this.dev || this.side !== 'A' || this.rtcUp || t - (this._bl || 0) < 3000 || !this.channels.some(c => c.signal && c.up)) return; this._bl = t;
+    if (this.pc && t - this._pcAt < 14000) { if (this.pc.signalingState === 'have-local-offer' && this.pc.localDescription) this._peerSig({ o: this.pc.localDescription.sdp }); } else this._offer(true);
+  }
+  async _offer(blind) {
+    if (this.dev && !this.signal.rtcInDev) return; if (this.side !== 'A' || (!this.peer && !blind)) return; this._closeRtc(); const pc = this._pc(); if (!pc) return;
+    try {
+      this.audioTx = pc.addTransceiver('audio', { direction: 'sendrecv' }); if (this.mic) await this.audioTx.sender.replaceTrack(this.mic);
+      await pc.setLocalDescription(await pc.createOffer()); if (pc !== this.pc) return; const send = () => pc === this.pc && pc.signalingState === 'have-local-offer' && this._sig({ o: pc.localDescription.sdp });
+      send(); let n = 0; const iv = setInterval(() => { if (pc !== this.pc || pc.signalingState !== 'have-local-offer' || n++ > 6) clearInterval(iv); else send(); }, 2500);
+      clearTimeout(this._to); this._to = setTimeout(() => { if (pc === this.pc && !this.rtcUp && !this.closed) this._restart(); }, 20000);
+    } catch (e) { console.warn('rtc', e); }
+  }
+  async _onSignal(o) {
+    try {
+      if (o.want) { if (this.side === 'A' && !this.rtcUp) this._restart(); return; }
+      if (o.o) { if (this._pcid === o.id && this.pc) { if (this._ans) this._sig({ an: this._ans }); return; } this._closeRtc(); const pc = this._pc(); if (!pc) return; this._pcid = o.id; this._ans = null;
+        await pc.setRemoteDescription({ type: 'offer', sdp: o.o }); if (pc !== this.pc) return; this.audioTx = pc.getTransceivers().find(t => t.receiver.track.kind === 'audio'); if (this.audioTx) { this.audioTx.direction = 'sendrecv'; if (this.mic) await this.audioTx.sender.replaceTrack(this.mic); }
+        await pc.setLocalDescription(await pc.createAnswer()); this._ans = pc.localDescription.sdp; this._sig({ an: this._ans }); this._drain(pc, o.id); }
+      else if (o.an) { if (o.id === this._pcid && this.pc?.signalingState === 'have-local-offer') { const pc = this.pc; await pc.setRemoteDescription({ type: 'answer', sdp: o.an }); this._drain(pc, o.id); } }
+      else if (o.c) { const pc = this.pc; if (pc?.remoteDescription && o.id === this._pcid) await pc.addIceCandidate(o.c).catch(() => {}); else (this._early ||= []).push([o.id, o.c]); if (this._early?.length > 80) this._early.splice(0, 40); }
+    } catch (e) { console.warn('rtc sig', e); }
+  }
+  _drain(pc, id) { for (const [i, c] of this._early || []) if (i === id) pc.addIceCandidate(c).catch(() => {}); this._early = []; }
+  _restart() { if (this.closed || (this.dev && !this.signal.rtcInDev)) return; const t = mono(); if (t - (this._lr || 0) < 4000) { clearTimeout(this._rr); this._rr = setTimeout(() => !this.rtcUp && this._restart(), 4500); return; } this._lr = t; if (this.side === 'A') this._offer(); else this._sig({ want: 1 }); }
+  _closeRtc() { const pc = this.pc, had = this.rtcUp; this.pc = this.dc = this.audioTx = null; this.rtcUp = false; try { pc?.close(); } catch {} if (had) this.emit('rtc', false); }
+  /** Mikrofon izini bağla (null = sustur) */
+  async setMic(track) { this.mic = track; try { await this.audioTx?.sender.replaceTrack(track); } catch (e) { console.warn(e); } }
+
+  get quality() { return !this.connected ? 'yok' : this.rtcUp ? 'doğrudan' : 'aracılı'; }
+  close() { this.closed = true; clearInterval(this._tick); clearInterval(this._hs); clearTimeout(this._to); clearTimeout(this._rr); removeEventListener('online', this._online); document.removeEventListener('visibilitychange', this._vis); this._closeRtc(); for (const c of this.channels) c.close(); this.channels = []; this._m.clear(); }
+}
