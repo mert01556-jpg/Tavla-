@@ -235,6 +235,16 @@ public class MainActivity extends Activity {
                 try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(raw); } return true;
             } catch (Exception e) { return false; }
         }
+        @JavascriptInterface public boolean shareImage(String dataUrl, String name) {
+            try { try (OutputStream o = new java.io.FileOutputStream(new java.io.File(getCacheDir(), "paylas.png"))) { o.write(Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT)); }
+                runOnUiThread(() -> shareFile("paylas.png", "image/png", "Paylaş")); return true; } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public boolean saveFile(String name, String text) {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            try { ContentValues cv = new ContentValues(); cv.put(MediaStore.Downloads.DISPLAY_NAME, name.replaceAll("[^\\w.\\-]", "_")); cv.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+                Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv); if (u == null) return false;
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(text.getBytes("UTF-8")); } return true; } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "1"; } }
         @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
     }

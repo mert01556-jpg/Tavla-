@@ -5,7 +5,7 @@ import { store, local, blobs } from './store.js';
 import { audio } from './audio.js';
 import { haptic, keepAwake } from './native.js';
 import { gameById } from '../games/registry.js';
-import { toast, sheet, btn, floatEmoji, closeSheets } from './ui.js';
+import { toast, floatEmoji, closeSheets, confirmBox } from './ui.js';
 import { onGameResult } from './progress.js';
 
 /** Oyuna özel ortak sözlük (LWW, lamport saatli). İki telefonda da aynı içerik; kopma/yeniden açılmada geri yüklenir. */
@@ -32,17 +32,18 @@ export const runtime = new (class extends Emitter {
   // ---------- başlatma ----------
   /** Oyun başlat. params: oyuna özel düz JSON. {solo:true} botla; {role:'B'} soloda rol seçimi */
   async play(game, level, params = {}, { solo = !session.online, role = 'A', seed } = {}) {
-    if (this.cur && this.phase !== 'result') return; const d = { id: uid(6), game, level, params, seed: seed ?? hash(uid(8)), solo, role: solo ? role : session.side };
+    if (this.cur && this.phase !== 'result') return; if (gameById(game)?.hub && game !== '_test') return this._enter({ id: 'hub:' + game, game, level, params, seed: 1, solo: false, hub: true, role: session.side });
+    const d = { id: uid(6), game, level, params, seed: seed ?? hash(uid(8)), solo, role: solo ? role : session.side };
     if (!solo) session.send('g:invite', { id: d.id, game, level, params, seed: d.seed }); await this._enter(d);
   }
   async _enter(d, resume) {
-    this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo }; d.loaded = { me: false, peer: !!d.solo }; d.gt = 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
+    this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo || !!d.hub }; d.loaded = { me: false, peer: !!d.solo || !!d.hub }; d.gt = 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
     try { d.mod = (await import(`../games/${d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); toast('Oyun yüklenemedi: ' + e.message, { ic: 'triangle-alert' }); this.leave(); return; }
-    if (this.cur !== d) return; d.loaded.me = true; if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume }); this.emit('loaded', d); this._maybeStart();
+    if (this.cur !== d) return; d.loaded.me = true; if (d.hub) this._hubHello(); else if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume }); this.emit('loaded', d); this._maybeStart();
   }
   _mount(d, resume) {
     const role = d.role; d.root = h('div.game.fill', { dataset: { game: d.game } });
-    const tx = (k, a, b) => { if (d.solo) setTimeout(() => this.cur === d && d.botEp?.rx(k, a, b), 40); else if (k === 's') session.send('g:s', [d.id, a]); else if (k === 'm') session.send('g:m', [d.id, a, b]); else session.state('g', [d.id, a, b]); };
+    const tx = (k, a, b) => { if (d.hub && !session.online) return; if (d.solo) setTimeout(() => this.cur === d && d.botEp?.rx(k, a, b), 40); else if (k === 's') session.send('g:s', [d.id, a]); else if (k === 'm') session.send('g:m', [d.id, a, b]); else session.state('g', [d.id, a, b]); };
     d.ep = new Endpoint(role, (k, a) => tx(k, a)); d.tx = tx; if (resume?.shared) d.ep.shared.merge(resume.shared);
     this.emit('mount', d); d.ctx = this._ctx(d, d.ep, false); d.view = d.mod.create(d.ctx) || {};
     if (d.solo) { d.botEp = new Endpoint(role === 'A' ? 'B' : 'A', (k, ops) => setTimeout(() => this.cur === d && d.ep.rx(k, ops), 40)); d.botCtx = this._ctx(d, d.botEp, true); d.bot = d.mod.createBot?.(d.botCtx, d.view) || {}; }
@@ -59,6 +60,7 @@ export const runtime = new (class extends Emitter {
     const timers = new Set();
     const ctx = {
       root: isBot ? null : d.root, role, isHost: role === 'A', solo: d.solo, isBot, me, partner,
+      get partnerHere() { return d.hub ? !!d.here : true; },
       players: { A: role === 'A' ? me : partner, B: role === 'A' ? partner : me }, partnerRole,
       game: d.game, level: d.level, params: d.params, seed: d.seed, resumed: !!d.resume,
       rng: salt => rng(d.seed + ':' + (salt ?? '')),
@@ -89,6 +91,7 @@ export const runtime = new (class extends Emitter {
   setReady(v = true) { const d = this.cur; if (!d || this.phase !== 'ready' || !d.loaded.me) return; d.ready.me = v; if (!d.solo) session.send('g:ready', { id: d.id, v }); this.emit('ready', d); this._maybeStart(); }
   _maybeStart() {
     const d = this.cur; if (!d || !d.loaded.me || !d.loaded.peer) return;
+    if (d.hub) { if (!d.started) this._start(d, d.ctx.now(), 0); return; }
     if (d.resume) { if (d.solo || session.isHost) this._go(d.resume.gt || 0, 3200); return; }
     if (this.phase !== 'ready' || !d.ready.me || !d.ready.peer) return; if (d.solo || session.isHost) this._go(0, 3600);
   }
@@ -102,9 +105,9 @@ export const runtime = new (class extends Emitter {
 
   // ---------- duraklatma / kopma ----------
   _freeze(why) { const d = this.cur; if (!d || !['play', 'count'].includes(this.phase)) return false; d.gt = this.phase === 'play' ? Math.max(0, (d.ctx.now() - d.t0) / 1000) : d.gt; const was = this.phase; this._ph('pause', why); if (was === 'play' || d.started) { d.view.pause?.(why); d.bot?.pause?.(); } audio.pauseMusic?.(true); return true; }
-  pause() { const d = this.cur; if (this._freeze('me') && !d.solo) session.send('g:pause', { id: d.id }); }
-  resume() { const d = this.cur; if (!d || this.phase !== 'pause') return; if (!d.solo && !session.online) return; audio.pauseMusic?.(false); if (d.solo || session.isHost) this._go(d.gt, 3000); else session.send('g:resume', { id: d.id }); }
-  leave(silent) { const d = this.cur; if (!d) return; if (!d.solo && !silent) session.send('g:quit', { id: d.id }); this._teardown(); this.emit('leave', d); }
+  pause() { const d = this.cur; if (this._freeze('me') && !d.solo && !d.hub) session.send('g:pause', { id: d.id }); }
+  resume() { const d = this.cur; if (!d || this.phase !== 'pause') return; if (!d.solo && !d.hub && !session.online) return; audio.pauseMusic?.(false); if (d.hub) return this._start(d, d.ctx.now(), d.gt); if (d.solo || session.isHost) this._go(d.gt, 3000); else session.send('g:resume', { id: d.id }); }
+  leave(silent) { const d = this.cur; if (!d) return; if (d.hub) session.send('g:hub', { game: d.game, here: 0 }); else if (!d.solo && !silent) session.send('g:quit', { id: d.id }); this._teardown(); this.emit('leave', d); }
   _teardown() { const d = this.cur; if (!d) return; this.cur = null; clearInterval(d.iv); for (const c of [d.botCtx, d.ctx]) if (c) { c._timers.clear(); for (const f of c._off) try { f(); } catch {} } try { d.bot?.destroy?.(); d.view?.destroy?.(); } catch (e) { console.error(e); } d.root?.remove(); keepAwake(false); audio.stopMusic?.(); this._ph('idle'); }
 
   // ---------- sonuç ----------
@@ -122,27 +125,36 @@ export const runtime = new (class extends Emitter {
   /** Anı albümüne ekle: {title, text, image(dataURL), kind} — aynı key ile bir kez */
   async memory(d, { title, text, image, kind = 'oyun', key }) { if (!d.solo && !session.isHost && key === undefined) key = null; const id = key ? d.game + '.' + key : uid(8); if (store.get('album/' + id)) return; let photo; if (image) { photo = 'p' + id; await blobs.put(photo, image); } store.set('album/' + id, { title, text, photo, kind, game: d.game, day: dayKey(), at: Date.now() }); toast('Anı albüme eklendi', { ic: 'images' }); }
 
+  // ---------- merkez (ada): davet/hazır/duraklatma yok; iki telefon bağımsız girip çıkar ----------
+  _hubHello(reply) { const d = this.cur; if (d?.hub && session.online) session.send('g:hub', { game: d.game, here: 1, reply: reply ? 1 : 0, shared: d.ep.shared.d }); }
+  _hubHere(v) { const d = this.cur; if (!d?.hub || !!d.here === v) return; d.here = v; d.ep?.rx('m', v ? '#here' : '#left', null); this.emit('hub', v, d.game); }
   _net() {
+    session.onMsg('g:hub', x => { const d = this.cur; this.partnerHub = x?.here ? x.game : null; if (d?.hub && d.game === x.game && d.ep) { if (x.here) { d.ep.shared.merge(x.shared); this._hubHere(true); if (!x.reply) this._hubHello(true); } else this._hubHere(false); } else if (!x.reply) this.emit('hub', !!x.here, x.game); });
     const mine = f => (x, ...r) => { if (this.cur && x && this.cur.id === (Array.isArray(x) ? x[0] : x.id) && !this.cur.solo) f(x, this.cur, ...r); };
-    session.onMsg('g:invite', x => { if (!gameById(x?.game)) return; if (this.cur && !this.cur.solo && ['play', 'count', 'pause'].includes(this.phase)) return session.send('g:quit', { id: x.id }); if (this.cur && !this.cur.solo && this.phase === 'ready' && this.cur.id > x.id) return; this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side, invited: true }); });
+    session.onMsg('g:invite', async x => {
+      const m = gameById(x?.game), c = this.cur; if (!m || (c && c.id === x.id)) return; // aynı davet (yeniden bağlanma) → zaten içerideyiz
+      if (c && !c.solo && !c.hub && ['play', 'count', 'pause'].includes(this.phase)) return session.send('g:quit', { id: x.id });
+      if (c && !c.solo && !c.hub && this.phase === 'ready' && c.id > x.id) return; // aynı anda davet: küçük kimlik kazanır
+      if (c?.solo && ['play', 'count', 'pause'].includes(this.phase)) { if (this.phase !== 'pause') this.pause(); this._ask = x.id; const yes = await confirmBox(`${session.partner?.name || 'Partnerin'} seni çağırıyor`, `${m.title} oynamak istiyor. Bu oyunu bırakıp katılmak ister misin?`, { yes: 'Katıl', no: 'Sonra' }); if (this._ask !== x.id) return; this._ask = null; if (!yes) return session.send('g:quit', { id: x.id }); }
+      this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side, invited: true }); });
     session.onMsg('g:loaded', mine((x, d) => { d.loaded.peer = true; this.emit('ready', d); if (this.phase === 'pause' || d.started) { if (session.isHost && x.resume) this._go(d.gt, 3200); return; } this._maybeStart(); }));
     session.onMsg('g:ready', mine((x, d) => { d.ready.peer = !!x.v; d.loaded.peer = true; this.emit('ready', d); this._maybeStart(); }));
     session.onMsg('g:start', mine((x, d) => { if (!d.loaded.me) { d.resume ||= {}; } audio.pauseMusic?.(false); this._start(d, x.at, x.gt); }));
     session.onMsg('g:pause', mine(() => this._freeze('partner')));
     session.onMsg('g:resume', mine((x, d) => { if (session.isHost && this.phase === 'pause') { audio.pauseMusic?.(false); this._go(d.gt, 3000); } }));
-    session.onMsg('g:quit', mine((x, d) => { if (this.phase === 'result') { d.peerLeft = true; this.emit('ready', d); return; } toast(`${session.partner?.name || 'Partnerin'} oyundan çıktı`, { ic: 'log-out' }); this.leave(true); }));
+    session.onMsg('g:quit', x => { if (this._ask === x?.id) { this._ask = null; closeSheets(); } }); session.onMsg('g:quit', mine((x, d) => { if (this.phase === 'result') { d.peerLeft = true; this.emit('ready', d); return; } toast(`${session.partner?.name || 'Partnerin'} oyundan çıktı`, { ic: 'log-out' }); this.leave(true); }));
     session.onMsg('g:end', mine((x, d) => this._end(d, x.r)));
     session.onMsg('g:s', mine((x, d) => d.ep?.rx('s', x[1])));
     session.onMsg('g:m', mine((x, d) => d.ep?.rx('m', x[1], x[2])));
     session.onMsg('react', e => { if (typeof e === 'string' && e.length < 12) { floatEmoji(e, 'right'); audio.sfx('react'); this.cur?.ep?.rx('m', '#react', e); } });
     session.onMsg('say', t => { if (typeof t === 'string') { this.emit('say', t.slice(0, 140), session.partner); this.cur?.ep?.rx('m', '#say', t.slice(0, 140)); } });
-    session.on('offline', () => { const d = this.cur; if (d && !d.solo) { if (this.phase === 'ready') { d.ready.peer = d.loaded.peer = false; this.emit('ready', d); } else this._freeze('net'); this.emit('net', false); } });
-    session.on('online', () => { const d = this.cur; if (!d || d.solo) return; this.emit('net', true);
+    session.on('offline', () => { const d = this.cur; this.partnerHub = null; if (d?.hub) this._hubHere(false); else if (d && !d.solo) { if (this.phase === 'ready') { d.ready.peer = d.loaded.peer = false; this.emit('ready', d); } else this._freeze('net'); this.emit('net', false); } });
+    session.on('online', () => { const d = this.cur; if (!d || d.solo) return; if (d.hub) return this._hubHello(); this.emit('net', true);
       // Oyundayken yeniden bağlandık: partner uygulamayı yeniden açmış olabilir → durumu yolla
       if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
       else if (['play', 'count', 'pause'].includes(this.phase)) { this._freeze('net'); session.send('g:rejoin', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed, gt: d.gt, shared: d.ep.shared.d, side: session.side }); } });
     session.onMsg('g:rejoin', x => { const d = this.cur; if (d && d.id === x.id) { if (d.done) return session.send('g:end', { id: d.id, r: d.result }); d.ep?.shared.merge(x.shared); d.loaded.peer = true; if (session.isHost) { d.gt = Math.max(d.gt, x.gt || 0); clearTimeout(d.rj); d.rj = setTimeout(() => this.cur === d && this.phase === 'pause' && session.online && this._go(d.gt, 3000), 400); } return; }
-      if (d && !d.solo && this.phase !== 'result' && this.phase !== 'idle') return; this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side }, { gt: x.gt, shared: x.shared }).then(() => { const c = this.cur; if (c?.id === x.id) { c.loaded.peer = true; this._maybeStart(); } }); });
+      if (d && !d.solo && !d.hub && this.phase !== 'result' && this.phase !== 'idle') return; this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side }, { gt: x.gt, shared: x.shared }).then(() => { const c = this.cur; if (c?.id === x.id) { c.loaded.peer = true; this._maybeStart(); } }); });
   }
 })();
 globalThis.__duo = { session, runtime, store, local };

@@ -98,3 +98,7 @@ audio.stopMusic(fadeSn), audio.pauseMusic(bool)   // duraklatmada kabuk çağır
 audio.ctx, audio.musicBus, audio.sfxBus           // AudioContext ve GainNode'lar (kilit açılmadan önce ctx null OLABİLİR → audio.ready() promise'i)
 await audio.loadBuffer(url)  → AudioBuffer (önbellekli)
 ```
+`pitch` oran (1 = özgün), `when` mutlak `audio.ctx.currentTime` değeridir.
+
+### Merkez oyun (registry `hub:true` → ada)
+Hazır ekranı, geri sayım, bot, ortak duraklatma ve finish YOKTUR. `ctx.solo` daima false, `ctx.isBot` yok; iki telefon bağımsız girip çıkar, tek başına/çevrimdışı da açılır. `ctx.partnerHere` (bool) partner şu an adada mı; `ctx.on('#here')` / `ctx.on('#left')` olayları. Girişte iki tarafın `ctx.shared` içeriği birleşir. Ortak zaman için `ctx.now()` kullan (ctx.time() her telefonda kendi girişinden başlar). Kalıcı her şey `store`'da durur. Partner adadayken `runtime.partnerHub === 'island'`; menü bunu `runtime.on('hub', (here, game)=>…)` ile öğrenir.

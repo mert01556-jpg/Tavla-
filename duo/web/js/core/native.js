@@ -5,7 +5,7 @@ export const isApp = !!N;
 /** desen: ms sayısı ya da [titreşim, ara, titreşim…] */
 export function haptic(p = 12) {
   if (local.get('haptics', true) === false) return;
-  try { if (N?.vibrate) N.vibrate(JSON.stringify([].concat(p))); else navigator.vibrate?.(p); } catch {}
+  try { if (N?.vibrate) N.vibrate(JSON.stringify([].concat(p))); else if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch {}
 }
 haptic.tap = () => haptic(10); haptic.ok = () => haptic([14, 40, 22]); haptic.bad = () => haptic([45, 30, 45]); haptic.big = () => haptic([20, 40, 30, 40, 70]);
 let lock;

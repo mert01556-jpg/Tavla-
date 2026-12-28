@@ -12,7 +12,7 @@ export const app = {
     const token = this._tk = {}; closeSheets(); const mod = await import(`../screens/${name}.js`); if (this._tk !== token) return;
     const view = document.getElementById('view'), old = this.cur, el = h('div.screen.enter', { dataset: { screen: name } });
     if (root) this.stack = []; else if (old && !replace && old.name !== 'game') this.stack.push({ name: old.name, params: old.params });
-    try { old?.un?.(); } catch (e) { console.error(e); } old?.el.remove(); view.append(el); this.cur = { name, params, el }; this.cur.un = (await mod.mount(el, params, this)) || null; document.body.dataset.screen = name;
+    try { old?.un?.(); } catch (e) { console.error(e); } old?.el.remove(); view.append(el); const cur = this.cur = { name, params, el }; document.body.dataset.screen = name; const un = await mod.mount(el, params, this); if (this.cur !== cur) { try { un?.(); } catch (e) { console.error(e); } return; } cur.un = un || null;
   },
   /** Geri: açık sayfa → ekranın kendi onBack'i → yığın → çıkış */
   async back() {
