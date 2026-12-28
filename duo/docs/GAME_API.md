@@ -87,3 +87,14 @@ await shot(A, '/…/a.png'); /* … */ await D.close();
 // tek telefon + bot: const p = await D.bot('race', 3);   kopma: page.evaluate(()=>__duoOffline=true/false)   yeniden açma: await B.reload()
 ```
 Ekranlar yazılımsal GPU ile çizilir: WebGL yavaştır (2–10 fps normal). Kareye değil zamana bağlı yaz ki test de doğru sonuç versin. Bir seferde en çok 1 tarayıcı aç, işin bitince kapat (`finally { await D.close() }`). Komutları `timeout 100` ile sınırla; uzunları böl. Makine paylaşımlı (4 çekirdek): Blender/ffmpeg'i `nice -n 10` ve 2 iş parçacığıyla çalıştır.
+
+### audio (js/core/audio.js)
+```js
+audio.sfx(ad, {vol, pitch, pan})   // tap back pop ok bad star coin win lose count go whoosh react collect unlock door magic heart tick page key swoosh thud crystal
+audio.tone({freq, type, dur, vol, attack, release, when, pan})   // sentez nota
+audio.chime(i)                     // pentatonik gamda i. nota (artan toplamalar için)
+audio.music(urlVeyaAd, {vol, fade, loop})  // tek arka plan müziği; adlar: menu calm mystery night adventure sky dream
+audio.stopMusic(fadeSn), audio.pauseMusic(bool)   // duraklatmada kabuk çağırır
+audio.ctx, audio.musicBus, audio.sfxBus           // AudioContext ve GainNode'lar (kilit açılmadan önce ctx null OLABİLİR → audio.ready() promise'i)
+await audio.loadBuffer(url)  → AudioBuffer (önbellekli)
+```

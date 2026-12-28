@@ -1,0 +1,95 @@
+// Eşleşme: oda kur (kod + QR) / koda katıl (tuş takımı + kamera) → iki ip birleşir. Eşleşmişse bağlantı yönetimi.
+import { h } from '../core/util.js';
+import { icon, btn, ibtn, avatar, sheet, confirmBox, toast } from '../core/ui.js';
+import { audio } from '../core/audio.js';
+import { haptic, keepAwake, canShareApk, shareApk } from '../core/native.js';
+import { store } from '../core/store.js';
+import { session } from '../core/session.js';
+import { runtime } from '../core/runtime.js';
+import { qrcode } from '../../vendor/qrcode.mjs';
+import { Sky, burst } from './sh-sky.js';
+import { heroArt } from './sh-logo.js';
+import { connState, pName, pEk, partnerCard, pairThreads, inviteText, doShare, launch } from './sh-lib.js';
+import { pairOrder } from './sh-couple.js';
+import { sinceSheet, togetherText } from './sh-form.js';
+
+const pretty = c => c.slice(0, 3) + ' ' + c.slice(3);
+export function mount(el, p, app) {
+  const sky = new Sky(el, { c1: '#6fdcf5', c2: '#ff8fc4', sky: ['#0b1238', '#2a1650'] }), body = h('div.cn'); el.append(body); audio.music?.('menu', { vol: .7 });
+  let view = '', off = [], tm = [], stopScan = null; const later = (ms, f) => tm.push(setTimeout(f, ms));
+  const show = (name, ...kids) => { tm.forEach(clearTimeout); tm = []; stopScan?.(); view = name; body.replaceChildren(h('div.cn-v', { class: name }, ...kids)); };
+  const head = (t, back) => h('div.topbar', ibtn('chevron-left', back, { aria: 'Geri', sfx: 'back' }), h('h2', t));
+  const home = () => app.go('home', {}, { root: true });
+  const cancel = () => { keepAwake(false); if (session.pairCode) session.close(); choice(); };
+  const sendApk = () => canShareApk && btn('Uygulamayı partnerine gönder', () => shareApk(), { cls: 'ghost block', ic: 'share-2' });
+  const net = () => navigator.onLine || session.dev, up = () => session.dev || session.link?.channels?.some(c => c.up);
+
+  // ---------- seçim ----------
+  function choice() {
+    show('choice', head('Partnerine bağlan', home), h('div.scroll.grow.cn-s', heroArt(),
+      h('button.big-c.a', { onclick: () => { audio.sfx('pop'); haptic.tap(); host(); } }, h('span', icon('house', 30)), h('div', h('b', 'Oda kur'), h('p', 'Kodu sen al, partnerine gönder')), icon('chevron-right', 22)),
+      h('button.big-c.b', { onclick: () => { audio.sfx('pop'); haptic.tap(); join(); } }, h('span', icon('key-round', 30)), h('div', h('b', 'Koda katıl'), h('p', 'Kodu yaz ya da QR’ı okut')), icon('chevron-right', 22)),
+      h('p.cn-n', icon('info', 17), 'Bir kez eşleşmeniz yeter. Sonraki açılışlarda telefonlarınız kendiliğinden bağlanır.'), sendApk(),
+      btn('Şimdilik tek başıma dene', home, { cls: 'ghost block', ic: 'bot' })));
+  }
+  /** Bekleme çubuğu: ipler + durum + 40 sn sonra ipuçları */
+  function waiting(role, tips) {
+    const line = h('b'), sub = h('p.dim'), tip = h('div.cn-tips', { hidden: true }), th = h('div.cn-th', avatar(session.me, 54), pairThreads('search'), h('div.avatar.q', icon('heart', 24))); if (role === 'B') th.append(th.firstChild), th.prepend(th.querySelector('.q')), th.insertBefore(th.querySelector('.pth'), th.lastChild);
+    const box = h('div.cn-w', th, line, sub, tip); let t0 = Date.now();
+    const draw = () => { const s = (Date.now() - t0) / 1000; if (!net()) { line.textContent = 'İnternet bağlantısı yok'; sub.textContent = 'Wi-Fi’ı ya da mobil veriyi aç; aramaya kendiliğinden devam edeceğiz.'; }
+      else if (session.status === 'pairing') { line.textContent = 'Birbirinizi buldunuz!'; sub.textContent = 'Son dokunuşlar yapılıyor…'; } else if (!up() && s > 9) { line.textContent = 'Buluşma noktasına ulaşılamıyor'; sub.textContent = 'İnternetin zayıf olabilir. Denemeyi sürdürüyoruz.'; }
+      else { line.textContent = role === 'A' ? 'Partnerin bekleniyor…' : 'Oda aranıyor…'; sub.textContent = role === 'A' ? 'Bu ekran açık kalsın.' : 'Partnerinin ekranı açık olmalı.'; }
+      if (s > 40 && tip.hidden && session.status !== 'pairing') { tip.hidden = false; tip.append(h('b', 'Hâlâ buluşamadınız mı?'), h('ul', tips.map(t => h('li', t)))); tip.scrollIntoView({ behavior: 'smooth', block: 'end' }); } }; draw(); let on = false; const iv = setInterval(() => { if (box.isConnected) on = true; else if (on) return clearInterval(iv); draw(); }, 700); off.push(() => clearInterval(iv)); return box;
+  }
+  // ---------- kurucu ----------
+  function host() {
+    const code = session.host(); keepAwake(true); const msg = `DUO: Kalpten Kalbe’de seni bekliyorum! Uygulamada “Koda katıl”a dokun ve şu kodu gir: ${pretty(code)}`;
+    show('host', head('Odan hazır', cancel), h('div.scroll.grow.cn-s', h('p.center.dim', 'Partnerin bu kodu yazsın ya da QR’ı okutsun.'), h('div.code', { 'aria-label': 'Oda kodu ' + pretty(code) }, [...code].map((c, i) => h('b', { style: { '--i': i } }, c))), qr('DUO:' + code),
+      btn('Kodu gönder', () => doShare(msg), { cls: 'primary block', ic: 'send' }), sendApk(), waiting('A', ['İki telefonda da internet açık olmalı; aynı ağda olmanız gerekmez.', 'Partnerin “Oda kur” yerine “Koda katıl” seçmeli.', 'VPN ya da reklam engelleyici açıksa kapatıp yeniden deneyin.', 'Hiçbiri olmazsa geri dönüp yeni bir kod alın.'])));
+  }
+  function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return h('div.qr', { role: 'img', 'aria-label': 'QR kodu', html: `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><path d="${d}" fill="#141a42"/></svg>` }); }
+  // ---------- katılan ----------
+  function join(pre = '') {
+    let v = pre; const cells = Array.from({ length: 6 }, () => h('i')), box = h('div.cells', cells), draw = () => cells.forEach((c, i) => { c.textContent = v[i] || ''; c.className = i === v.length ? 'cur' : v[i] ? 'on' : ''; });
+    const key = k => { if (k === '<') { v = v.slice(0, -1); audio.sfx('back'); } else if (v.length < 6) { v += k; audio.sfx('key'); } haptic.tap(); draw(); if (v.length === 6) later(180, () => search(v)); };
+    show('join', head('Koda katıl', choice), h('div.cn-j', h('p.center.dim', 'Partnerinin ekranındaki 6 haneli kodu gir.'), box, h('div.pad', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(k => h('button', { onclick: () => key(k) }, k)), h('button.ic-k', { 'aria-label': 'QR okut', onclick: () => { audio.sfx('tap'); scan(); } }, icon('scan-line', 26), h('small', 'QR okut')), h('button', { onclick: () => key('0') }, '0'), h('button.ic-k', { 'aria-label': 'Sil', onclick: () => key('<') }, icon('arrow-left', 26), h('small', 'Sil')))));
+    draw(); kb = e => { if (view !== 'join') return; if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('<'); };
+  }
+  let kb = null; const onKey = e => kb?.(e); addEventListener('keydown', onKey);
+  function search(code) {
+    session.join(code); keepAwake(true); const again = () => { session.close(); keepAwake(false); join(); };
+    show('search', head('Koda katıl', again), h('div.scroll.grow.cn-s.mid', h('div.code.sm', [...code].map((c, i) => h('b', { style: { '--i': i } }, c))), waiting('B', ['Kod, partnerinin ekranındakiyle aynı mı? Bir rakam bile farklıysa buluşamazsınız.', 'Partnerinin “Odan hazır” ekranı açık kalmalı.', 'İki telefonda da internet açık olmalı.', 'VPN ya da reklam engelleyici açıksa kapatın.']), btn('Kodu yeniden gir', again, { cls: 'ghost block', ic: 'pencil' })));
+  }
+  async function scan() {
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 960 } } }); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Kamera izni verilmedi. Kodu elle yazabilirsin.' : 'Kamera açılamadı. Kodu elle yazabilirsin.', { ic: 'camera' }); return; }
+    if (view !== 'join') return stream.getTracks().forEach(t => t.stop());
+    const vid = h('video', { muted: true, playsInline: true }); vid.srcObject = stream; const wrap = h('div.scan', vid, h('div.scan-f', h('i')), h('p', 'Partnerinin ekranındaki QR kodu çerçeveye getir'), btn('Kodu elle yaz', () => stopScan?.(), { cls: 'ghost' })); el.append(wrap); vid.play().catch(() => {});
+    let run = true; stopScan = () => { run = false; stopScan = null; stream.getTracks().forEach(t => t.stop()); wrap.remove(); };
+    if (!globalThis.jsQR) await new Promise(r => { const s = h('script', { src: 'vendor/jsQR.js' }); s.onload = s.onerror = r; document.head.append(s); });
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    const loop = () => { if (!run) return; if (vid.videoWidth) { const k = Math.min(1, 480 / vid.videoWidth); c.width = vid.videoWidth * k; c.height = vid.videoHeight * k; g.drawImage(vid, 0, 0, c.width, c.height); const r = globalThis.jsQR?.(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }), m = /DUO:(\d{6})/.exec(r?.data || ''); if (m) { stopScan(); audio.sfx('ok'); haptic.ok(); search(m[1]); return; } } setTimeout(loop, 140); }; loop();
+  }
+  // ---------- buluşma anı ----------
+  function success() {
+    keepAwake(false); const [a, b] = pairOrder(); sky.k = 1.15; const since = store.get('since'), line = h('p.gold.since-t', since ? togetherText(since) : '');
+    const add = !since && btn('İlk gününüzü ekleyin', () => sinceSheet(), { cls: 'ghost block', ic: 'calendar-heart' });
+    off.push(store.on('since', v => { if (v) { line.textContent = togetherText(v); add && add.remove(); } }));
+    show('ok', h('div.grow'), h('div.meet', h('div.mt.l', avatar(a, 108)), pairThreads('join'), h('div.mt.r', avatar(b, 108)), h('i.mt-h', icon('heart', 46))), h('h1.center', a.name + ' & ' + b.name), h('p.center.cn-ok', 'Artık birbirinize bağlısınız.'), line, h('div.grow'),
+      h('div.wl-foot', add, btn(p.game ? 'Oyuna geç' : 'Göğümüze çıkalım', () => { audio.sfx('go'); if (p.game) { app.stack = [{ name: 'home', params: {} }]; app.go('levels', { game: p.game }, { replace: true }); if (session.online) launch(p.game, p.level || 1); } else home(); }, { cls: 'primary block big', ic: 'sparkles' })));
+    later(950, () => { audio.sfx('win'); haptic.big(); const r = body.querySelector('.meet').getBoundingClientRect(), q = el.getBoundingClientRect(); for (const n of [0, 260]) later(n, () => burst(el, q.width / 2, r.top - q.top + r.height / 2, { n: 70, v: 380 })); });
+  }
+  // ---------- eşleşmiş ----------
+  function manage() {
+    const th = h('div'), t = h('h1.center'), s = h('p.dim.center'), act = h('div.col');
+    const draw = () => { const [a, b] = pairOrder(), c = connState(), on = c.tone === 'on'; th.replaceChildren(h('div.cs-top', h('div.cs-p', { class: on || session.side === 'A' ? '' : 'away' }, avatar(a, 88), h('b', a.name)), pairThreads(on ? 'join' : 'search'), h('div.cs-p', { class: on || session.side === 'B' ? '' : 'away' }, avatar(b, 88), h('b', b.name))));
+      t.textContent = on ? 'Bağlısınız' : c.key === 'net' ? 'İnternet yok' : c.key === 'lost' ? 'Yeniden bağlanıyor' : `${pName()} bekleniyor`; s.textContent = on ? (session.quality === 'doğrudan' ? 'Telefonlarınız doğrudan konuşuyor.' : 'Bağlantı internet üzerinden aktarılıyor.') : c.key === 'net' ? 'Wi-Fi’ı ya da mobil veriyi açınca kendiliğinden bağlanırsınız.' : `${pName()} uygulamayı açınca kendiliğinden bağlanırsınız.`;
+      act.replaceChildren(...[!on && btn(`${pEk('e')} haber ver`, () => doShare(inviteText()), { cls: 'primary block', ic: 'send' }), !on && btn('Yeniden dene', () => { session.resume(); toast('Yeniden aranıyor…', { ic: 'refresh-cw' }); }, { cls: 'cyan block', ic: 'refresh-cw' }), on && btn('Oynayalım', home, { cls: 'primary block', ic: 'play' }), sendApk(),
+        btn('Eşleşmeyi kaldır', async () => { if (!await confirmBox('Eşleşme kaldırılsın mı?', 'Yıldızlarınız ve anılarınız iki telefonda da kalır. Yeniden oynamak için yeni bir kod gerekir.', { yes: 'Kaldır', danger: true })) return; const o = session.online; session.send('unpair'); setTimeout(() => { session.unpair(); if (view === 'manage') choice(); }, o ? 500 : 0); }, { cls: 'ghost block', ic: 'unlink' })].filter(Boolean)); };
+    show('manage', head('Eşleşme', () => app.back()), h('div.scroll.grow.cn-s.mid', th, t, s, act)); draw(); refresh = draw;
+  }
+  let refresh = null;
+  off.push(session.on('paired', () => success()), session.on('status', () => view === 'manage' && refresh?.()), session.on('partner', () => view === 'manage' && refresh?.()), session.on('unpaired', () => choice()));
+  app.cur && (app.cur.onBack = () => { if (stopScan) return void stopScan(); if (view === 'host' || view === 'search') return void cancel(); if (view === 'join') return void choice(); if (view === 'ok') return void home(); return false; });
+  if (session.paired) manage(); else choice();
+  return () => { stopScan?.(); tm.forEach(clearTimeout); off.forEach(f => f()); removeEventListener('keydown', onKey); if (session.pairCode && !session._bt) session.close(); if (!runtime.active) keepAwake(false); sky.destroy(); };
+}

@@ -1,0 +1,85 @@
+// Kabuk ekranlarının ortak parçaları: bölüm bilgisi, oyunu başlatma akışı, dünya görseli, bağlantı metinleri.
+import { h, ek, fmt } from '../core/util.js';
+import { icon, btn, sheet, avatar, toast } from '../core/ui.js';
+import { audio } from '../core/audio.js';
+import { haptic, shareText } from '../core/native.js';
+import { session } from '../core/session.js';
+import { store, blobs, local } from '../core/store.js';
+import { runtime } from '../core/runtime.js';
+import { app } from '../core/app.js';
+import { starsOf, totalStars } from '../core/progress.js';
+import { gameById } from '../games/registry.js';
+
+export const GICON = { race: 'car', maze: 'puzzle', beat: 'music', mystery: 'key-round', telepathy: 'heart-handshake', worlds: 'layers', stars: 'telescope', secrets: 'notebook-pen', wave: 'audio-lines', island: 'tree-palm' };
+
+// ---------- bölümler ----------
+const cache = {};
+export function loadLevels(id) {
+  return cache[id] ||= import(`../games/${id}/levels.js`).catch(e => { console.warn('levels.js', id, e.message); delete cache[id]; return {}; }).then(m => {
+    const chapters = m.chapters?.length ? m.chapters : m.renderMenu ? [] : [{ title: gameById(id)?.sub || 'Yolculuk', levels: Array.from({ length: 10 }, (_, i) => ({ title: 'Bölüm ' + (i + 1) })) }];
+    const flat = []; chapters.forEach((c, ci) => (c.levels || []).forEach((l, li) => flat.push({ ...l, n: flat.length + 1, ch: ci, li, chapter: c })));
+    return { chapters, flat, total: flat.length, renderMenu: m.renderMenu };
+  });
+}
+export const isUnlocked = (game, L, n) => {
+  if (globalThis.__unlock === true) return true; const l = L.flat[n - 1]; if (L.flat.length && !l) return false;
+  if (l?.chapter.needStars > totalStars(game)) return false; return n <= 1 || starsOf(game, n - 1) > 0;
+};
+/** Sıradaki bölüm: açık ve henüz geçilmemiş ilk bölüm; hepsi bittiyse 3 yıldızı eksik olan ilk bölüm */
+export function nextLevel(game, L) { const f = L.flat; return (f.find(l => !starsOf(game, l.n) && isUnlocked(game, L, l.n)) || f.find(l => starsOf(game, l.n) < 3 && isUnlocked(game, L, l.n)) || f[0])?.n || 1; }
+export const bestSync = game => store.getMax('y/' + game, 0);
+
+// ---------- partner ----------
+export const pName = () => session.partner?.name || 'Partnerin';
+/** Partnerin adı ekiyle; adı henüz bilinmiyorsa düzgün Türkçe karşılığı */
+export const pEk = t => session.partner?.name ? ek(session.partner.name, t) : { in: 'Partnerinin', i: 'Partnerini', e: 'Partnerine', le: 'Partnerinle', de: 'Partnerinde', den: 'Partnerinden' }[t];
+export const partnerCard = () => session.partner || { name: '?', hue: session.side === 'B' ? 'cyan' : 'pink' };
+const wantAvatar = async () => { const a = session.partner?.avatar; if (session.online && a?.startsWith?.('blob:') && !(await blobs.has(a.slice(5)))) session.send('blob?', [a.slice(5)]); };
+session.on('partner', wantAvatar); session.on('online', wantAvatar);
+let lostAt = 0; session.on('status', s => { lostAt = s === 'lost' ? Date.now() : 0; });
+/** Bağlantı durumu: {key, short, long, tone} */
+export function connState() {
+  const off = !navigator.onLine && !session.dev;
+  if (session.online) return { key: 'on', short: `${pName()} bağlı`, long: `${pName()} şu an seninle`, tone: 'on' };
+  if (!session.paired) return { key: 'none', short: 'Partnerini bağla', long: 'Henüz bir partnerle eşleşmedin', tone: 'none' };
+  if (off) return { key: 'net', short: 'İnternet yok', long: 'Telefonun internete bağlı değil', tone: 'off' };
+  const lost = lostAt && Date.now() - lostAt < 15000;
+  return { key: lost ? 'lost' : 'wait', short: lost ? 'Yeniden bağlanıyor' : `${pName()} bekleniyor`, long: `${pName()} uygulamayı açınca kendiliğinden bağlanırsınız`, tone: 'wait' };
+}
+export const inviteText = () => `${session.me.name} seni DUO: Kalpten Kalbe’de bekliyor! Uygulamayı aç, kendiliğinden bağlanacağız.`;
+export async function doShare(text) { const r = await shareText(text); if (r === 'copied') toast('Mesaj kopyalandı, istediğin yere yapıştırabilirsin', { ic: 'copy' }); else if (!r) toast('Paylaşım açılamadı', { ic: 'triangle-alert' }); }
+
+// ---------- görsel ----------
+export function worldArt(id, { small, cls = '' } = {}) {
+  const g = gameById(id) || {}, el = h('div.w-art', { class: cls, style: { '--c1': g.c1 || '#6fdcf5', '--c2': g.c2 || '#ff8fc4' } });
+  const img = h('img', { alt: '', draggable: false, decoding: 'async', src: `assets/art/worlds/${id}${small ? '-s' : ''}.webp` });
+  img.onerror = () => { if (small && !img.dataset.t) { img.dataset.t = 1; img.src = `assets/art/worlds/${id}.webp`; return; } img.remove(); el.classList.add('none'); el.append(rock(id)); };
+  el.append(img); return el;
+}
+function rock(id) { // görsel yoksa: ışıklı küçük ada
+  const g = gameById(id) || {}, u = 'rk' + id; const d = h('div.w-rock', { html: `<svg viewBox="0 0 300 300"><defs><linearGradient id="${u}a" x1="0" x2="1"><stop offset="0" stop-color="${g.c1}"/><stop offset="1" stop-color="${g.c2}"/></linearGradient><linearGradient id="${u}b" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a5599"/><stop offset="1" stop-color="#141a42"/></linearGradient></defs><path d="M52 168c-8 26 22 34 36 56 12 20 26 52 58 56 30-2 40-34 58-54 20-20 52-30 44-58z" fill="url(#${u}b)"/><path d="M96 200l22 48 14-30zM170 206l-6 52 30-40z" fill="#0c1134" opacity=".45"/><ellipse cx="150" cy="166" rx="102" ry="30" fill="url(#${u}a)"/><ellipse cx="150" cy="160" rx="92" ry="24" fill="#fff" opacity=".16"/><circle cx="150" cy="104" r="50" fill="url(#${u}a)" opacity=".95"/><circle cx="150" cy="104" r="50" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2"/></svg>` }); d.append(icon(GICON[id] || 'sparkles', 44)); return d;
+}
+export const heartIcon = (s = 18) => { const i = icon('heart', s); i.classList.add('fillh'); return i; };
+/** İki ip + ortadaki durum. state: 'search' | 'join' | 'idle' */
+export function pairThreads(state = 'search') { return h('div.pth', { class: state, html: '<svg viewBox="0 0 200 60" preserveAspectRatio="none"><defs><linearGradient id="ptA"><stop offset="0" stop-color="#6fdcf5"/><stop offset="1" stop-color="#6fdcf5" stop-opacity="0"/></linearGradient><linearGradient id="ptB"><stop offset="0" stop-color="#ff8fc4" stop-opacity="0"/><stop offset="1" stop-color="#ff8fc4"/></linearGradient><linearGradient id="ptG"><stop offset="0" stop-color="#6fdcf5"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff8fc4"/></linearGradient></defs><path class="a" d="M0 30C30 4 60 56 96 30"/><path class="b" d="M200 30C170 56 140 4 104 30"/><path class="g" d="M0 30C40 0 70 60 100 30S160 0 200 30"/><path class="g g2" d="M0 30C40 60 70 0 100 30S160 60 200 30"/></svg>' }); }
+/** Sayı sayacı */
+export function countUp(el, to, { from = 0, ms = 900, f = fmt, tick } = {}) { const t0 = performance.now(); let lastT = 0; const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = f(from + (to - from) * e); if (tick && t - lastT > 70 && k < 1) { lastT = t; tick(k); } if (k < 1 && el.isConnected) requestAnimationFrame(step); }; el.textContent = f(from); requestAnimationFrame(step); }
+
+// ---------- başlatma ----------
+const roleChoice = g => g.roles && g.roles.A !== g.roles.B && !/^Oyuncu/.test(g.roles.A);
+/** Oyunu başlat: bağlıysa partnerle, değilse nasıl oynanacağını sorar */
+export function launch(game, level, params = {}) {
+  const g = gameById(game); if (!g) return;
+  if (g.hub) return runtime.play(game, level || 1, params, { role: session.side });
+  if (session.online) return runtime.play(game, level, params);
+  let off, going; const start = role => { if (going) return; going = true; local.set('soloRole', role); s.close(); runtime.play(game, level, params, { solo: true, role }); };
+  const s = sheet((el, close) => {
+    const bot = h('div.mode-bot'), roles = () => roleChoice(g) ? [h('p.dim', 'Hangi rolü denemek istersin?'), h('div.role-pick', ['A', 'B'].map(r => h('button.role-b', { class: r, onclick: () => { audio.sfx('pop'); haptic.tap(); start(r); } }, h('i'), h('b', g.roles[r]), icon('chevron-right', 18))))] : [btn('Botla dene', () => start(session.side), { cls: 'ghost block', ic: 'bot' })];
+    bot.append(h('div.row', h('span.mode-ic', icon('bot', 24)), h('div.grow', h('b', 'Botla dene'), h('p.dim', 'Oyunu tanı, partnerin gelene kadar ısın. Yarım kalp puanı kazandırır.'))), ...roles());
+    return [h('h3', 'Nasıl oynayalım?'), h('div.mode-duo', h('div.mode-pair', avatar(session.me, 52), pairThreads('search'), avatar(partnerCard(), 52)), h('b', session.paired ? `${pName()} şu an bağlı değil` : 'Partnerinle, iki telefonda'), h('p.dim', session.paired ? 'Uygulamayı açtığı anda oyun ikinizde birden başlar.' : 'DUO en güzel birlikte. Bir kez eşleşmeniz yeter.'),
+      session.paired ? btn(`${pEk('e')} haber ver`, () => doShare(inviteText()), { cls: 'primary block', ic: 'send' }) : btn('Partnerimle', () => { close(); app.go('connect', { game, level }); }, { cls: 'primary block', ic: 'heart-handshake' })), bot];
+  }, { cls: 'mode', onClose: () => off?.() });
+  off = session.on('online', () => { if (going) return; going = true; s.close(); if (!runtime.active) runtime.play(game, level, params); });
+}
+session.on('unpaired', () => toast('Partnerin eşleşmeyi kaldırdı', { ic: 'unlink', ms: 4000 }));
+import('./lf-live.js').catch(e => console.warn('lf-live', e)); // sohbet, kalp atışı, tercihler: uygulama boyunca açık
