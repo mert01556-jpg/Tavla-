@@ -36,7 +36,7 @@ class Store extends Emitter {
   max(k, v) { if (!(v > (this.d.m[k] ?? -Infinity))) return false; this.d.m[k] = v; this._dirty(); this.send?.({ m: { [k]: v } }); this.emit('change', k); this.emit('^' + k, v, false); return true; }
   getMax(k, def = 0) { return this.d.m[k] ?? def; }
   // --- kısayollar ---
-  get hearts() { return this.count('hearts') - this.count('spent'); }
+  get hearts() { return Math.max(0, this.count('hearts') - this.count('spent')); }
   earn(n) { this.inc('hearts', Math.round(n)); }
   spend(n) { if (this.hearts < n) return false; this.inc('spent', Math.round(n)); return true; }
   /** Ortak seviye: toplam kazanılan puandan. {level, into, need} */
@@ -58,7 +58,7 @@ class Blobs {
   constructor(ns) { this.name = 'duo.blobs' + ns; this.mem = new Map(); }
   _db() { return this.p ||= new Promise((res) => { try { const r = indexedDB.open(this.name, 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }); }
   async _tx(mode, fn) { const db = await this._db(); if (!db) return undefined; return new Promise(res => { const r = fn(db.transaction('b', mode).objectStore('b')); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }); }
-  async put(id, dataUrl) { this.mem.set(id, dataUrl); await this._tx('readwrite', s => s.put(dataUrl, id)); }
+  async put(id, dataUrl) { this.mem.set(id, dataUrl); const ok = await this._tx('readwrite', s => s.put(dataUrl, id)); if (ok !== undefined) while (this.mem.size > 10) this.mem.delete(this.mem.keys().next().value); }
   async get(id) { return this.mem.get(id) ?? await this._tx('readonly', s => s.get(id)); }
   async has(id) { return !!(await this.get(id)); }
   async del(id) { this.mem.delete(id); await this._tx('readwrite', s => s.delete(id)); }

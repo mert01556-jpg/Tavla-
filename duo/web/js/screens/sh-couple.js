@@ -7,7 +7,7 @@ import { session } from '../core/session.js';
 import { store } from '../core/store.js';
 import { runtime } from '../core/runtime.js';
 import { bond, daysTogether, streak } from '../core/progress.js';
-import { connState, partnerCard, pairThreads, pName, pEk, inviteText, doShare, heartIcon } from './sh-lib.js';
+import { fitName, tellBtn, connState, partnerCard, pairThreads, pName, pEk, inviteText, doShare, heartIcon } from './sh-lib.js';
 
 /** A solda (camgöbeği), B sağda (pembe) */
 export const pairOrder = () => session.side === 'B' ? [partnerCard(), session.me] : [session.me, partnerCard()];
@@ -39,13 +39,13 @@ export function connSheet(app) {
   const s = sheet((el, close) => {
     const top = h('div.cs-top'), info = h('div.cs-info'), act = h('div.col'), draw = () => {
       const c = connState(), [a, b] = pairOrder(), on = c.tone === 'on', ms = Math.round(session.rtt), direct = session.quality === 'doğrudan';
-      top.replaceChildren(h('div.cs-p', { class: session.side === 'A' || on ? '' : 'away' }, avatar(a, 74), h('b', a.name)), pairThreads(on ? 'join' : 'search'), h('div.cs-p', { class: session.side === 'B' || on ? '' : 'away' }, avatar(b, 74), h('b', b.name)));
+      top.replaceChildren(h('div.cs-p', { class: session.side === 'A' || on ? '' : 'away' }, avatar(a, 74), h('b', { style: fitName(a.name, 112, 17) }, a.name)), pairThreads(on ? 'join' : 'search'), h('div.cs-p', { class: session.side === 'B' || on ? '' : 'away' }, avatar(b, 74), h('b', { style: fitName(b.name, 112, 17) }, b.name)));
       const L = store.level, st = streak();
       info.replaceChildren(h('h3', on ? `${pName()} şu an seninle` : c.key === 'net' ? 'İnternetin kesik görünüyor' : `${pName()} bekleniyor`),
         h('p.dim', on ? (direct ? 'Telefonlarınız doğrudan bağlı. En hızlı bağlantı bu.' : 'Bağlantı internet üzerinden aktarılıyor. Oynamak için yeterli; aynı Wi-Fi’da daha da hızlanır.') : c.key === 'net' ? 'Wi-Fi’ı ya da mobil veriyi kontrol et. İnternet gelince kendiliğinden bağlanırsınız.' : `${pName()} uygulamayı açınca kendiliğinden bağlanırsınız. Kod girmenize gerek yok.`),
         h('div.cs-grid', stat(on ? (ms < 1 ? '1 ms' : ms + ' ms') : 'Kapalı', 'Gecikme'), stat('%' + bond(), 'Kalp Bağı'), stat(st.n ? st.n + ' gün' : 'Bugün başlar', 'Seri'), stat(`${fmt(L.into)} / ${fmt(L.need)}`, `Seviye ${L.level} ilerlemesi`)));
     };
-    const drawAct = () => act.replaceChildren(session.online ? btn(`${pEk('e')} kalp yolla`, e => { runtime.react('❤️'); audio.sfx('heart'); }, { cls: 'primary block', ic: 'heart' }) : btn(`${pEk('e')} haber ver`, () => doShare(inviteText()), { cls: 'primary block', ic: 'send' }), btn('Eşleşme ayarları', () => { close(); app.go('connect'); }, { cls: 'ghost block', ic: 'link' }));
+    const drawAct = () => act.replaceChildren(session.online ? btn(`${pEk('e')} kalp yolla`, e => { runtime.react('❤️'); audio.sfx('heart'); }, { cls: 'primary block', ic: 'heart' }) : btn(tellBtn(), () => doShare(inviteText()), { cls: 'primary block', ic: 'send' }), btn('Eşleşme ayarları', () => { close(); app.go('connect'); }, { cls: 'ghost block', ic: 'link' }));
     draw(); drawAct(); iv = setInterval(draw, 1500); off.push(session.on('status', () => { draw(); drawAct(); })); return [top, info, act];
   }, { cls: 'cs', onClose: () => { clearInterval(iv); off.forEach(f => f()); } }); return s;
 }

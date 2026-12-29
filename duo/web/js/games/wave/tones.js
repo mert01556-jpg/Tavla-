@@ -1,0 +1,19 @@
+// İki dalganın sesi: yumuşak, gam içi, kayan notalar + kapı/kristal akorları.
+import { quant, freqOf, SPAN } from './script.js';
+import { clamp } from '../../core/util.js';
+export class Tones {
+  constructor(audio, L, myRole) { this.au = audio; this.L = L; this.me = myRole; this.v = {}; this.semi = { A: 0, B: 0 }; this.on = false; this.level = 1; }
+  build() { const ac = this.au.ctx; if (!ac || ac.state !== 'running' || this.out) return !!this.out; const o = this.out = ac.createGain(); o.gain.value = 0; o.connect(this.au.sfxBus);
+    this.del = ac.createDelay(1); this.del.delayTime.value = .27; const fb = ac.createGain(); fb.gain.value = .34; const wet = ac.createGain(); wet.gain.value = .3; this.del.connect(fb).connect(this.del); this.del.connect(wet).connect(o); this.nodes = [o, this.del, fb, wet];
+    for (const r of ['A', 'B']) { const g = ac.createGain(), f = ac.createBiquadFilter(), p = ac.createStereoPanner(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator(), g2 = ac.createGain(), g3 = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 1500; f.Q.value = .3; p.pan.value = r === 'A' ? -.38 : .38; o1.type = 'triangle'; o2.type = 'sine'; o3.type = r === 'A' ? 'sine' : 'triangle'; g2.gain.value = .38; g3.gain.value = .16; o2.detune.value = 5; o3.detune.value = -6; lfo.frequency.value = r === 'A' ? 4.6 : 5.1; lg.gain.value = 5; lfo.connect(lg); for (const q of [o1, o2, o3]) lg.connect(q.detune); o1.connect(f); o2.connect(g2).connect(f); o3.connect(g3).connect(f); f.connect(g).connect(p); p.connect(o); p.connect(this.del); for (const q of [o1, o2, o3, lfo]) q.start(); this.v[r] = { g, f, o1, o2, o3, lfo, all: [g, f, p, g2, g3, lg] }; }
+    return true; }
+  /** a,b: {p,a}; act: 0..1 ne kadar duyulsun (kapıda, hareket ederken yüksek); near: hedef perdeler (varsa ona çekilir) */
+  update(a, b, actA, actB, tA, tB, mic) {
+    if (!this.build()) return; const t = this.au.ctx.currentTime; this.out.gain.setTargetAtTime(this.on ? this.level * (mic ? .4 : 1) : 0, t, .08);
+    for (const [r, x, act, tg] of [['A', a, actA, tA], ['B', b, actB, tB]]) { let s = tg != null && Math.abs(x.p - tg) < .075 ? Math.round(tg * SPAN) : quant(this.L, x.p); const o = this.semi[r]; if (s !== o && Math.abs(x.p * SPAN - o) < .8 && tg == null) s = o; this.semi[r] = s; const f = freqOf(this.L, s), v = this.v[r]; v.o1.frequency.setTargetAtTime(f, t, .035); v.o2.frequency.setTargetAtTime(f * 2, t, .035); v.o3.frequency.setTargetAtTime(f * 3, t, .035); v.f.frequency.setTargetAtTime(700 + 2300 * x.a, t, .06); v.g.gain.setTargetAtTime(.2 * clamp(act) * (.25 + .75 * x.a) * (mic && r === this.me ? .25 : 1), t, .09); }
+  }
+  bell(semi, { vol = .3, when = 0, dur = .5, pan = 0, oct = 1 } = {}) { const f = freqOf(this.L, semi) * 2 ** oct, w = when ? this.au.ctx?.currentTime + when : 0; this.au.tone({ freq: f, type: 'warm', dur, vol, attack: .006, release: .7, when: w, pan, reverb: .4 }); this.au.tone({ freq: f * 2.01, type: 'sine', dur: dur * .4, vol: vol * .28, attack: .003, release: .4, when: w, pan, reverb: .4 }); }
+  chord(semis, o = {}) { semis.forEach((s, i) => this.bell(s, { ...o, when: .02 + i * (o.arp ?? .06), pan: (i - 1) * .25 })); }
+  set(on) { this.on = on; if (this.out) this.out.gain.setTargetAtTime(on ? this.level : 0, this.au.ctx.currentTime, .06); }
+  destroy() { this.on = false; if (!this.out) return; const o = this.out, V = Object.values(this.v), N = this.nodes; o.gain.cancelScheduledValues(0); o.gain.setTargetAtTime(0, this.au.ctx.currentTime, .05); this.out = null; setTimeout(() => { for (const v of V) { for (const k of ['o1', 'o2', 'o3', 'lfo']) try { v[k].stop(); } catch {} v.all.forEach(n => n.disconnect()); } N.forEach(n => n.disconnect()); }, 400); }
+}

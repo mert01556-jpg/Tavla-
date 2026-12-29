@@ -26,7 +26,7 @@ class Endpoint {
 }
 
 export const runtime = new (class extends Emitter {
-  constructor() { super(); this.cur = null; this.phase = 'idle'; this._net(); }
+  constructor() { super(); this.cur = null; this.phase = 'idle'; this._left = new Set(); this._net(); }
   get active() { return !!this.cur; }
 
   // ---------- başlatma ----------
@@ -38,7 +38,7 @@ export const runtime = new (class extends Emitter {
   }
   async _enter(d, resume) {
     this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo || !!d.hub }; d.loaded = { me: false, peer: !!d.solo || !!d.hub }; d.gt = 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
-    try { d.mod = (await import(`../games/${d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); toast('Oyun yüklenemedi: ' + e.message, { ic: 'triangle-alert' }); this.leave(); return; }
+    try { d.mod = (await import(`../games/${d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); if (this.cur !== d) return; toast('Oyun açılamadı. Bir daha dener misin?', { ic: 'triangle-alert' }); this.leave(); return; }
     if (this.cur !== d) return; d.loaded.me = true; if (d.hub) this._hubHello(); else if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume }); this.emit('loaded', d); this._maybeStart();
   }
   _mount(d, resume) {
@@ -69,7 +69,7 @@ export const runtime = new (class extends Emitter {
       shared: ep.shared,
       now: () => session.link && !d.solo ? session.now() : performance.timeOrigin + performance.now(),
       time: () => rt.gameTime(), get running() { return rt.phase === 'play'; }, get rtt() { return d.solo ? 0 : session.rtt; },
-      loop: (fn, { always } = {}) => { let id, last = performance.now(), dead; const step = t => { if (dead) return; id = requestAnimationFrame(step); const dt = Math.min(.05, (t - last) / 1000); last = t; if (always || rt.phase === 'play') fn(dt, rt.gameTime()); }; id = requestAnimationFrame(step); return add(() => { dead = true; cancelAnimationFrame(id); }); },
+      loop: (fn, { always } = {}) => { let id, last = performance.now(), dead; const step = t => { if (dead) return; id = requestAnimationFrame(step); const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; if (always || rt.phase === 'play') fn(dt, rt.gameTime()); }; id = requestAnimationFrame(step); return add(() => { dead = true; cancelAnimationFrame(id); }); },
       /** Oyun saatiyle çalışan (duraklatmaya uyan) zamanlayıcılar */
       after: (ms, fn) => { const t = { at: null, left: ms, fn }; timers.add(t); return () => timers.delete(t); },
       every: (ms, fn) => { const t = { left: ms, fn, ms }; timers.add(t); return () => timers.delete(t); },
@@ -77,7 +77,7 @@ export const runtime = new (class extends Emitter {
       onCleanup: add, audio, haptic, toast: isBot ? () => {} : toast,
       react: e => { if (isBot) floatEmoji(e, 'right'); else rt.react(e); },
       /** Partnerin ağzından kısa balon */
-      say: text => isBot ? rt.emit('say', text, partner) : rt.say(text),
+      say: text => isBot ? rt.emit('say', text, me) : rt.say(text),
       progress: { stars: l => store.getMax(`s/${d.game}/${l}`), best: l => store.getMax(`b/${d.game}/${l}`), get: (k, v) => store.get(`g/${d.game}/${k}`, v), set: (k, v) => store.set(`g/${d.game}/${k}`, v) },
       memory: isBot ? async () => {} : m => rt.memory(d, m),
       finish: isBot ? () => {} : r => rt.finish(d, r), quit: () => rt.leave(), ek: t => ek(partner.name, t),
@@ -107,7 +107,7 @@ export const runtime = new (class extends Emitter {
   _freeze(why) { const d = this.cur; if (!d || !['play', 'count'].includes(this.phase)) return false; d.gt = this.phase === 'play' ? Math.max(0, (d.ctx.now() - d.t0) / 1000) : d.gt; const was = this.phase; this._ph('pause', why); if (was === 'play' || d.started) { d.view.pause?.(why); d.bot?.pause?.(); } audio.pauseMusic?.(true); return true; }
   pause() { const d = this.cur; if (this._freeze('me') && !d.solo && !d.hub) session.send('g:pause', { id: d.id }); }
   resume() { const d = this.cur; if (!d || this.phase !== 'pause') return; if (!d.solo && !d.hub && !session.online) return; audio.pauseMusic?.(false); if (d.hub) return this._start(d, d.ctx.now(), d.gt); if (d.solo || session.isHost) this._go(d.gt, 3000); else session.send('g:resume', { id: d.id }); }
-  leave(silent) { const d = this.cur; if (!d) return; if (d.hub) session.send('g:hub', { game: d.game, here: 0 }); else if (!d.solo && !silent) session.send('g:quit', { id: d.id }); this._teardown(); this.emit('leave', d); }
+  leave(silent) { const d = this.cur; if (!d) return; if (d.hub) session.send('g:hub', { game: d.game, here: 0 }); else if (!d.solo) { this._left.add(d.id); if (!silent) session.send('g:quit', { id: d.id }); } this._teardown(); this.emit('leave', d); }
   _teardown() { const d = this.cur; if (!d) return; this.cur = null; clearInterval(d.iv); for (const c of [d.botCtx, d.ctx]) if (c) { c._timers.clear(); for (const f of c._off) try { f(); } catch {} } try { d.bot?.destroy?.(); d.view?.destroy?.(); } catch (e) { console.error(e); } d.root?.remove(); keepAwake(false); audio.stopMusic?.(); this._ph('idle'); }
 
   // ---------- sonuç ----------
@@ -123,11 +123,14 @@ export const runtime = new (class extends Emitter {
   react(e) { floatEmoji(e, 'left'); if (this.cur?.solo) { const d = this.cur; d.botEp?.rx('m', '#react', e); if (Math.random() < .5) setTimeout(() => this.cur === d && floatEmoji(['🥰', '😂', '❤️', '😘'][Math.random() * 4 | 0], 'right'), 900); } else session.send('react', e); }
   say(text) { if (this.cur?.solo) this.cur.botEp?.rx('m', '#say', text); else session.send('say', text); this.emit('said', text); }
   /** Anı albümüne ekle: {title, text, image(dataURL), kind} — aynı key ile bir kez */
-  async memory(d, { title, text, image, kind = 'oyun', key }) { if (!d.solo && !session.isHost && key === undefined) key = null; const id = key ? d.game + '.' + key : uid(8); if (store.get('album/' + id)) return; let photo; if (image) { photo = 'p' + id; await blobs.put(photo, image); } store.set('album/' + id, { title, text, photo, kind, game: d.game, day: dayKey(), at: Date.now() }); toast('Anı albüme eklendi', { ic: 'images' }); }
+  async memory(d, { title, text, image, kind = 'oyun', key }) { const id = d.game + '.' + (key || hash(d.id + '|' + title + '|' + (text || '')).toString(36)); if (store.get('album/' + id)) return; let photo; if (image) { photo = 'p' + id; await blobs.put(photo, image); } store.set('album/' + id, { title, text, photo, kind, game: d.game, day: dayKey(), at: Date.now() }); toast('Anı albüme eklendi', { ic: 'images' }); }
 
   // ---------- merkez (ada): davet/hazır/duraklatma yok; iki telefon bağımsız girip çıkar ----------
-  _hubHello(reply) { const d = this.cur; if (d?.hub && session.online) session.send('g:hub', { game: d.game, here: 1, reply: reply ? 1 : 0, shared: d.ep.shared.d }); }
+  _hubHello(reply) { const d = this.cur; if (d?.hub && d.ep && session.online) session.send('g:hub', { game: d.game, here: 1, reply: reply ? 1 : 0, shared: d.ep.shared.d }); }
   _hubHere(v) { const d = this.cur; if (!d?.hub || !!d.here === v) return; d.here = v; d.ep?.rx('m', v ? '#here' : '#left', null); this.emit('hub', v, d.game); }
+  _rejoin(d) { session.send('g:rejoin', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed, gt: d.gt, shared: d.ep?.shared.d, side: session.side }); }
+  /** Botla oynarken partner çağırırsa önce sor */
+  async _mayJoin(x, m) { if (!this.cur?.solo || !['play', 'count', 'pause'].includes(this.phase)) return true; if (this.phase !== 'pause') this.pause(); this._ask = x.id; const yes = await confirmBox(`${session.partner?.name || 'Partnerin'} seni çağırıyor`, `${m.title} oynamak istiyor. Bu oyunu bırakıp katılmak ister misin?`, { yes: 'Katıl', no: 'Sonra' }); if (this._ask !== x.id) return false; this._ask = null; if (!yes) { this._left.add(x.id); session.send('g:quit', { id: x.id }); } return yes; }
   _net() {
     session.onMsg('g:hub', x => { const d = this.cur; this.partnerHub = x?.here ? x.game : null; if (d?.hub && d.game === x.game && d.ep) { if (x.here) { d.ep.shared.merge(x.shared); this._hubHere(true); if (!x.reply) this._hubHello(true); } else this._hubHere(false); } else if (!x.reply) this.emit('hub', !!x.here, x.game); });
     const mine = f => (x, ...r) => { if (this.cur && x && this.cur.id === (Array.isArray(x) ? x[0] : x.id) && !this.cur.solo) f(x, this.cur, ...r); };
@@ -135,13 +138,13 @@ export const runtime = new (class extends Emitter {
       const m = gameById(x?.game), c = this.cur; if (!m || (c && c.id === x.id)) return; // aynı davet (yeniden bağlanma) → zaten içerideyiz
       if (c && !c.solo && !c.hub && ['play', 'count', 'pause'].includes(this.phase)) return session.send('g:quit', { id: x.id });
       if (c && !c.solo && !c.hub && this.phase === 'ready' && c.id > x.id) return; // aynı anda davet: küçük kimlik kazanır
-      if (c?.solo && ['play', 'count', 'pause'].includes(this.phase)) { if (this.phase !== 'pause') this.pause(); this._ask = x.id; const yes = await confirmBox(`${session.partner?.name || 'Partnerin'} seni çağırıyor`, `${m.title} oynamak istiyor. Bu oyunu bırakıp katılmak ister misin?`, { yes: 'Katıl', no: 'Sonra' }); if (this._ask !== x.id) return; this._ask = null; if (!yes) return session.send('g:quit', { id: x.id }); }
+      if (!await this._mayJoin(x, m)) return;
       this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side, invited: true }); });
     session.onMsg('g:loaded', mine((x, d) => { d.loaded.peer = true; this.emit('ready', d); if (this.phase === 'pause' || d.started) { if (session.isHost && x.resume) this._go(d.gt, 3200); return; } this._maybeStart(); }));
     session.onMsg('g:ready', mine((x, d) => { d.ready.peer = !!x.v; d.loaded.peer = true; this.emit('ready', d); this._maybeStart(); }));
     session.onMsg('g:start', mine((x, d) => { if (!d.loaded.me) { d.resume ||= {}; } audio.pauseMusic?.(false); this._start(d, x.at, x.gt); }));
     session.onMsg('g:pause', mine(() => this._freeze('partner')));
-    session.onMsg('g:resume', mine((x, d) => { if (session.isHost && this.phase === 'pause') { audio.pauseMusic?.(false); this._go(d.gt, 3000); } }));
+    session.onMsg('g:resume', mine((x, d) => { if (!session.isHost || d.done) return; if (x.shared) d.ep?.shared.merge(x.shared); this._freeze('partner'); if (this.phase === 'pause') { d.gt = Math.max(d.gt, x.gt || 0); audio.pauseMusic?.(false); this._go(d.gt, 3000); } }));
     session.onMsg('g:quit', x => { if (this._ask === x?.id) { this._ask = null; closeSheets(); } }); session.onMsg('g:quit', mine((x, d) => { if (this.phase === 'result') { d.peerLeft = true; this.emit('ready', d); return; } toast(`${session.partner?.name || 'Partnerin'} oyundan çıktı`, { ic: 'log-out' }); this.leave(true); }));
     session.onMsg('g:end', mine((x, d) => this._end(d, x.r)));
     session.onMsg('g:s', mine((x, d) => d.ep?.rx('s', x[1])));
@@ -152,9 +155,14 @@ export const runtime = new (class extends Emitter {
     session.on('online', () => { const d = this.cur; if (!d || d.solo) return; if (d.hub) return this._hubHello(); this.emit('net', true);
       // Oyundayken yeniden bağlandık: partner uygulamayı yeniden açmış olabilir → durumu yolla
       if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
-      else if (['play', 'count', 'pause'].includes(this.phase)) { this._freeze('net'); session.send('g:rejoin', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed, gt: d.gt, shared: d.ep.shared.d, side: session.side }); } });
-    session.onMsg('g:rejoin', x => { const d = this.cur; if (d && d.id === x.id) { if (d.done) return session.send('g:end', { id: d.id, r: d.result }); d.ep?.shared.merge(x.shared); d.loaded.peer = true; if (session.isHost) { d.gt = Math.max(d.gt, x.gt || 0); clearTimeout(d.rj); d.rj = setTimeout(() => this.cur === d && this.phase === 'pause' && session.online && this._go(d.gt, 3000), 400); } return; }
-      if (d && !d.solo && !d.hub && this.phase !== 'result' && this.phase !== 'idle') return; this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side }, { gt: x.gt, shared: x.shared }).then(() => { const c = this.cur; if (c?.id === x.id) { c.loaded.peer = true; this._maybeStart(); } }); });
+      else if (['play', 'count', 'pause'].includes(this.phase)) { this._freeze('net'); this._rejoin(d); } });
+    // Tek mesaj kaybolursa oyun askıda kalmasın: kopma duraklaması sürdükçe yeniden iste
+    setInterval(() => { const d = this.cur; if (d && !d.solo && !d.hub && !d.done && this.phase === 'pause' && this.why === 'net' && session.online) this._rejoin(d); }, 3000);
+    session.onMsg('g:rejoin', async x => { const d = this.cur, m = gameById(x?.game); if (!m) return; if (d && d.id === x.id) { if (d.done) return session.send('g:end', { id: d.id, r: d.result }); d.ep?.shared.merge(x.shared); d.loaded.peer = true; if (session.isHost) { d.gt = Math.max(d.gt, x.gt || 0); clearTimeout(d.rj); d.rj = setTimeout(() => { if (this.cur !== d || d.done || !session.online) return; this._freeze('net'); if (this.phase === 'pause') this._go(d.gt, 3000); }, 400); }
+        else if (this._freeze('net')) session.send('g:resume', { id: d.id, gt: d.gt, shared: d.ep?.shared.d }); // kopmayı yalnızca kurucu fark etmiş
+        return; }
+      if (this._left.has(x.id)) return session.send('g:quit', { id: x.id });
+      if (d && !d.solo && !d.hub && this.phase !== 'result' && this.phase !== 'idle') return; if (this._ask === x.id || !await this._mayJoin(x, m)) return; this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side }, { gt: x.gt, shared: x.shared }).then(() => { const c = this.cur; if (c?.id === x.id) { c.loaded.peer = true; this._maybeStart(); } }); });
   }
 })();
 globalThis.__duo = { session, runtime, store, local };

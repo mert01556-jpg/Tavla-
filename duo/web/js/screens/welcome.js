@@ -12,7 +12,7 @@ import { avatarPicker, saveProfile, dateWheel, togetherText } from './sh-form.js
 
 export function mount(el, p, app) {
   const sky = new Sky(el, { c1: '#6fdcf5', c2: '#ff8fc4', sky: ['#0b1238', '#2a1650'] }), stage = h('div.wl'); el.append(stage); audio.music?.('menu', { vol: .7 });
-  let step = 0, name = local.get('name', ''), av = local.get('avatar', 'can'), since = store.get('since'), dead; const steps = [hero, promise, profile, date];
+  let touched = !!store.get('since'), step = 0, name = local.get('name', ''), av = local.get('avatar', 'can'), since = store.get('since'), dead; const steps = [hero, promise, profile, date];
   const go = i => { step = i; sky.scroll = i * .8; const old = stage.firstChild, nx = steps[i](); nx.classList.add('wl-p'); old?.classList.add('bye'); setTimeout(() => old?.remove(), 260); stage.append(nx); };
   const finish = () => { saveProfile(name, av); if (since) store.set('since', since); local.set('onboarded', true); session.resume(); app.go('connect', { first: true }, { root: true }); };
 
@@ -38,8 +38,8 @@ export function mount(el, p, app) {
     return h('div.wl-form', back(1), h('div.scroll.grow.wl-body', h('h2', 'Seni nasıl çağıralım?'), h('p.dim', 'Partnerin oyunlarda bu adı görecek.'), big, inp, avatarPicker(av, a => { av = a; draw(); })), h('div.wl-foot', ok));
   }
   function date() {
-    const t = h('p.since-t.gold'), w = dateWheel(since, v => { since = v; t.textContent = togetherText(v); }); t.textContent = since ? togetherText(since) : 'İlk gününüzü seçin';
-    return h('div.wl-form', back(2), h('div.scroll.grow.wl-body', h('div.dt-ic', icon('calendar-heart', 40)), h('h2', 'Ne zamandır birliktesiniz?'), h('p.dim', 'Birlikte geçen günleri sayar, yıl dönümünüzü unutmayız.'), w.el, t), h('div.wl-foot', btn('Hazırız', () => { since = w.value; haptic.ok(); audio.sfx('ok'); finish(); }, { cls: 'primary block big' }), btn('Sonra eklerim', () => { since = store.get('since'); finish(); }, { cls: 'ghost block' })));
+    const t = h('p.since-t.gold'), w = dateWheel(since, v => { if (!touched) return; since = v; ok.disabled = false; t.textContent = togetherText(v); }), ok = btn('Hazırız', () => { since = w.value; haptic.ok(); audio.sfx('ok'); finish(); }, { cls: 'primary block big', disabled: !since }); for (const e of ['pointerdown', 'wheel', 'keydown']) w.el.addEventListener(e, () => { touched = true; }, { passive: true }); t.textContent = since ? togetherText(since) : 'Tekerleği çevirip ilk gününüzü seçin';
+    return h('div.wl-form', back(2), h('div.scroll.grow.wl-body', h('div.dt-ic', icon('calendar-heart', 40)), h('h2', 'Ne zamandır birliktesiniz?'), h('p.dim', 'Birlikte geçen günleri sayar, yıl dönümünüzü unutmayız.'), w.el, t), h('div.wl-foot', ok, btn('Sonra eklerim', () => { since = store.get('since'); finish(); }, { cls: 'ghost block' })));
   }
   const back = i => h('div.topbar', ibtn('chevron-left', () => go(i), { aria: 'Geri', sfx: 'back' }));
   app.cur && (app.cur.onBack = () => { if (!step) return false; go(step - 1); });

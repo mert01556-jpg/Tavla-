@@ -12,8 +12,8 @@ class Voice extends Emitter {
   get talking() { return this.on_ && this.level > .06; }
   _ac() { return this.ac ||= new (globalThis.AudioContext || webkitAudioContext)(); }
   /** Ham mikrofon akışı (izin ister). Oyunlar: const s = await voice.openMic(); iş bitince voice.releaseMic() */
-  async openMic() { this.users = (this.users || 0) + 1; if (this.stream) return this.stream;
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { this.users--; throw e; }
+  async openMic() { this.users = (this.users || 0) + 1; if (this.stream) return this.stream; try { return await (this._opening ||= this._open().finally(() => { this._opening = null; })); } catch (e) { this.users--; throw e; } }
+  async _open() { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const ac = this._ac(); await ac.resume(); this.src = ac.createMediaStreamSource(this.stream); this.an = ac.createAnalyser(); this.an.fftSize = 2048; this.src.connect(this.an); this._loop(); return this.stream; }
   releaseMic() { this.users = Math.max(0, (this.users || 0) - 1); if (!this.users && this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.src?.disconnect(); this.stream = this.src = this.an = null; this.level = 0; } }
   /** Yerel mikrofonun AnalyserNode'u (fftSize 2048) — perde algılama için */

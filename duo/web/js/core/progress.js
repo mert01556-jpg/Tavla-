@@ -6,7 +6,7 @@ import { GAMES, gameById } from '../games/registry.js';
 
 export const starsOf = (game, level) => store.getMax(`s/${game}/${level}`);
 export const bestOf = (game, level) => store.getMax(`b/${game}/${level}`);
-export function totalStars(game) { let s = 0; const p = `s/${game}/`; for (const k in store.d.m) if (k.startsWith(p)) s += store.d.m[k]; return s; }
+export function totalStars(game) { let s = 0; const p = `s/${game}/`; for (const k in store.d.m) if (k.startsWith(p) && k !== p + '0') s += store.d.m[k]; return s; }
 
 export function onGameResult(d, r) {
   const writer = d.solo || session.isHost, lvl = d.level ?? 0, prev = starsOf(d.game, lvl), day = dayKey();
@@ -57,7 +57,7 @@ export const ACHIEVEMENTS = [
   { id: 's3', icon: 'calendar-heart', title: 'Üç Gün Üst Üste', text: '3 günlük seri yapın', need: 3, of: () => store.get('streak', { best: 0 }).best, pay: 100 },
   { id: 's7', icon: 'calendar-heart', title: 'Bir Hafta Biz', text: '7 günlük seri yapın', need: 7, of: () => store.get('streak', { best: 0 }).best, pay: 300 },
   { id: 's30', icon: 'trophy', title: 'Ay Işığı', text: '30 günlük seri yapın', need: 30, of: () => store.get('streak', { best: 0 }).best, pay: 1200 },
-  { id: 'duo50', icon: 'heart-handshake', title: 'Kalpten Kalbe', text: 'Partnerinle 50 oyun bitir', need: 50, of: () => store.count('duo'), pay: 500 },
+  { id: 'duo50', icon: 'heart-handshake', title: 'Kalpten Kalbe', text: 'Birlikte 50 oyun bitirin', need: 50, of: () => store.count('duo'), pay: 500 },
   { id: 'mem10', icon: 'images', title: 'Anı Avcıları', text: 'Albümde 10 anı biriktirin', need: 10, of: () => store.list('album/').length, pay: 150 },
   { id: 'lv10', icon: 'gem', title: 'Seviye 10', text: 'Ortak seviye 10’a ulaşın', need: 10, of: () => store.level.level, pay: 250 },
   { id: 'lv30', icon: 'gem', title: 'Seviye 30', text: 'Ortak seviye 30’a ulaşın', need: 30, of: () => store.level.level, pay: 1000 },

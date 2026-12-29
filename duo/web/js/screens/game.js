@@ -8,18 +8,23 @@ import { voice } from '../core/voice.js';
 import { store, local } from '../core/store.js';
 import { haptic, keepAwake } from '../core/native.js';
 import { app as router } from '../core/app.js';
-import { loadLevels, worldArt, pairThreads, pName, pEk } from './sh-lib.js';
+import { loadLevels, worldArt, pairThreads, pName, pEk, fitName, launch } from './sh-lib.js';
 import { howTo } from './sh-how.js';
 import { resultView } from './sh-result.js';
 
 const PHRASES = ['Hazır ol!', 'Şimdi!', 'Bekle beni', 'Yardım lazım', 'Süpersin!', 'Bana bak', 'Az kaldı!', 'Seni seviyorum'];
-let restarting = 0; // yeniden başlatırken 'leave' menüye götürmesin
+let restarting = false; // yeniden başlatırken 'leave' menüye götürmesin
+const quietLeave = () => { restarting = true; try { runtime.leave(true); } finally { restarting = false; } };
+// Kopukken çıktığımız oyuna, partner geri gelince zorla döndürülmeyelim (o da çıkış haberini aynı anda alır)
+const left = new Set();
+runtime.on('leave', c => { if (!c.solo && !c.meta?.hub) left.add(c.id); });
+runtime.on('enter', c => { if (!c.resume || !left.has(c.id)) return; restarting = true; try { runtime.leave(); } finally { restarting = false; } router._tk = {}; });
 /** Yeniden başlat: önce iki telefon sessizce çıkar, sonra kurallı davet gider */
 function restart() {
   const d = runtime.cur; if (!d) return; const { game, level, params, solo, role } = d; if (!solo && !session.online) return toast('Önce bağlantının gelmesini bekleyelim', { ic: 'wifi-off' });
-  if (!solo) session.send('sh:restart', d.id); restarting = Date.now(); runtime.leave(true); runtime.play(game, level, params, solo ? { solo, role } : {});
+  if (!solo) session.send('sh:restart', d.id); quietLeave(); runtime.play(game, level, params, solo ? { solo, role } : {});
 }
-session.onMsg('sh:restart', id => { if (runtime.cur?.id !== id) return; toast(`${pName()} bölümü yeniden başlattı`, { ic: 'rotate-ccw' }); restarting = Date.now(); runtime.leave(true); setTimeout(() => { if (!runtime.active && router.cur?.name === 'game') router.go('home', {}, { root: true }); }, 4000); });
+session.onMsg('sh:restart', id => { if (runtime.cur?.id !== id) return; toast(`${pName()} bölümü yeniden başlattı`, { ic: 'rotate-ccw' }); quietLeave(); setTimeout(() => { if (!runtime.active && router.cur?.name === 'game') router.go('home', {}, { root: true }); }, 8000); });
 
 export function mount(el, p, app) {
   const host = h('div.fill.gm-host'), ui = h('div.gm-ui'); el.append(host, ui); const off = [], tms = new Set(); let d = runtime.cur, L, ready, panel, cnt, res, bubT, raf, how;
@@ -34,12 +39,12 @@ export function mount(el, p, app) {
     ready = h('div.rd', { class: quick ? 'quick' : '', style: { '--c1': g.c1 || '#6fdcf5', '--c2': g.c2 || '#ff8fc4', '--s0': g.sky?.[0] || '#0b1230', '--s1': g.sky?.[1] || '#231540' } },
       quick ? [h('div.rd-art', worldArt(d.game)), h('h2.center', d.resume ? 'Oyununuza dönülüyor' : 'Adanıza iniliyor'), h('p.dim.center', d.resume ? 'Kaldığınız yerden sürecek.' : g.tag || ''), load]
         : [h('div.topbar', ibtn('chevron-left', () => runtime.leave(), { aria: 'Vazgeç', sfx: 'back' }), h('h2', g.title)), h('div.rd-art', worldArt(d.game)), lab, roles, how.el, h('div.rd-ft', load, lt, go)]);
-    if (d.invited && !d.resume) { audio.sfx('magic'); haptic.big(); } ready.api = { lab, roles, load, lt, go }; el.append(ready); drawReady(); if (!quick) loadLevels(d.game).then(x => { L = x; const l = x.flat[d.level - 1]; if (ready) lab.replaceChildren(h('h3', l ? l.title : g.sub), h('p', l ? `Bölüm ${d.level}${l.tag ? ' • ' + l.tag : ''}` : g.tag)); });
+    if (d.invited && !d.resume) { audio.sfx('magic'); haptic.big(); } ready.api = { lab, roles, load, lt, go }; el.append(ready); drawReady(); if (!quick) loadLevels(d.game).then(x => { L = x; const l = x.flat[d.level - 1]; if (ready) lab.replaceChildren(h('h3', l ? l.title : g.sub), h('p', l ? `Bölüm ${d.level}${l.tag ? ' • ' + l.tag : ''}` : g.tag)); drawReady(); });
   }
   function drawReady() {
     const c = runtime.cur; if (!ready || !c) return; const { roles, load, lt, go } = ready.api, net = c.solo || session.online, all = c.loaded.me && c.loaded.peer;
     load.className = 'rd-load' + (c.loaded.me ? ' me' : '') + (c.loaded.peer ? ' peer' : '') + (c.role === 'B' ? ' swap' : ''); if (ready.classList.contains('quick')) return;
-    const card = (pl, r, st, k) => h('div.rd-p', { class: r + ' ' + k }, avatar(pl, 58), h('b', pl.name), h('span', c.meta.roles?.[r] || ''), h('i', k === 'ok' ? icon('check', 15) : null, st));
+    const RL = L?.flat[c.level - 1]?.roles || c.meta.roles, card = (pl, r, st, k) => h('div.rd-p', { class: r + ' ' + k }, avatar(pl, 58), h('b', { style: fitName(pl.name, innerWidth * .36, 17) }, pl.name), /^(Oyuncu|Ada)/.test(RL?.[r] || 'Oyuncu') ? null : h('span', RL[r]), h('i', k === 'ok' ? icon('check', 15) : null, st));
     const me = c.role, pr = me === 'A' ? 'B' : 'A', mk = c.ready.me ? 'ok' : c.loaded.me ? 'wait' : 'load', pk = !net ? 'gone' : c.ready.peer ? 'ok' : c.loaded.peer ? 'wait' : 'load', T = { ok: 'Hazır', wait: 'Bekliyor', load: 'Yükleniyor', gone: 'Bağlantı yok' };
     const a = card({ ...mine(), hue: me === 'A' ? 'cyan' : 'pink' }, me, T[mk], mk), b = card(other(), pr, T[pk], pk); roles.replaceChildren(me === 'A' ? a : b, pairThreads(c.ready.me && c.ready.peer ? 'join' : 'search'), me === 'A' ? b : a);
     lt.textContent = !net ? `${pEk('le')} bağlantı bekleniyor…` : !c.loaded.me ? 'Dünya hazırlanıyor…' : !c.loaded.peer ? `${pEk('in')} telefonu yüklüyor…` : c.ready.me && !c.ready.peer ? `${pName()} hazır olunca başlıyor` : c.ready.peer && !c.ready.me ? (c.solo ? 'Hazır olduğunda başla' : `${pName()} seni bekliyor!`) : c.invited ? `${pName()} seni oyuna çağırdı` : 'İkiniz de hazır olunca başlar';
@@ -51,7 +56,7 @@ export function mount(el, p, app) {
   const mic = h('button.gm-r.mic', { 'aria-label': 'Mikrofon', onclick: async () => { haptic.tap(); try { const v = await voice.toggle(); audio.sfx(v ? 'ok' : 'back'); toast(v ? `${pName()} seni duyabilir` : 'Mikrofon kapandı', { ic: v ? 'mic' : 'mic-off', ms: 1500 }); } catch { toast('Mikrofon izni verilmedi. Telefon ayarlarından açabilirsin.', { ic: 'mic-off' }); } drawMic(); } });
   const drawMic = () => { mic.replaceChildren(h('i'), icon(voice.enabled ? 'mic' : 'mic-off', 21)); mic.classList.toggle('on', voice.enabled); };
   const rx = h('button.gm-r', { 'aria-label': 'Tepki gönder', onclick: () => { audio.sfx('pop'); haptic.tap(); fan(); } }, icon('smile', 23));
-  const pz = h('button.gm-r.pz', { onclick: () => { audio.sfx('tap'); haptic.tap(); hub() ? runtime.leave() : runtime.pause(); } }), rail = h('div.gm-rail', pz, rx, mic), glow = h('div.gm-glow'); ui.append(glow, rail);
+  const pz = h('button.gm-r.pz', { onclick: () => { audio.sfx('tap'); haptic.tap(); hub() ? app.back() : runtime.pause(); } }), rail = h('div.gm-rail', pz, rx, mic), glow = h('div.gm-glow'); ui.append(glow, rail);
   const drawRail = () => { const on = ['play', 'count'].includes(runtime.phase) && !ready; rail.classList.toggle('on', on); pz.replaceChildren(icon(hub() ? 'chevron-left' : 'pause', 22)); pz.setAttribute('aria-label', hub() ? 'Menüye dön' : 'Duraklat'); mic.hidden = !!runtime.cur?.solo; if (!on) fan(false); };
   let fanEl; function fan(open = !fanEl) {
     if (fanEl) { const f = fanEl; fanEl = null; f.classList.add('bye'); setTimeout(() => f.remove(), 200); rail.classList.remove('open'); } if (!open) return; rail.classList.add('open');
@@ -78,7 +83,7 @@ export function mount(el, p, app) {
     open('snd', h('h2', 'Ses ayarları'), sl('Müzik', 'music', 'volMusic', .7), sl('Efektler', 'volume-2', 'volSfx', .9), !runtime.cur?.solo && sl(`${pEk('in')} sesi`, 'headphones', 'volVoice', 1, v => voice.setVolume(v)), vb, btn('Tamam', () => pauseMenu(why), { cls: 'cyan block' }));
   }
   function lost() {
-    const t = h('h2'), s = h('p.dim'), more = h('div.col', { hidden: true }, h('p.dim', 'Beklemek zorunda değilsiniz. Çıkarsan bu bölüm yarım kalır, yıldızlarınız durur.'), btn('Ana menüye dön', () => runtime.leave(), { cls: 'ghost block', ic: 'log-out' })), t0 = Date.now(), n = open('net', h('div.gm-nt', avatar(mine(), 62), pairThreads('search'), avatar(other(), 62)), t, s, more);
+    const t = h('h2'), s = h('p.dim'), more = h('div.col', { hidden: true }, h('p.dim', 'Beklemek zorunda değilsiniz. Çıkarsan bu bölüm yarım kalır, yıldızlarınız durur.'), btn('Ana menüye dön', () => runtime.leave(), { cls: 'ghost block', ic: 'log-out' })), t0 = Date.now(), n = open('net', h('div.gm-nt', ...(runtime.cur?.role === 'B' ? [h('span.aw', avatar(other(), 62)), pairThreads('search'), avatar(mine(), 62)] : [avatar(mine(), 62), pairThreads('search'), h('span.aw', avatar(other(), 62))])), t, s, more);
     const draw = () => { const off = !navigator.onLine && !session.dev; t.textContent = off ? 'İnternetin kesildi' : `${pEk('i')} bekliyoruz`; s.textContent = off ? 'Bağlantı gelince oyununuz kaldığı yerden sürecek.' : 'Bağlantı kısa süreliğine koptu. Oyununuz güvende, gelince kaldığınız yerden sürecek.'; if (Date.now() - t0 > 20000) more.hidden = false; }; draw(); n.iv = setInterval(draw, 1000);
   }
 
@@ -100,8 +105,8 @@ export function mount(el, p, app) {
     }),
     runtime.on('net', on => { if (runtime.phase === 'pause' && !on) lost(); drawReady(); if (ready && !on) toast('Bağlantı koptu, yeniden deneniyor', { ic: 'wifi-off' }); }),
     runtime.on('say', (t, who) => say(t, who || other())), runtime.on('said', t => say(t, mine(), true)),
-    runtime.on('result', (c, r, rw) => { audio.stopMusic?.(1.2); if (r.win) store.max(`y/${c.game}`, r.sync), store.max(`y/${c.game}/${c.level}`, r.sync); after(r.win ? 500 : 350, () => { if (runtime.cur !== c) return; res = resultView(c, r, rw, lv => runtime.play(c.game, lv, c.params, c.solo ? { solo: true, role: c.role } : {})); el.append(res.el); }); }),
-    runtime.on('leave', c => { if (Date.now() - restarting < 1500) return; const g = c.meta; g.hub || !g.no ? app.go('home', {}, { root: true }) : (app.stack = [{ name: 'home', params: { game: g.id } }], app.go('levels', { game: g.id, level: c.result?.win ? undefined : c.level }, { replace: true })); }),
+    runtime.on('result', (c, r, rw) => { audio.stopMusic?.(1.2); after(2600, () => runtime.cur === c && runtime.phase === 'result' && audio.music?.(r.win ? 'menu' : 'calm', { vol: .5 })); if (r.win) store.max(`y/${c.game}`, r.sync), store.max(`y/${c.game}/${c.level}`, r.sync); after(r.win ? 500 : 350, () => { if (runtime.cur !== c) return; res = resultView(c, r, rw, lv => c.solo || session.online ? runtime.play(c.game, lv, c.params, c.solo ? { solo: true, role: c.role } : {}) : launch(c.game, lv, c.params)); el.append(res.el); }); }),
+    runtime.on('leave', c => { if (restarting) return; const g = c.meta; g.hub || !g.no ? app.go('home', {}, { root: true }) : (app.stack = [{ name: 'home', params: { game: g.id } }], app.go('levels', { game: g.id, level: c.result?.win ? undefined : c.level }, { replace: true })); }),
     voice.on('change', drawMic), voice.on('talk', t => glow.className = 'gm-glow ' + (other().hue || 'pink') + (t ? ' on' : '')),
   );
   app.cur && (app.cur.onBack = () => { const ph = runtime.phase; if (fanEl) return void fan(false); if (hub()) return void runtime.leave(); if (ph === 'play') return void runtime.pause(); if (ph === 'pause') { if (panel?.classList.contains('how') || panel?.classList.contains('snd')) return void pauseMenu(runtime.why); return void (runtime.why === 'net' ? toast('Bağlantı bekleniyor', { ic: 'wifi-off' }) : runtime.resume()); } if (ph === 'ready' || ph === 'result') return void runtime.leave(); });

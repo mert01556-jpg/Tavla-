@@ -57,7 +57,7 @@ class Session extends Emitter {
     this.onMsg('unpair', () => { this.unpair(); this.emit('unpaired'); });
   }
   _bound(secret, side, wait) { if (this._bt) return; const p = local.get('pair') || {}; local.set('pair', { ...p, secret, side, since: Date.now() }); this._bt = setTimeout(() => { this._bt = 0; this.emit('paired'); this.resume(); }, wait); }
-  async _wantBlobs() { const miss = []; for (const a of store.list('album/')) for (const id of [a.v?.photo, a.v?.voice]) if (id && !(await blobs.has(id))) miss.push(id); if (miss.length && this.online) this.send('blob?', miss); }
+  async _wantBlobs() { const miss = [], asked = this._asked ||= new Map(), t = Date.now(); for (const a of store.list('album/')) for (const id of [a.v?.photo, a.v?.voice]) if (id && t - (asked.get(id) || 0) > 40000 && !(await blobs.has(id))) miss.push(id); if (miss.length && this.online) { for (const id of miss) asked.set(id, t); this.send('blob?', miss); } }
 }
 export const session = new Session();
 /** Çiftin değişmeyen ortak tohumu (günlük görev vb. için iki telefonda aynı) */

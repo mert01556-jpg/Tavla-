@@ -1,0 +1,73 @@
+// Gizem Odası: İki Bakış — biri odada, biri arşivde. Bkz. docs/oyunlar/mystery.md
+import { h, ek } from '../../core/util.js';
+import { app } from '../../core/app.js';
+import { icon } from './ic.js';
+import { build, ITEMS } from './case.js';
+import { T } from './types.js';
+import { loadSprites, W } from './widgets.js';
+import { makeHud } from './hud.js';
+import { makeInv, preloadInv } from './inv.js';
+import { makeArc, preloadArc } from './arc.js';
+import { makeClose } from './close.js';
+import { makeAgent } from './agent.js';
+
+const css = () => { if (document.querySelector('link[data-mystery]')) return null; const l = h('link', { rel: 'stylesheet', href: new URL('./style.css', import.meta.url).href }); l.dataset.mystery = 1; const p = new Promise(r => { l.onload = l.onerror = r; }); document.head.append(l); return p; };
+const PEN = 10, INTRO = 45, LETTER = 60;
+
+/** Kural çekirdeği: arayüzden bağımsız, insan ve bot aynısını kullanır. Kalıcı doğru: ctx.shared */
+function core(ctx) {
+  const kisa = n => n.length > 9 && n.trim().includes(' ') ? n.trim().split(/\s+/)[0] : n, names = { A: kisa(ctx.players.A.name), B: kisa(ctx.players.B.name) }, K = build(ctx.level, ctx.seed, names, ek), S = ctx.shared, N = K.st.length, other = ctx.role === 'A' ? 'B' : 'A';
+  const X = {
+    ctx, K, S, names, other, ek: t => ek(names[other], t), lb: k => names[other].length > 7 ? (k === 'yaz' ? 'Telgraf yaz' : 'Soru sor') : `${ek(names[other], 'e')} ${k}`, time: () => ctx.time(), solved: i => !!S.get('s.' + i), get cur() { let i = 0; while (i < N && S.get('s.' + i)) i++; return i; }, get P() { return K.st[X.cur]; }, get kind() { return K.who(Math.min(X.cur, N - 1)) === ctx.role ? 'inv' : 'arc'; },
+    solve(i) { if (!X.solved(i) && i === X.cur) S.set('s.' + i, { t: ctx.time() }); }, needUse: i => !!K.st[i]?.use && !S.get('u.' + i) && !X.solved(i), lit: () => !K.dark || K.st.some((p, i) => p.type === 'fuse' && X.solved(i)),
+    items() { const L = K.start.filter(x => !(x === 'letter' && K.n < 10)); K.st.forEach((p, i) => { if (X.solved(i) && !(K.last && p.type === 'safe')) { const nx = K.st[i + 1]; if (!(nx?.use === p.rw.item && !X.needUse(i + 1))) if (!L.includes(p.rw.item)) L.push(p.rw.item); } }); return L; },
+    tuned: P => { const s = S.get('w.' + P.i); return !!s && (P.type === 'radio' ? Math.abs(s.f - P.d.f) <= 10 : P.type === 'scope' ? Math.min((s.b - P.d.b + 360) % 360, (P.d.b - s.b + 360) % 360) <= 6 : false); },
+    // ipuçları: her rol kendi sayacını yazar; ikisinin büyüğü geçerlidir
+    lvl: i => Math.max(S.get('h.A.' + i) || 0, S.get('h.B.' + i) || 0), hints: () => K.st.reduce((a, _, i) => a + X.lvl(i), 0), useHint(i) { const l = X.lvl(i); if (l < 3) S.set(`h.${ctx.role}.${i}`, l + 1); },
+    // konuşma kaydı
+    notes: r => S.get('n.' + r) || [], note(o) { S.set('n.' + ctx.role, [...X.notes(ctx.role), { i: o.i ?? X.cur, q: o.q, t: o.t, at: Math.round(ctx.time() * 10) / 10 }].slice(-24)); if (ctx.isBot) return; X.onown?.(o); }, log: () => [...X.notes('A').map(n => ({ ...n, r: 'A' })), ...X.notes('B').map(n => ({ ...n, r: 'B' }))].sort((a, b) => a.at - b.at), sentQ: (i, q) => X.notes(ctx.role).some(n => n.i === i && n.q === q),
+    // süre
+    ackIntro() { if (!S.get('i.' + ctx.role)) S.set('i.' + ctx.role, Math.max(.1, ctx.time())); }, t0() { const a = S.get('i.A'), b = S.get('i.B'); return a && b ? Math.min(INTRO, Math.max(a, b)) : ctx.time() >= INTRO ? INTRO : null; }, started: () => X.t0() !== null, endT: () => S.get('s.' + (N - 1))?.t, ackEnd() { if (!S.get('o.' + ctx.role)) S.set('o.' + ctx.role, 1); },
+    pen: () => (S.get('p.A') || 0) + (S.get('p.B') || 0), left() { const s = X.t0(); return s === null ? K.time : K.time - Math.max(0, (X.endT() ?? ctx.time()) - s) - X.pen(); }, wrong() { S.set('p.' + ctx.role, (S.get('p.' + ctx.role) || 0) + PEN); },
+    tw: r => S.get('tw.' + r) || 0, hold(v) { const c = X.tw(ctx.role); if (!!c !== !!v) S.set('tw.' + ctx.role, v ? Math.max(.1, ctx.time()) : 0); }, twin() { const a = X.tw('A'), b = X.tw('B'); return a && b && Math.abs(a - b) <= .7 ? Math.max(0, ctx.time() - Math.max(a, b)) / 1.3 : 0; },
+    base(k) { const i = X.cur, P = K.st[i], o = names[other], at = ek(o, 'in'); if (!P) return ''; if (P.type === 'twin') return 'Anahtarını basılı tut. İkiniz aynı anda basmalısınız!'; if (k === 0) { if (P.find && !S.get('f.' + i)) return 'Odada bir kâğıt saklı. Bul ve ' + ek(o, 'e') + ' gönder!'; if (X.needUse(i)) return `Çantandaki eşya bir kilide uyuyor: ${ITEMS[P.use][0].toLocaleLowerCase('tr-TR')}.`; return `${at} günlüğünün ${P.page}. sayfasını sor!`; } return `Günlüğün ${P.page}. sayfasını oku, ${ek(o, 'e')} anlat.`; },
+  };
+  return X;
+}
+
+export default {
+  create(ctx) {
+    const ready = css(), X = core(ctx), { K, S, names } = X, N = K.st.length, root = ctx.root, twEl = h('div.twin'), wrap = h('div.mys'), H = makeHud(X); root.append(wrap); wrap.append(twEl, H.root, H.layer); let V = null, C2 = null, kind = null, alive = true, ended = false, kt = 0, oT = 0, agent = null; const twinT = N > 0 && K.st[N - 1].type === 'twin';
+    X.tip = (m, ic = 'info') => H.slip(m, { ic, ms: 3400, cls: 'tip' }); X.penalty = m => { X.wrong(); H.slip(`${m} −${PEN}\u00a0sn`, { ic: 'x', ms: 3600, cls: 'badt' }); }; X.setView = v => ctx.state('v', X.vw = v); ctx.every(4000, () => { if (X.vw) ctx.state('v', X.vw); });
+    const mount = async k => { kind = k; V?.destroy(); V = k === 'inv' ? makeInv(X, H, wrap) : makeArc(X, H, wrap); if (V.load) await V.load(); };
+    // ---------- olaylar ----------
+    const solvedFx = i => { if (!alive) return; const P = K.st[i], last = i === N - 1, wasInv = kind === 'inv', nk = X.kind; ctx.audio.sfx(last ? 'win' : 'star'); ctx.haptic.big(); V?.solved(i); H.refresh(); burst();
+      const next = () => { if (!alive) return; if (last) { outro(); return; } if (P.type !== 'twin' && wasInv && V.view === 'cu') V.closeCu?.(); if (nk !== kind) swap(nk); else V.refresh(); if (K.st[i + 1].type === 'twin') twinOn(); };
+      if (last) { const f = P.type !== 'twin'; if (f && wasInv) ctx.after(700, () => { if (alive) V?.finale?.(); }); ctx.after(f ? 3300 : 1500, next); return; } if (wasInv) ctx.after(1150, () => { if (!alive) return; const c = H.card({ cls: 'item win', spr: P.rw.spr, sub: P.name + ' çözüldü', title: P.rw.name, text: [P.rw.text], btns: [['Devam']], onClose: () => { const r = H.layer.querySelector('.win .cs img')?.getBoundingClientRect(); next(); if (wasInv && kind === 'inv' && nk === 'inv') V.collect?.(P.rw.item, r); } }); if (agent?.on) ctx.after(700, () => c.close()); }); else { H.slip(`${names[X.other]} başardı: ${P.rw.text}`, { ic: 'check', ms: 5200, cls: 'ok' }); if (nk !== kind || K.st[i + 1].type === 'twin') ctx.after(1600, next); } };
+    const swap = async nk => { if (kind === nk) return; ctx.audio.sfx('magic'); H.card({ cls: 'item', ic: 'rotate-ccw', sub: 'Roller değişti', title: nk === 'inv' ? 'Şimdi odadaki sensin' : 'Şimdi arşiv sende', text: [nk === 'inv' ? `Belgeler artık ${ek(names[X.other], 'in')} masasında. Gördüğünü anlat.` : `Odaya ${names[X.other]} girdi. Okuduğunu paylaş.`], btns: [['Hazırım']] }); wrap.classList.add('sw'); await mount(nk); wrap.classList.remove('sw'); if (alive) { H.refresh(); V.refresh(); } if (agent?.on) ctx.after(900, () => H.close()); };
+    const burst = () => { const b = h('div.burst'); for (let i = 0; i < 22; i++) { const a = Math.random() * 6.28, r = 90 + Math.random() * 150; b.append(h('i', { style: { '--x': Math.cos(a) * r + 'px', '--y': Math.sin(a) * r + 'px', '--d': Math.random() * .2 + 's', '--s': 3 + Math.random() * 6 + 'px' } })); } wrap.append(b); setTimeout(() => b.remove(), 1500); };
+    // ---------- iki anahtarlı kutu ----------
+    const holdB = h('button.hold', { 'aria-label': 'Anahtarı çevir' }, icon('key-round', 30), h('span', 'Basılı tut')); function twinOn() { if (C2) return; H.close(); wrap.classList.add('tw'); const box = h('div.cuw'); twEl.append(box, h('div.twh', holdB)); C2 = makeClose(X, box); C2.open(N - 1); H.refresh(); }
+    const hd = v => e => { e.preventDefault(); if (!ctx.running) return; if (v) try { holdB.setPointerCapture(e.pointerId); } catch { } X.hold(v); holdB.classList.toggle('on', v); if (v) { ctx.audio.sfx('key'); ctx.haptic.ok(); } }; holdB.addEventListener('pointerdown', hd(true)); for (const n of ['pointerup', 'pointercancel']) holdB.addEventListener(n, hd(false));
+    // ---------- hikâye ----------
+    const intro = () => { if (S.get('i.' + ctx.role)) return; const inv = kind === 'inv'; H.card({ cls: 'story', sub: `Vaka ${K.n}`, title: K.task, text: K.intro, body: h('div.role', icon(inv ? 'search' : 'book-open', 22), h('p', h('b', inv ? 'Odadaki sensin. ' : 'Arşiv sende. '), inv ? `Etrafı incele, gördüğünü ${ek(names[X.other], 'e')} anlat.` : `Belgeleri oku, ${ek(names[X.other], 'e')} yol göster.`)), btns: [['Başla']], onClose: () => X.ackIntro() }); };
+    const outro = () => { if (S.get('o.' + ctx.role)) return; if (C2) { wrap.classList.remove('tw'); } ctx.audio.sfx('heart'); H.card({ cls: 'story letter', title: K.out[0], text: K.out.slice(1), btns: [['Devam']], onClose: () => { X.ackEnd(); if (!ended) H.slip(`${names[X.other]} okuyor…`, { ic: 'clock', ms: 20000 }); } }); if (K.last) ctx.memory({ title: 'Son kutuyu birlikte açtık', text: 'Gizem Odası’nın on iki vakası bitti. Selim ile Nermin’in son mektubu artık bizde.', key: 'mystery-final' }); };
+    const offs = []; for (let i = 0; i < N; i++) { offs.push(S.on('s.' + i, v => { if (v && !doneSet.has(i)) { doneSet.add(i); solvedFx(i); } })); for (const k of ['u.', 'f.', 'h.A.', 'h.B.']) offs.push(S.on(k + i, (v, rem) => { H.refresh(); V?.refresh(); if (rem && k[0] === 'h') { ctx.audio.sfx('magic', { vol: .5 }); H.slip(`${names[X.other]} bir ipucu açtı.`, { ic: 'lightbulb', ms: 2600 }); } })); } const doneSet = new Set();
+    offs.push(S.on('n.' + X.other, L => { const n = L[L.length - 1]; if (!n || (n.at <= lastN)) return; lastN = n.at; ctx.audio.sfx('collect', { vol: .6 }); ctx.haptic.tap(); H.slip(n.t, { from: X.other, ms: Math.max(6000, n.t.length * 95), cls: 'msg' }); })); let lastN = -1;
+    // ---------- döngü ----------
+    ctx.loop((dt, t) => { if (!alive) return; if (ctx.running) H.time(X.left()); if (C2) { const q = X.twin(), P = twinT && X.cur === N - 1; C2.e.twin = { A: X.tw('A') ? Math.min(1, .25 + q) : 0, B: X.tw('B') ? Math.min(1, .25 + q) : 0, n: X.solved(N - 1) ? 1 : Math.min(1, q) }; C2.frame(dt, t); if (P && ctx.isHost && ctx.running && q >= 1) X.solve(N - 1); } if (!wrap.classList.contains('tw')) V?.frame(dt, t); }, { always: true });
+    ctx.loop((dt, t) => { if (!ctx.isHost || ended || !alive) return; if (X.cur >= N) { const e = X.endT(); if ((S.get('o.A') && S.get('o.B')) || t - e > LETTER) end(true); } else if (X.started() && X.left() <= 0) end(false); });
+    function end(win) { ended = true; const l = Math.max(0, X.left()), hn = X.hints(), f = l / K.time, st = !win ? 0 : f >= .35 && hn <= 1 ? 3 : f >= .10 && hn <= 4 ? 2 : 1, used = K.time - l, wr = X.pen() / PEN, mm = s => `${Math.floor(s / 60)}.${String(Math.floor(s % 60)).padStart(2, '0')}`; ctx.finish({ win, stars: st, score: win ? Math.round(1000 + l * 5 - hn * 60 - wr * 20) : X.cur * 100, sync: Math.max(40, Math.min(100, Math.round(100 - wr * 4 - hn * 5))), stats: [win ? { label: 'Süre', value: mm(used) } : { label: 'Çözülen kilit', value: `${X.cur}/${N}` }, { label: 'İpucu', value: hn }, { label: 'Yanlış deneme', value: wr }], title: win ? (K.last ? 'İki bakış, tek kapı' : 'Vaka çözüldü') : 'Süre doldu', text: win ? (K.last ? 'Selim ile Nermin’in son mektubu artık sizde.' : `Hikâyenin ${K.n}. parçası açıldı.`) : 'Kapı yeniden kilitlendi. Bu kez nereye bakacağınızı biliyorsunuz.' }); }
+    const ro = new ResizeObserver(() => { const hb = H.root.offsetTop + H.hint.offsetTop + H.hint.offsetHeight; if (H.hint.offsetHeight) wrap.style.setProperty('--hb', hb + 'px'); V?.size?.(); C2?.size(); }); ro.observe(root); ro.observe(H.hint); ro.observe(H.hd);
+    /** Geri tuşu: önce kart, sonra yakın plan kapanır; ikisi de yoksa oyun durur */
+    let backFn = null; const hookBack = () => { const c = app.cur; if (backFn || c?.name !== 'game') return; const old = c.onBack, f = backFn = () => { if (alive && ctx.running) { if (H.open) { ctx.audio.sfx('tap'); H.close(); return; } if (V?.view === 'cu') { if (!X.solved(V.focus)) { ctx.audio.sfx('tap'); V.closeCu(); } return; } } return old?.(); }; c.onBack = f; offs.push(() => { if (c.onBack === f) c.onBack = old; }); };
+    const view = {
+      async preload() { for (let i = 0; i < N; i++) if (X.solved(i)) doneSet.add(i); const fonts = Promise.all(['700 30px MystSerif', '800 30px MystSerif', '600 24px MystHand'].map(f => document.fonts.load(f, 'Ağşİı58').catch(() => { }))); await ready; const both = K.swap !== undefined, inv = X.kind === 'inv', w = []; if (!inv || both) w.push(preloadArc()); if (inv || both || ctx.solo) w.push(preloadInv(X)); if (twinT) w.push(loadSprites(['twin'])); await Promise.all([...w, mount(X.kind), fonts]); H.refresh(); V.refresh(); },
+      start() { hookBack(); const L = X.notes(X.other); lastN = L.length ? L[L.length - 1].at : -1; ctx.audio.music('mystery', { vol: .55, loop: true }); if (X.kind !== kind) mount(X.kind).then(() => V.refresh()); if (X.cur >= N) outro(); else { if (K.st[X.cur].type === 'twin') twinOn(); intro(); } H.refresh(); X.setView(kind === 'inv' ? { f: -1 } : { d: 'Günlükte' }); },
+      pause() { X.hold(false); holdB.classList.remove('on'); C2?.e.noise(0); V?.C?.e.noise(0); }, resume() { }, destroy() { alive = false; offs.forEach(f => f()); ro.disconnect(); agent?.set(false); V?.destroy(); C2?.destroy(); },
+      X, H, get V() { return V; }, test: { autoplay(on) { agent ||= makeAgent(X, { view: { get view() { return V.view; }, get R() { return V.R; }, get C() { return V.C; }, openCu: i => V.openCu?.(i), closeCu: () => V.closeCu?.(), useItem: () => V.useItem?.(), sendPaper: () => V.sendPaper?.(), photo: s => V.photo?.(s), show: o => V.show?.(o), busy: () => { if (H.cur) { H.close(); return true; } return false; } } }); if (on) H.close(); agent.set(on); }, state: () => ({ cur: X.cur, kind, left: X.left(), solved: K.st.map((_, i) => X.solved(i)) }) },
+    };
+    return view;
+  },
+  createBot(ctx) { const X = core(ctx); X.tip = X.penalty = X.setView = () => { }; const A = makeAgent(X, { bot: true }); let fT = null; return { start() { A.set(true); const K = X.K; fT = ctx.every(1500, () => { if (!ctx.running || X.cur >= K.st.length) return; ctx.state('v', X.kind === 'inv' ? { f: X.cur } : { d: `${K.st[X.cur].page || 1}. sayfada` }); }); }, pause() { X.hold(false); }, resume() { }, destroy() { A.set(false); fT?.(); } }; },
+};

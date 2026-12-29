@@ -18,7 +18,7 @@ if (q.has('dev')) { // Geliştirme: ?dev&ns=a&side=A&room=x&game=race&level=1  |
   const params = q.get('params') ? JSON.parse(q.get('params')) : {}, level = q.has('level') ? +q.get('level') : 0, game = q.get('game');
   if (q.has('bot')) { await runtime.play(game, level, params, { solo: true, role: q.get('role') || 'A', seed: q.has('seed') ? +q.get('seed') : undefined }); auto(); }
   else if (q.has('room')) { local.set('pair', { secret: 'dev' + q.get('room'), side: q.get('side') || 'A', partner: local.get('pair')?.partner }); session.resume(); app.go(q.get('screen') || 'home', params);
-    if (game) { auto(); if (session.isHost) session.once('online', () => setTimeout(() => !runtime.active && runtime.play(game, level, params, { seed: q.has('seed') ? +q.get('seed') : undefined }), 200)); } }
+    if (game) { auto(); if (session.isHost) session.once('online', () => setTimeout(() => !runtime.active && runtime.play(game, level, params, { seed: q.has('seed') ? +q.get('seed') : undefined }), performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 3000 : 200)); } }
   else app.go(q.get('screen') || 'home', params);
   function auto() { if (q.has('noauto')) return; const go = () => runtime.phase === 'ready' && runtime.cur?.loaded.me && !runtime.cur.ready.me && runtime.setReady(); runtime.on('loaded', () => setTimeout(go, 50)); go(); }
 } else { if (local.get('onboarded')) { session.resume(); app.go('home'); } else app.go('welcome'); }

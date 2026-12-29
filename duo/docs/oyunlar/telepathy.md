@@ -48,7 +48,7 @@ Ekler: `*` altın tur (iki kat ağırlık), `!` “Kalbim Emin” (tahmin eden i
 | Zıt Kutuplar | 25–32 | Ters Telepati, kısalan süre | %44–50 | 30 yıldız |
 | Tek Kalp | 33–40 | Bütün mekanikler karışık | %48–58 | 44 yıldız |
 
-Serbest oyunlar: Klasik (10 tur, konu seçilir), Yıldırım (14 tur, 6 sn), Kim Daha? (12), Derin Bağ (6, süresiz), Bizim Sorularımız (çiftin yazdığı en çok 10 soru; 5’ten azsa bankadan tamamlanır).
+Serbest oyunlar: Klasik (10 tur, konu seçilir), Yıldırım (14 tur, 6 sn), Kim Daha? (12), Derin Bağ (6, süresiz), Bizim Sorularımız (en az 3 soru yazılınca açılır, en çok 10 soru gelir; 5’ten azsa bankadan tamamlanır; “Ben cevaplarım” türü soruyu her zaman yazan kişi cevaplar).
 
 ## Ağ ve senkron veri modeli
 
@@ -62,9 +62,9 @@ Kurucu (A) hakemdir. Bütün kalıcı durum `ctx.shared` içindedir; `send` yaln
 | `r<i>` | A | `{a, b, ga, gb, m, w, hA, hB}` kesinleşmiş sonuç |
 | `n<i>A`, `n<i>B` | kendi rolü | “Devam” |
 | `hA`, `hB` | kendi rolü | `{i, w}` oyun başına tek kelimelik ipucu |
-| `fin` | iki taraf | rapor kapatıldı (değer hep 1, sıradan bağımsız) |
+| `finA`, `finB` | kendi rolü | raporu okuyup “Devam”a bastığı oyun saati; ikisi de basınca (ya da ilkinden 25 sn sonra) sonuç açılır |
 
-Uyum = Σ(eşleşme × ağırlık) / Σ ağırlık. Puan = 100 × eşleşme × ağırlık × seri çarpanı (2 → ×1,5; 3 → ×2; 4 → ×2,5; 6 → ×3). İki telefon da bunları `r<i>` listesinden aynı fonksiyonla hesaplar.
+Uyum = Σ(eşleşme × ağırlık) / Σ ağırlık. Oyun içindeki çubuk birikimlidir: payda bütün turların ağırlığıdır, böylece alınan yıldız çubuktan geri düşmez (eminim denip kaçırılan tur dışında). Puan = 100 × eşleşme × ağırlık × seri çarpanı (2 → ×1,5; 3 → ×2; 4 → ×2,5; 6 → ×3). İki telefon da bunları `r<i>` listesinden aynı fonksiyonla hesaplar.
 
 Kalıcı kayıt (`ctx.progress`): `seen/<havuz>` görülen sorular (havuz bitmeden soru tekrar etmez), `cat` konu bazlı toplam uyum, `unvan` en iyi unvan, `cats` seçili konular, `q/<id>` çiftin soruları (soru başına bir anahtar; iki telefonda aynı anda yazılsa da kaybolmaz). Tek başına oynanan turlar ayrı tutulur (`solo/…`) ve uyum haritasına girmez.
 
@@ -72,6 +72,7 @@ Kalıcı kayıt (`ctx.progress`): `seen/<havuz>` görülen sorular (havuz bitmed
 
 * Yolculukta hedef uyuma ulaşmak bölümü geçirir. Yıldızlar: hedef, hedef +14, hedef +28.
 * Hedefin altında kalınırsa bölüm geçilmez; dil suçlayıcı değildir ve rapor yine öğretici bilgiyi gösterir (en net an, en büyük sürpriz).
+* Geçilemeyen bölümde her deneme ilk yıldızın hedefini 4 puan indirir (en çok 16, taban %15); kayıt `f/<bölüm>`, geçilince sıfırlanır. Kimse bir bölümde takılı kalmaz.
 * Serbest oyunlarda kaybetmek yoktur: %45 iki, %70 üç yıldız.
 * Süre dolduğunda seçilmemiş cevap eşleşmez sayılır, oyun sürer.
 
@@ -84,11 +85,12 @@ Kalıcı kayıt (`ctx.progress`): `seen/<havuz>` görülen sorular (havuz bitmed
 
 ## El ergonomisi
 
-* Tek el, dikey. Kartlar ekranın ortasında ve en az 130 px yüksekliğinde; tepki, ipucu ve “Devam” alt kısımda, en az 44 px.
-* Seçim değiştirilebilir (ikisi de hazır olana kadar), yanlış dokunuş cezalandırılmaz.
+* Tek el, dikey. Kartlar ekranın ortasında ve seçim sırasında 360×640 ekranda bile yaklaşık 125 px yüksekliğinde; tepki, ipucu ve “Devam” alt kısımda, en az 44 px.
+* Seçim değiştirilebilir (ikisi de hazır olana kadar), yanlış dokunuş cezalandırılmaz. Karşılıklı turda “Cevabımı değiştir” ilk adıma döndürür.
+* Rol her tur başında kişisel afişle söylenir: “Bu soru sana!” ya da “Elif’in aklını oku!”.
 * Sağ üst köşe kabuğun rayına bırakıldı; soru metni 25 px’ten başlayıp sığana kadar küçülür.
 * Renk tek işaret değildir: seçim onay simgesiyle, sonuç jeton ve yazıyla da belirtilir. Hareket azaltma ayarına uyulur.
 
 ## Arayüz bileşenleri
 
-Üst panel (iki profil, tur ve durum) · rol etiketi · soru · 4’lü / 2’li / kişi kart ızgarası · nabız çizgili süre · sonuç satırı ve dolan “Devam” · uyum çubuğu (yıldız eşikli, seri çarpanlı) · tepki düğmeleri ve “İpucu Ver / İste” · tur kalpleri · konuşma balonu · tanıtım kartı · sohbet kartı · ipucu yazma penceresi · rapor ekranı.
+Üst panel (iki profil, tur ve durum) · rol etiketi · soru · 4’lü / alt alta 2’li (“ya da” düğümlü) / portreli kişi kart ızgarası · nabız çizgili süre · sonuç satırı ve dolan “Devam” · uyum çubuğu (yıldız eşikli, seri çarpanlı) · tepki düğmeleri ve “İpucu Ver / İste” · tur kalpleri · konuşma balonu · tanıtım kartı · sohbet kartı · ipucu yazma penceresi · rapor ekranı.

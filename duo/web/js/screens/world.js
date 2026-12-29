@@ -1,14 +1,14 @@
 // Dünyamız: aşağı kaydırdıkça gökten yeryüzüne inen ortak hikâye.
 // Kalplerin yörüngesi → mumlar → dilekler → kalp takımyıldızı → fenerler → hikâye → raflar → tepedeki ev.
 import { h, fmt, dayKey, clamp, lerp, hash } from '../core/util.js';
-import { icon, ibtn, btn, sheet, toast } from '../core/ui.js';
+import { icon, ibtn, btn, sheet } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { session } from '../core/session.js';
 import { audio } from '../core/audio.js';
 import { haptic } from '../core/native.js';
 import { bond, daysTogether, streak, dailyQuests, ACHIEVEMENTS, achState, claimAch, totalStars } from '../core/progress.js';
 import { GAMES } from '../games/registry.js';
-import { css, sky, addDock, A, wheel, burstAt, burst, dateTR, fit, calm, lowGfx } from './lf-kit.js';
+import { css, sky, addDock, A, wheel, burstAt, burst, dateTR, fit, calm, lowGfx, memo } from './lf-kit.js';
 import './lf-live.js';
 import { upcoming, leftText, editDate, showDate, plusDays } from './lf-dates.js';
 import { openQuests, openLevels, wishStar } from './quests.js';
@@ -18,21 +18,35 @@ export function editSince(done) {
   sheet((el, close) => { const w = wheel(store.get('since', dayKey()), { min: 1960, future: false, onChange: v => { info.textContent = dateTR(v, { wd: true }); } }), info = h('p.dim.center', dateTR(store.get('since', dayKey()), { wd: true })); return [h('h3', 'Hikâyeniz ne zaman başladı?'), info, w.el, h('div.row', { style: { marginTop: '18px' } }, btn('Vazgeç', () => close(), { cls: 'ghost grow' }), btn('Kaydet', () => { store.set('since', w.value); audio.sfx('ok'); haptic.ok(); close(); done?.(); }, { cls: 'primary grow' }))]; });
 }
 
+/** Kalp bağı ve seviyenin ne olduğu, nasıl arttığı */
+function bondSheet() {
+  const p = (ic, c, t, x) => h('div.pv', h('span', { style: { color: c } }, icon(ic, 22)), h('div', h('b', t), h('p.dim', x))), a = store.get('syncs', []), L = store.level;
+  sheet((el, close) => [h('h3', `Kalp bağınız %${bond()}`), h('p.dim', a.length ? 'Kalpler birbirine ne kadar yakınsa bağınız o kadar güçlü.' : 'Birlikte ilk oyununuzu bitirince kalpler birbirine yaklaşmaya başlar.'), h('div.scroll', { style: { margin: '10px 0 14px' } },
+    p('heart-handshake', 'var(--gold)', 'Uyum', 'Birlikte oynadığınız son 20 oyunun uyum ortalaması bağın temelidir.'),
+    p('flame', '#ffb066', 'Seri', `Üst üste oynadığınız her gün bağa %1 ekler, en çok %10. Şu an: ${streak().n} gün.`),
+    p('sparkles', 'var(--cyan)', `Seviye ${L.level}`, `Sevgi puanları ortak seviyeyi yükseltir. ${L.level + 1}. seviyeye ${fmt(L.need - L.into)} puan kaldı.`)), btn('Anladım', () => close(), { cls: 'cyan block' })]);
+}
+
 /** İki kalp ortak merkezin çevresinde döner; bağ güçlendikçe yaklaşırlar. Dış halka ortak seviyedir. */
 function orbit(box) {
   const cv = h('canvas'), g = cv.getContext('2d'); box.append(cv); let W = 0, H = 0, D = 1, raf, dead, last = 0, a = -.5, spin = 0, val = { b: 0, l: 0 }; const im = {};
   for (const k of ['a', 'b', 'g']) { im[k] = new Image(); im[k].src = A(`heart-${k}.webp`); }
   const dust = Array.from({ length: lowGfx() ? 24 : 54 }, (_, i) => ({ a: Math.random() * 7, r: .3 + Math.random() * .75, s: .12 + Math.random() * .3, z: Math.random() * 1.7 + .4, p: Math.random() * 7, c: i % 3 ? (i % 2 ? '#8fe4fa' : '#ffa8d0') : '#ffdf9e' }));
   const ro = new ResizeObserver(() => { D = Math.min(2, devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * D; cv.height = H * D; frame(performance.now(), 1); }); ro.observe(box);
-  let trail = [];
-  function draw(t) {
-    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R = Math.min(W * .4, H * .43), k = clamp((val.b - 30) / 70), dist = lerp(R * .72, R * .245, k), T = .42;
-    // hale
-    const hz = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.25); hz.addColorStop(0, `rgba(255,205,130,${.12 + k * .34})`); hz.addColorStop(.45, `rgba(190,110,220,${.12 + k * .06})`); hz.addColorStop(1, 'rgba(60,60,160,0)'); g.fillStyle = hz; g.fillRect(0, 0, W, H);
+  let dial = null, dk = '';
+  /** Kadran yalnız değer değişince yeniden çizilir */
+  function paintDial(cx, cy, R) {
+    const key = W + '|' + H + '|' + D + '|' + Math.round(val.l * 240); if (key === dk) return; dk = key; dial ||= document.createElement('canvas'); if (dial.width !== cv.width || dial.height !== cv.height) { dial.width = cv.width; dial.height = cv.height; } const g = dial.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
     // seviye kadranı
     g.lineCap = 'round'; const s0 = -Math.PI * 1.25, sw = Math.PI * 1.5; for (let i = 0; i <= 60; i++) { const q = s0 + sw * i / 60, on = i / 60 <= val.l, big = i % 10 === 0, r1 = R + (big ? -7 : -3), r2 = R + 5; g.strokeStyle = on ? '#ffd68a' : 'rgba(165,185,255,.26)'; g.lineWidth = big ? 2.4 : 1.5; g.beginPath(); g.moveTo(cx + Math.cos(q) * r1, cy + Math.sin(q) * r1); g.lineTo(cx + Math.cos(q) * r2, cy + Math.sin(q) * r2); g.stroke(); }
     const lg = g.createLinearGradient(cx - R, 0, cx + R, 0); lg.addColorStop(0, '#6fdcf5'); lg.addColorStop(.5, '#ffd27a'); lg.addColorStop(1, '#ff8fc4'); g.strokeStyle = lg; g.lineWidth = 3; g.shadowColor = '#ffcf7a'; g.shadowBlur = 10; g.beginPath(); g.arc(cx, cy, R + 12, s0, s0 + sw * Math.max(.004, val.l)); g.stroke(); g.shadowBlur = 0; g.strokeStyle = 'rgba(165,185,255,.16)'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, R + 12, s0, s0 + sw); g.stroke();
     const tip = s0 + sw * val.l; g.fillStyle = '#fff4d6'; g.shadowColor = '#ffc35c'; g.shadowBlur = 14; g.beginPath(); g.arc(cx + Math.cos(tip) * (R + 12), cy + Math.sin(tip) * (R + 12), 4.2, 0, 7); g.fill(); g.shadowBlur = 0;
+  }
+  function draw(t) {
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R = Math.min(W * .4, H * .43), k = clamp((val.b - 30) / 70), dist = lerp(R * .72, R * .245, k), T = .42;
+    // hale
+    const hz = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.25); hz.addColorStop(0, `rgba(255,205,130,${.12 + k * .34})`); hz.addColorStop(.45, `rgba(190,110,220,${.12 + k * .06})`); hz.addColorStop(1, 'rgba(60,60,160,0)'); g.fillStyle = hz; g.fillRect(0, 0, W, H);
+    paintDial(cx, cy, R); if (dial.width) g.drawImage(dial, 0, 0, W, H); g.lineCap = 'round';
     // yörünge
     g.strokeStyle = 'rgba(190,200,255,.17)'; g.lineWidth = 1.2; g.setLineDash([2, 7]); g.beginPath(); g.ellipse(cx, cy, dist * 1.25, dist * 1.25 * T, -.18, 0, 7); g.stroke(); g.setLineDash([]);
     g.globalCompositeOperation = 'lighter'; for (const d of dust) { const q = d.a + t * d.s, x = cx + Math.cos(q) * R * d.r, y = cy + Math.sin(q) * R * d.r * .5 + Math.sin(t + d.p) * 6; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + d.p)); g.fillStyle = d.c; g.beginPath(); g.arc(x, y, d.z, 0, 7); g.fill(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -60,8 +74,8 @@ function constellation(app) {
   const plays = g => store.count('plays/' + g.id), size = g => clamp(.42 + (g.hub ? plays(g) / 20 : totalStars(g.id) / Math.max(30, (tot[g.id] || 60) * .55)), .42, 1);
   const lines = () => { let s = ''; HEART.forEach((p, i) => { const q = HEART[(i + 1) % 10], a = GAMES[i], b = GAMES[(i + 1) % 10], on = plays(a) > 0 && plays(b) > 0; s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="${on ? 'on' : ''}" style="--d:${i * .12}s"/>`; }); svg.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${s}</svg>`; };
   const show = async i => { sel = i; nodes.forEach((n, j) => n.classList.toggle('sel', j === i)); const g = GAMES[i], st = totalStars(g.id), mx = await maxStars(g.id); if (sel !== i) return; const n = plays(g), f = mx ? st / mx : 0;
-    cap.style.setProperty('--c1', g.c1); cap.replaceChildren(h('div.grow', h('h4', g.title), h('p.dim', n ? `${fmt(n)} kez oynadınız` : g.hub ? 'Henüz uğramadınız' : 'Bu yıldız henüz sönük'), !g.hub && h('div.co-bar', mx > 0 && h('div.bar', h('i', { style: { width: Math.max(f * 100, st ? 3 : 0) + '%' } })), h('span', icon('star', 15), mx ? `${fmt(st)} / ${fmt(mx)}` : fmt(st)))), btn(g.hub ? 'Git' : 'Oyna', () => g.hub ? import('./sh-dock.js').then(m => m.openIsland()).catch(() => openLevels(app, g.id)) : openLevels(app, g.id), { cls: 'cyan sm' })); };
-  GAMES.forEach((g, i) => { const b = h('button.co-n', { 'aria-label': g.title, style: { left: HEART[i][0] + '%', top: HEART[i][1] + '%', '--c1': g.c1, '--p': hash(g.id) % 30 / 10 + 's' }, onclick: () => { audio.sfx('star', { vol: .6 }); haptic.tap(); show(i); } }, h('i')); nodes.push(b); box.append(b); });
+    cap.style.setProperty('--c1', g.c1); cap.replaceChildren(h('div.grow', h('h4', g.title), h('p.dim', n ? `${fmt(n)} kez oynadınız` : g.hub ? 'Henüz uğramadınız' : 'Bu dünya henüz karanlık'), !g.hub && h('div.co-bar', mx > 0 && h('div.bar', h('i', { style: { width: Math.max(f * 100, st ? 3 : 0) + '%' } })), h('span', icon('star', 15), mx ? `${fmt(st)} / ${fmt(mx)}` : fmt(st)))), btn(g.hub ? 'Git' : 'Oyna', () => g.hub ? import('./sh-dock.js').then(m => m.openIsland()).catch(() => openLevels(app, g.id)) : openLevels(app, g.id), { cls: 'cyan sm' })); };
+  GAMES.forEach((g, i) => { const b = h('button.co-n', { 'aria-label': g.title, style: { left: HEART[i][0] + '%', top: HEART[i][1] + '%', '--c1': g.c1, '--c2': g.c2, '--p': hash(g.id) % 30 / 10 + 's' }, onclick: () => { audio.sfx('star', { vol: .6 }); haptic.tap(); show(i); } }, h('i'), h('span', h('img', { src: `assets/art/worlds/${g.id}-s.webp`, alt: '', draggable: false, decoding: 'async', onerror: e => e.target.remove() }))); nodes.push(b); box.append(b); });
   const upd = () => { lines(); GAMES.forEach((g, i) => { nodes[i].style.setProperty('--s', size(g)); nodes[i].classList.toggle('dim', !plays(g)); }); show(sel); }; upd(); Promise.all(GAMES.filter(g => !g.hub).map(g => maxStars(g.id))).then(upd);
   return { el: h('div', box, cap), upd };
 }
@@ -77,32 +91,32 @@ function medalSheet(a, redraw) {
 
 export async function mount(el, params, app) {
   await css(); el.classList.add('wd'); const sc = h('div.scroll.fill.wd-sc'); el.append(sc); const stop = [sky(el, { scroll: sc, seed: 11 })];
-  const orb = h('div.wd-orb'), lvl = h('div.wd-lvl'), bnd = h('div.wd-bond'), day = h('button.wd-day', { onclick: () => { haptic.tap(); audio.sfx('tap'); editSince(draw); } }), can = h('div.wd-can'), wish = h('button.wd-wish', { onclick: () => { audio.sfx('tap'); haptic.tap(); openQuests(app); } }), co = constellation(app), lan = h('div.wd-lan.scroll'), story = h('p.wd-story'), shelf = h('div.wd-shelf'), acN = h('span.dim');
+  const orb = h('div.wd-orb'), lvl = h('div.wd-lvl'), bnd = h('button.wd-bond', { 'aria-label': 'Kalp bağı nedir?', onclick: () => { haptic.tap(); audio.sfx('tap'); bondSheet(); } }), day = h('button.wd-day', { onclick: () => { haptic.tap(); audio.sfx('tap'); editSince(draw); } }), can = h('div.wd-can'), wish = h('button.wd-wish', { onclick: () => { audio.sfx('tap'); haptic.tap(); openQuests(app); } }), co = constellation(app), lan = h('div.wd-lan.scroll'), story = h('p.wd-story'), shelf = h('div.wd-shelf'), acN = h('span.dim');
   const nm = h('h2', names());
   sc.append(h('header.wd-top', h('div.grow', nm, h('p.dim', 'Dünyamız')), ibtn('settings', () => app.go('settings'), { aria: 'Ayarlar' })),
     h('section.wd-hero', orb, bnd, lvl), day, can,
     h('section', h('h3.wd-h', 'Günün üç dileği'), wish),
-    h('section', h('h3.wd-h', 'Kalbimizin takımyıldızı'), h('p.wd-p', 'Her oyun bir yıldız. Oynadıkça parlar, komşusuyla birleşir.'), co.el),
+    h('section', h('h3.wd-h', 'Kalbimizin takımyıldızı'), h('p.wd-p', 'Her oyun bir dünya. Oynadıkça büyür, komşusuna ışıkla bağlanır.'), co.el),
     h('section.wd-dates', h('div.wd-hr', h('h3.wd-h', 'Yaklaşan günler'), btn('Ekle', () => editDate(), { cls: 'ghost sm', ic: 'plus' })), lan),
     h('section', h('h3.wd-h', 'Hikâyemiz'), story),
     h('section', h('div.wd-hr', h('h3.wd-h', 'Madalya rafı'), acN), shelf),
     h('footer.wd-hill', h('img', { src: A('hill.webp'), alt: 'Tepede ışıkları yanan bir ev, ağacın altında yan yana oturan iki kişi', loading: 'lazy' }), h('p', 'Aynı gökyüzünün altında')));
   function draw() {
     nm.textContent = names(); nm.style.fontSize = fit(names(), 25, el.clientWidth - 100, 15); const L = store.level, d = daysTogether(), b = bond(), s = streak(), t = dayKey();
-    lvl.replaceChildren(h('b', 'Seviye ' + L.level), h('span', `${fmt(L.need - L.into)} puan sonra ${L.level + 1}`)); bnd.replaceChildren(h('b', '%' + b), h('span', 'kalp bağı'));
+    lvl.replaceChildren(h('b', 'Seviye ' + L.level), h('span', `${L.level + 1}. seviyeye ${fmt(L.need - L.into)} puan`)); bnd.replaceChildren(h('b', '%' + b), h('span', 'kalp bağı', icon('info', 14)));
     day.replaceChildren(...(d ? [h('b', fmt(d)), h('span', 'gündür birlikteyiz', icon('pencil', 15)), h('small', dateTR(store.get('since')) + ' tarihinden beri')] : [h('span.big', 'Hikâyeniz ne zaman başladı?'), h('span', 'Tarihi seçin, günleri birlikte sayalım', icon('chevron-right', 16))]));
     // mumlar: son 7 gün
     const days = Array.from({ length: 7 }, (_, i) => plusDays(t, i - 6)); can.replaceChildren(h('div.cn-row', days.map((k, i) => { const on = store.count(`day/${k}/n`) > 0 || (s.n > 0 && i > 6 - s.n - (s.day === t ? 0 : 1) && i <= (s.day === t ? 6 : 5)); return h('div.cn', { class: (on ? 'on' : '') + (i === 6 ? ' now' : ''), style: { '--h': 26 + hash(k) % 13 + 'px', '--p': '-' + hash(k) % 20 / 10 + 's' } }, h('i.fl'), h('i.wx'), h('span', i === 6 ? 'Bugün' : ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][new Date(k + 'T12:00').getDay()])); })), h('p.cn-t', s.n ? [h('b', s.n + ' günlük seri'), s.day === t ? ' • bugünün mumu yandı' : ' • bugün oynayın, sönmesin'] : [h('b', 'Mumlar sönük'), ' • bir oyun oynayın, ilkini yakın'], s.best > s.n ? h('span.mute', ` • rekor ${s.best}`) : ''));
-    const q = dailyQuests(), rdy = q.filter(x => !x.claimed && x.have >= x.need).length, dn = q.filter(x => x.claimed).length; wish.replaceChildren(h('div.ws-row', q.map((x, i) => h('span.ws', { style: { '--l': [26, 44, 30][i] + 'px', '--p': i * -1.3 + 's' } }, wishStar(x.have / x.need, x.claimed, i === 1 ? 74 : 64)))), h('span.ws-t', rdy ? h('b.gold', `${rdy} dilek gerçekleşti, dokunup alın`) : dn === 3 ? h('b', 'Bugünün dilekleri tamamlandı') : h('b', `${dn} / 3 dilek tamam`), icon('chevron-right', 18)));
-    const up = upcoming(t); lan.replaceChildren(...up.map((o, i) => h('button.ln', { class: o.left === 0 ? 'today' : o.left <= 30 ? 'near' : '', style: { '--p': i * -.9 + 's' }, onclick: () => { audio.sfx('tap'); haptic.tap(); if (o.left === 0) burst(innerWidth / 2, innerHeight * .4, { n: 40, power: 1.6 }); showDate(o); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('img', { src: A(o.left <= 30 ? 'lantern.webp' : 'lantern-off.webp'), alt: '' })), h('b', leftText(o.left)), h('span.ln-t', o.title), h('small', dateTR(o.day, { year: false })))), h('button.ln.add', { onclick: () => { audio.sfx('tap'); editDate(); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('i', icon('plus', 26))), h('span.ln-t', 'Kendi gününüzü asın')));
+    const q = dailyQuests(), rdy = q.filter(x => !x.claimed && x.have >= x.need).length, dn = q.filter(x => x.claimed).length; memo(wish, JSON.stringify(q), () => wish.replaceChildren(h('div.ws-row', q.map((x, i) => h('span.ws', { style: { '--l': [26, 44, 30][i] + 'px', '--p': i * -1.3 + 's' } }, wishStar(x.have / x.need, x.claimed, i === 1 ? 74 : 64)))), h('span.ws-t', rdy ? h('b.gold', `${rdy} dilek gerçekleşti, dokunup alın`) : dn === 3 ? h('b', 'Bugünün dilekleri tamamlandı') : h('b', `${dn} / 3 dilek tamam`), icon('chevron-right', 18))));
+    const up = upcoming(t); memo(lan, t + JSON.stringify(up), () => { const sx = lan.scrollLeft; lan.replaceChildren(...up.map((o, i) => h('button.ln', { class: o.left === 0 ? 'today' : o.left <= 30 ? 'near' : '', style: { '--p': i * -.9 + 's' }, onclick: () => { audio.sfx('tap'); haptic.tap(); if (o.left === 0) burst(innerWidth / 2, innerHeight * .4, { n: 40, power: 1.6 }); showDate(o); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('img', { src: A(o.left <= 30 ? 'lantern.webp' : 'lantern-off.webp'), alt: '' })), h('b', leftText(o.left)), h('span.ln-t', o.title), h('small', dateTR(o.day, { year: false })))), h('button.ln.add', { onclick: () => { audio.sfx('tap'); editDate(); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('i', icon('plus', 26))), h('span.ln-t', 'Kendi gününüzü asın'))); lan.scrollLeft = sx; });
     // hikâye
     const pl = store.count('plays'), mi = store.count('min'), fav = GAMES.map(g => [store.count('plays/' + g.id), g]).sort((a, z) => z[0] - a[0])[0], bs = store.getMax('bestSync', 0) || Math.max(0, ...store.get('syncs', [])), mem = store.list('album/').length, wins = store.count('wins'), B = x => h('b', x);
     if (!pl) story.replaceChildren('Bu sayfa henüz boş. İlk oyununuzu bitirdiğinizde ', B('hikâyeniz'), ' burada yazılmaya başlayacak.');
     else story.replaceChildren(...['Bugüne kadar birlikte ', B(mi >= 60 ? `${fmt(mi / 60 | 0)} saat${mi % 60 ? ' ' + mi % 60 + ' dakika' : ''}` : `${Math.max(1, mi)} dakika`), ' oynadınız, ', B(fmt(pl) + ' oyun'), wins ? [' bitirip ', B(fmt(wins) + ' kez'), ' kazandınız. '] : ' bitirdiniz. ', fav[0] ? ['En çok ', B(fav[1].title), ' için buluştunuz. '] : '', bs ? ['En uyumlu anınızda kalpleriniz ', B('%' + bs), ' aynı attı. '] : '', mem ? ['Albümünüzde ', B(mem + ' anı'), ' birikti.'] : 'Albümünüz ilk anısını bekliyor.'].flat());
     const ac = ACHIEVEMENTS.map(achState), got = ac.filter(a => a.claimed).length; acN.textContent = `${got} / ${ac.length}`; const rows = []; for (let i = 0; i < ac.length; i += 4) rows.push(ac.slice(i, i + 4));
-    shelf.replaceChildren(...rows.map(r => h('div.sh-r', r.map(a => { const rd = !a.claimed && a.have >= a.need; return h('button.md', { class: a.claimed ? 'got' : rd ? 'ready' : 'off', 'aria-label': a.title, onclick: () => { audio.sfx('tap'); haptic.tap(); medalSheet(a, draw); } }, h('span.md-m', h('img', { src: A(a.claimed ? 'medal.webp' : rd ? 'medal-ready.webp' : 'medal-off.webp'), alt: '' }), icon(a.icon)), h('span.md-t', a.title), !a.claimed && !rd && h('span.md-b', h('i', { style: { width: a.have / a.need * 100 + '%' } }))); }))));
+    memo(shelf, ac.map(a => a.have + '|' + a.claimed).join(), () => shelf.replaceChildren(...rows.map(r => h('div.sh-r', r.map(a => { const rd = !a.claimed && a.have >= a.need; return h('button.md', { class: a.claimed ? 'got' : rd ? 'ready' : 'off', 'aria-label': a.title, onclick: () => { audio.sfx('tap'); haptic.tap(); medalSheet(a, draw); } }, h('span.md-m', h('img', { src: A(a.claimed ? 'medal.webp' : rd ? 'medal-ready.webp' : 'medal-off.webp'), alt: '' }), icon(a.icon)), h('span.md-t', a.title), !a.claimed && !rd && h('span.md-b', h('i', { style: { width: a.have / a.need * 100 + '%' } }))); })))));
   }
-  draw(); stop.push(orbit(orb)); let tm; const later = () => { clearTimeout(tm); tm = setTimeout(() => { draw(); co.upd(); }, 120); };
+  draw(); const io = new IntersectionObserver(es => { for (const e of es) e.target.classList.toggle('rest', !e.isIntersecting); }, { root: sc, rootMargin: '60px' }); for (const c of sc.children) io.observe(c); stop.push(() => io.disconnect()); stop.push(orbit(orb)); let tm; const later = () => { clearTimeout(tm); tm = setTimeout(() => { draw(); co.upd(); }, 120); };
   stop.push(store.on('change', later), session.on('partner', later), session.on('profile', later), () => clearTimeout(tm));
   if (params?.to === 'quests') openQuests(app); await addDock(el, 'world', app); const un = () => { stop.forEach(f => f()); stop.length = 0; }; if (!el.isConnected) un(); return un;
 }

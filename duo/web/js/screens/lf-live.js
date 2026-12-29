@@ -7,7 +7,7 @@ import { runtime } from '../core/runtime.js';
 import { audio } from '../core/audio.js';
 import { haptic } from '../core/native.js';
 import { toast, ov, avatar } from '../core/ui.js';
-import { css, calm } from './lf-kit.js';
+import { css, calm, unmem } from './lf-kit.js';
 
 const now = () => Math.round(session.online ? session.now() : Date.now());
 export const partnerName = () => session.partner?.name || 'Partnerin';
@@ -24,7 +24,7 @@ export const chat = {
   list() { const me = mineIds(); return store.list('chat/').map(e => ({ id: e.id, ...e.v, me: me.includes(e.v.f) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); },
   add(k, x = {}) { const id = now().toString(36) + uid(4); store.set('chat/' + id, { f: local.get('device'), k, at: now(), ...x }); this.prune(); return id; },
   text(t) { t = t.trim().slice(0, 1000); return t && this.add('text', { x: t }); },
-  async voice(dataUrl, d, w) { const v = 'c' + uid(10); await blobs.put(v, dataUrl); const id = this.add('voice', { v, d: Math.round(d * 10) / 10, w }); session.send('blob', { id: v, v: dataUrl }); return id; },
+  async voice(dataUrl, d, w) { const v = 'c' + uid(10); await blobs.put(v, dataUrl); unmem(v); const id = this.add('voice', { v, d: Math.round(d * 10) / 10, w }); session.send('blob', { id: v, v: dataUrl }); return id; },
   beat(r) { session.send('beat', { r }); return this.add('beat', { r }); },
   del(m) { store.del('chat/' + m.id); if (m.v) { blobs.del(m.v); session.send('chat:del', m.v); } },
   prune() { if (session.paired && !session.isHost) return; const l = this.list(); for (const m of l.slice(0, Math.max(0, l.length - KEEP))) { store.del('chat/' + m.id); if (m.v) blobs.del(m.v); } },
@@ -46,7 +46,7 @@ store.on('change', (k, v, remote) => {
   fresh.push(v); clearTimeout(ft); ft = setTimeout(() => { const l = fresh.filter(m => m.k !== 'beat' || now() - m.at > 15000); fresh = []; if (chat.open || !l.length || ['play', 'count'].includes(runtime.phase)) return; audio.sfx('pop'); haptic([12, 60, 12]); const t = l.length > 1 ? `${partnerName()} ${l.length} mesaj gönderdi` : `${partnerName()}: ${preview(l[0])}`; toast(t.length > 84 ? t.slice(0, 82) + '…' : t, { ic: 'message-circle', ms: 3600 }); }, 180);
 });
 session.onMsg('chat:del', v => typeof v === 'string' && v.startsWith('c') && blobs.del(v));
-session.on('online', () => setTimeout(() => chat.want(), 1800));
+session.on('online', () => setTimeout(() => chat.want(), 1800)); session.on('blob', id => /^[pvc]/.test(id) && setTimeout(() => unmem(id), 3000));
 
 // ---------- kalp atışı ----------
 export const BEAT = [0, 820, 1640];
