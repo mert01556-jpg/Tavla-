@@ -1,6 +1,6 @@
 # DUO oyun geliştirme sözleşmesi
 
-Uygulama: iki Android telefonda eşzamanlı oynanan 10 oyunluk çift koleksiyonu. Kod **derlemesiz ES modülleri**; `duo/web` olduğu gibi APK'nın içine girer (WebView, tamamen çevrimdışı varlıklar). CDN / uzak kaynak YOK. Hedef: orta seviye Android telefon, 60 fps, Chrome 105+.
+Uygulama: iki Android telefonda eşzamanlı oynanan 22 oyunluk çift koleksiyonu (js/games/registry.js: `kapisma` birbirine karşı, `takim` birlikte, `biz` çift). Kod **derlemesiz ES modülleri**; `duo/web` olduğu gibi APK'nın içine girer (WebView, tamamen çevrimdışı varlıklar). CDN / uzak kaynak YOK. Hedef: orta seviye Android telefon, 60 fps, Chrome 105+.
 
 ## Dosya düzeni
 ```
@@ -102,3 +102,44 @@ await audio.loadBuffer(url)  → AudioBuffer (önbellekli)
 
 ### Merkez oyun (registry `hub:true` → ada)
 Hazır ekranı, geri sayım, bot, ortak duraklatma ve finish YOKTUR. `ctx.solo` daima false, `ctx.isBot` yok; iki telefon bağımsız girip çıkar, tek başına/çevrimdışı da açılır. `ctx.partnerHere` (bool) partner şu an adada mı; `ctx.on('#here')` / `ctx.on('#left')` olayları. Girişte iki tarafın `ctx.shared` içeriği birleşir. Ortak zaman için `ctx.now()` kullan (ctx.time() her telefonda kendi girişinden başlar). Kalıcı her şey `store`'da durur. Partner adadayken `runtime.partnerHub === 'island'`; menü bunu `runtime.on('hub', (here, game)=>…)` ile öğrenir.
+
+
+---
+
+## Kapışma oyunları (registry `vs:true`)
+Bölüm ve yıldız YOKTUR. A ve B birbirine karşı oynar; sonuç kazanan + skor + rövanştır.
+
+**Bitirme:** `ctx.finish({ winner:'A'|'B'|null, points:{A:7,B:5}, rounds:[{A,B}…]?, stats:[{label,value}], title?, text? })`. `win/stars` kendiliğinden hesaplanır, verme. Kurucu (`ctx.isHost`) ya da `ctx.solo` çağırır. `ctx.series` → bu oyundaki tüm zamanlar galibiyeti `{A,B,draw}`.
+
+**Kurulum ekranı:** oyunun `levels.js`'i şunu dışa verir, kabuk “Meydan” ekranını çizer (dünya görseli, aranızdaki skor, seçenekler, “Meydan oku”):
+```js
+export const setup = {
+  options: [ { key:'zorluk', label:'Zorluk', def:'orta', items:[ {v:'kolay', t:'Kolay', d:'Kısa açıklama', ic:'leaf'}, … ] },   // 2-4 seçenek
+             { key:'tur', label:'Kaç el?', def:3, items:[{v:1,t:'Tek el'},{v:3,t:'3 el'},{v:5,t:'5 el'}] } ],
+  // isteğe bağlı: extra(el, api) → oyuna özel bölüm (kozmetik seçimi vb.); api = { get params(), set(key,v), store, session, ui, launch }
+};
+```
+Seçimler `ctx.params` olarak iki telefona aynı gelir, `ctx.level` 0'dır. Botla oynarken `ctx.params.bot` = 'kolay'|'orta'|'zor' (kabuk sorar). Dev: `D.pair('tavla', 0, 'params=' + encodeURIComponent('{"tur":1}'))`, `D.bot('tavla', 0, …)`.
+
+**Hakemlik:** Kurucu hakemdir; zar, deste, soru, çark sonucu kurucunun yazdığı `shared` durumundan ya da `ctx.rng(salt)`'tan çıkar. Hamleler `shared` içinde artan sırayla durur (`m/<n>` = hamle) → iki telefon aynı durumu yeniden kurar; yeniden açılışta kaldığı yerden sürer. Gerçek zamanlı oyunlarda (hokey, yarış, kuşlar) kendi nesnesine kendisi, ortak nesneye hakem karar verir; öngörü + yumuşak düzeltme şart. 300 ms gecikmede kimse “ben vurdum ama saymadı” dememeli: **kendi dokunuşunu yapan taraf lehine** karar ver.
+Bekleme sıkıcı olmasın: sıra partnerdeyken onun hamlesi canlı izlenir (imleç/nişan/taş sürükleme `ctx.state` ile), süre sınırı nazikçe uyarır, süre dolunca makul otomatik hamle.
+Gizli bilgi (el, ıstaka, filo) partnerin ekranında hiçbir zaman görünmez.
+
+**Bot:** insan gibi düşünme süresi, üç zorluk; hile yok (gizli bilgiye bakmaz), laf atar.
+
+## Atışma (js/shared/atisma.js) — bütün oyunlarda
+Tatlı atışma bu uygulamanın ruhudur. Her oyunda oyun anlarına bağlı hazır sözler olmalı.
+```js
+import { createAtisma } from '../../shared/atisma.js';
+const at = createAtisma(ctx, { sozler: {
+   kirdi:  { ben:['Kırık pul koleksiyonun büyüyor','Hop, dışarı!'], o:['Bunun hesabı sorulur','Zar sende, vicdan bende'] },
+   … } });                       // en az 10 an, an başına 4+4 söz; {ad} partner adı, {in} {e} {i} ekli hâli
+at.an('kirdi', { kim:'A' });     // İKİ telefonda da yerel çağrılır. Olayın sahibi `ben` sözlerinden, öbürü `o` sözlerinden 3 seçenek görür (~5 sn, oyunu örtmez, alt kenarda ince şerit). Seçilen söz partnerde balon + ses + küçük animasyon olur. Kendi soğuma süresi vardır; bol bol çağır.
+at.duyur('DÜŞEŞ!', { alt:'6 – 6', ton:'altin' });   // ortada büyük, kısa, animasyonlu duyuru; ton: altin mavi pembe kirmizi yesil; {kim:'A'} verilirse o oyuncunun rengi
+ctx.phrases(['Hadi be!', …]);    // ray üstündeki tepki yelpazesinde bu oyunun sözleri (6–8)
+```
+Üslup: sevgili arasında tatlı kızdırma; zekice, kısa (≤ 34 karakter), Türkçe deyim ve oyun argosu. Aşağılayan, küfürlü, cinsel, beden/zekâ/aile üstünden vuran söz YOK. Ayarlarda çift “Tatlı / İğneli / Kapalı” seçer; iğneli sözler dizide `'!'` ile başlar.
+Takım oyunlarında aynı araç takılma + yüreklendirme için kullanılır.
+
+## Yeni takım oyunlarında çıta
+“Çok basit, bir yerden sonra kimse açmaz” kullanıcının ilk sürüm eleştirisidir. Zorluk gerçekten zorlamalı: iki kişinin konuşup plan yapması gerekmeli, ilk denemede çoğu bölüm geçilememeli ama haksızlık hissi olmamalı (hızlı yeniden başlama, kısa kontrol noktaları, okunur tehlikeler).

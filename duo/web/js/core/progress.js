@@ -2,19 +2,34 @@
 import { rng, dayKey, daysBetween, hash } from './util.js';
 import { store, local } from './store.js';
 import { session, coupleSeed } from './session.js';
-import { GAMES, gameById } from '../games/registry.js';
+import { GAMES, keyOf } from '../games/registry.js';
 
-export const starsOf = (game, level) => store.getMax(`s/${game}/${level}`);
-export const bestOf = (game, level) => store.getMax(`b/${game}/${level}`);
-export function totalStars(game) { let s = 0; const p = `s/${game}/`; for (const k in store.d.m) if (k.startsWith(p) && k !== p + '0') s += store.d.m[k]; return s; }
+export const starsOf = (game, level) => store.getMax(`s/${keyOf(game)}/${level}`);
+export const bestOf = (game, level) => store.getMax(`b/${keyOf(game)}/${level}`);
+export function totalStars(game) { let s = 0; const p = `s/${keyOf(game)}/`; for (const k in store.d.m) if (k.startsWith(p) && k !== p + '0') s += store.d.m[k]; return s; }
+
+/** Kapışma skoru: oyun başına ve toplam {A, B, draw}. Solo (bot) oyunlar sayılmaz. */
+export const series = game => { const p = game ? `vw/${game}/` : 'vw/', q = k => store.count(p + k); return { A: q('A'), B: q('B'), draw: q('draw') }; };
+/** Son kapışmalar, yeniden eskiye: [{g: oyun, w: 'A'|'B'|null, p: {A,B}, at}] */
+export const recentDuels = () => store.get('vlog', []);
+function onDuelResult(d, r) {
+  const day = dayKey(), first = !store.count('plays/' + d.game), lvBefore = store.level.level; let hearts = 28 + (first ? 25 : 0); if (d.solo) hearts = Math.ceil(hearts / 2);
+  if (d.solo || session.isHost) {
+    store.earn(hearts); store.inc('plays'); store.inc('plays/' + d.game); if (r.win) store.inc('wins'); store.inc('min', Math.max(1, Math.round((d.gt || 60) / 60))); store.inc(`day/${day}/n`); store.inc(`day/${day}/g/${d.game}`); store.inc(`day/${day}/hearts`, hearts); store.inc(`day/${day}/duel`);
+    if (!d.solo) { const w = r.winner || 'draw'; store.inc('duo'); store.inc(`vw/${d.game}/${w}`); store.inc('vw/' + w); store.set('vlog', [{ g: d.game, w: r.winner, p: r.points, at: Date.now() }, ...recentDuels()].slice(0, 30)); }
+    touchStreak();
+  }
+  return { hearts, first, newStars: 0, record: false, prevStars: 0, levelBefore: lvBefore };
+}
 
 export function onGameResult(d, r) {
+  if (r.vs) return onDuelResult(d, r);
   const writer = d.solo || session.isHost, lvl = d.level ?? 0, prev = starsOf(d.game, lvl), day = dayKey();
   const first = r.win && prev === 0, newStars = Math.max(0, r.stars - prev);
   let hearts = r.win ? 20 + r.stars * 10 + Math.round(r.sync / 5) : 8; if (first) hearts += 25; hearts += newStars * 8; if (d.solo) hearts = Math.ceil(hearts / 2);
   const rec = r.score > bestOf(d.game, lvl) && r.score > 0, lvBefore = store.level.level;
   if (writer) {
-    if (r.win) store.max(`s/${d.game}/${lvl}`, Math.max(1, r.stars)); store.max(`b/${d.game}/${lvl}`, r.score);
+    if (r.win) store.max(`s/${keyOf(d.game)}/${lvl}`, Math.max(1, r.stars)); store.max(`b/${keyOf(d.game)}/${lvl}`, r.score);
     store.earn(hearts); store.inc('plays'); store.inc('plays/' + d.game); if (r.win) store.inc('wins'); store.inc('min', Math.max(1, Math.round((d.gt || 60) / 60)));
     store.inc(`day/${day}/n`); store.inc(`day/${day}/g/${d.game}`); store.inc(`day/${day}/stars`, r.stars); store.inc(`day/${day}/hearts`, hearts); if (r.sync >= 90) store.inc(`day/${day}/sync90`); if (r.stars === 3) store.inc('perfect');
     if (!d.solo) { const y = store.get('syncs', []); store.set('syncs', [...y, r.sync].slice(-20)); store.inc('duo'); }
@@ -35,6 +50,7 @@ const POOL = [
   { id: 'sy', text: 'Bir oyunda %90 uyum yakalayın', need: 1, of: D => store.count(D + 'sync90'), pay: 70 },
   { id: 'v3', text: '3 farklı oyun oynayın', need: 3, of: D => GAMES.filter(g => store.count(D + 'g/' + g.id) > 0).length, pay: 90 },
   { id: 'h150', text: '150 sevgi puanı toplayın', need: 150, of: D => store.count(D + 'hearts'), pay: 60 },
+  { id: 'd2', text: '2 kapışma oynayın', need: 2, of: D => store.count(D + 'duel'), pay: 70 },
   { id: 'n5', text: 'Bugün 5 oyun bitirin', need: 5, of: D => store.count(D + 'n'), pay: 110 },
 ];
 export function dailyQuests(day = dayKey()) {

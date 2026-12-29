@@ -4,9 +4,9 @@ import { session } from './session.js';
 import { store, local, blobs } from './store.js';
 import { audio } from './audio.js';
 import { haptic, keepAwake } from './native.js';
-import { gameById } from '../games/registry.js';
+import { gameById, keyOf } from '../games/registry.js';
 import { toast, floatEmoji, closeSheets, confirmBox } from './ui.js';
-import { onGameResult } from './progress.js';
+import { onGameResult, series } from './progress.js';
 
 /** Oyuna özel ortak sözlük (LWW, lamport saatli). İki telefonda da aynı içerik; kopma/yeniden açılmada geri yüklenir. */
 class Shared extends Emitter {
@@ -78,7 +78,11 @@ export const runtime = new (class extends Emitter {
       react: e => { if (isBot) floatEmoji(e, 'right'); else rt.react(e); },
       /** Partnerin ağzından kısa balon */
       say: text => isBot ? rt.emit('say', text, me) : rt.say(text),
-      progress: { stars: l => store.getMax(`s/${d.game}/${l}`), best: l => store.getMax(`b/${d.game}/${l}`), get: (k, v) => store.get(`g/${d.game}/${k}`, v), set: (k, v) => store.set(`g/${d.game}/${k}`, v) },
+      progress: { stars: l => store.getMax(`s/${keyOf(d.game)}/${l}`), best: l => store.getMax(`b/${keyOf(d.game)}/${l}`), get: (k, v) => store.get(`g/${d.game}/${k}`, v), set: (k, v) => store.set(`g/${d.game}/${k}`, v) },
+      /** Kapışmada bu oyundaki galibiyetler {A, B, draw} */
+      get series() { return series(d.game); },
+      /** Tepki yelpazesinde bu oyuna özel hazır sözler */
+      phrases: isBot ? () => {} : list => { d.phrases = list; },
       memory: isBot ? async () => {} : m => rt.memory(d, m),
       finish: isBot ? () => {} : r => rt.finish(d, r), quit: () => rt.leave(), ek: t => ek(partner.name, t),
       _off: off, _timers: timers,
@@ -113,10 +117,10 @@ export const runtime = new (class extends Emitter {
   // ---------- sonuç ----------
   /** r: {win, stars:0..3, score, sync:0..100, stats:[{label,value}], title?, text?} */
   finish(d, r) {
-    if (this.cur !== d || d.done) return; r = { win: !!r.win, stars: clamp(r.stars | 0, 0, 3), score: Math.max(0, Math.round(r.score || 0)), sync: clamp(Math.round(r.sync ?? 80), 0, 100), stats: (r.stats || []).slice(0, 6), title: r.title, text: r.text, extra: r.extra };
+    if (this.cur !== d || d.done) return; r = { win: !!r.win, stars: clamp(r.stars | 0, 0, 3), score: Math.max(0, Math.round(r.score || 0)), sync: clamp(Math.round(r.sync ?? 80), 0, 100), stats: (r.stats || []).slice(0, 6), title: r.title, text: r.text, extra: r.extra, ...(r.vs || d.meta.vs ? { vs: true, winner: r.winner === 'A' || r.winner === 'B' ? r.winner : null, points: { A: Math.round(r.points?.A || 0), B: Math.round(r.points?.B || 0) }, rounds: r.rounds } : {}) };
     if (d.solo || session.isHost) { if (!d.solo) session.send('g:end', { id: d.id, r }); this._end(d, r); } else { d.pend = r; setTimeout(() => this.cur === d && !d.done && this._end(d, r), 3500); } // host sonucu esastır
   }
-  _end(d, r) { if (d.done) return; d.done = true; d.gt = this.gameTime(); this._ph('result'); try { d.view.pause?.('end'); d.bot?.pause?.(); } catch (e) { console.error(e); } keepAwake(false); d.reward = onGameResult(d, r); d.result = r; this.emit('result', d, r, d.reward); }
+  _end(d, r) { if (d.done) return; d.done = true; if (r.vs) r = { ...r, win: r.winner === d.role, stars: 0 }; d.gt = this.gameTime(); this._ph('result'); try { d.view.pause?.('end'); d.bot?.pause?.(); } catch (e) { console.error(e); } keepAwake(false); d.reward = onGameResult(d, r); d.result = r; this.emit('result', d, r, d.reward); }
   _ph(p, why) { this.phase = p; this.why = why; this.emit('phase', p, this.cur, why); }
 
   // ---------- ortak küçük şeyler ----------

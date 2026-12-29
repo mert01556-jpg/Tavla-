@@ -15,3 +15,9 @@ Kullanıcının mockup'ları: `/tmp/claude-0/s/958485513561/scratchpad/ref/` →
 * three.js r180: `import * as THREE from 'three'`, `three/addons/...` (vendor klasöründe).
 Kapalı site hatası alırsan o siteyi zorlama; listedekilerle ilerle.
 Kendi ekran görüntülerine **Read ile bak ve mockup'la karşılaştırıp eleştir**; “bir stüdyonun yayımlayacağı oyun gibi mi?” sorusuna evet diyene kadar yinele (en az 3 tur).
+
+
+## Sürüm 2 ekleri
+* Kullanıcı ilk sürümün grafiklerini ve renklerini çok beğendi: **aynı görsel dil korunur**, yeni oyunlar bu koleksiyonun parçası gibi durur (gece göğü, camgöbeği + pembe ışık, altın vurgu, cam yüzeyler, Baloo 2 başlık + Barlow metin), ama her oyunun kendi dünyası ve malzemesi olur (tavla: sedef kakma ceviz; okey: fildişi taş; hokey: neon buz).
+* Dünya görselleri `assets/art/worlds/<id>.webp` (900 px, saydam) ve `<id>-s.webp`; yan menü şeritleri `assets/art/banner/<id>.webp` (960×320, tam kare, saydam değil, solunda başlık için koyu/yumuşak alan).
+* 12 yeni bir oyun için gerekirse kenney.nl (CC0), opengameart.org, freesound.org (yalnız CC0/CC-BY), polyhaven kullanılabilir. Lisansı kaynağında doğrula, CREDITS.json yaz.
