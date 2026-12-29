@@ -1,7 +1,7 @@
 // Ada model paketlerini hafifletir: her modelin asıl ağını gözle ayırt edilmeyecek ölçüde sadeleştirir, uzaklık için iki kaba ağ (yalnız dizin) ekler,
 // konum/renk adımlarını kabalaştırıp yeniden sıkıştırır. Kullanım: node sade.mjs <girdi klasörü> <çıktı klasörü> [meshoptimizer yolu]
 import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { pathToFileURL } from 'url';
-const [src, dst, mo = '/tmp/claude-0/s/958485513561/scratchpad/npm/node_modules/meshoptimizer'] = process.argv.slice(2);
+const [src, dst, mo = '/tmp/duo-uretim/npm/node_modules/meshoptimizer'] = process.argv.slice(2);
 const { MeshoptSimplifier: S } = await import(pathToFileURL(path.join(mo, 'meshopt_simplifier.js'))); const { MeshoptEncoder: E } = await import(pathToFileURL(path.join(mo, 'meshopt_encoder.js'))); await S.ready; await E.ready;
 
 function read(f) {
