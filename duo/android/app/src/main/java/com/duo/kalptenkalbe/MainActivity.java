@@ -18,7 +18,9 @@ import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -57,6 +59,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private PermissionRequest pending;
     private ValueCallback<Uri[]> fileCb;
+    private VoiceAudio voice;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -68,6 +71,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v, in) -> { applyInsets(in); return in; });
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        voice = new VoiceAudio(this, m -> { if (web != null) web.evaluateJavascript("window.__duoAudio&&__duoAudio('" + m + "')", null); });
         createWeb();
         immersive();
         checkWebView();
@@ -140,9 +144,17 @@ public class MainActivity extends Activity {
     // ---------- yaşam döngüsü ----------
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }
-    @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
+    // Arkada mikrofon hattı kalmasın (JS de kapatır; bu, donmuş sayfaya karşı ikinci kilit)
+    @Override protected void onStop() { super.onStop(); voiceMode(false); }
+    @Override protected void onDestroy() { voice.release(); if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
     private void goBack() { if (web != null) web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) finish(); }); }
     @Override public void onBackPressed() { goBack(); }
+    private void voiceMode(boolean on) { voice.set(on); setVolumeControlStream(voice.active() ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC); }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (voice.active() && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) { if (e.getAction() == KeyEvent.ACTION_DOWN) voice.step(k == KeyEvent.KEYCODE_VOLUME_UP ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER); return true; }
+        return super.dispatchKeyEvent(e);
+    }
 
     // ---------- izinler ve dosya seçimi ----------
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -155,7 +167,14 @@ public class MainActivity extends Activity {
         }
         if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
     }
-    @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) { if (code == REQ_PERM) settle(); immersive(); }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+        if (code == REQ_PERM) {
+            for (int i = 0; i < p.length && i < g.length; i++) if (Manifest.permission.RECORD_AUDIO.equals(p[i])) // sistem artık sormuyorsa “ayarlardan aç” diyebilelim
+                getPreferences(MODE_PRIVATE).edit().putBoolean("micNo", g[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(p[i])).apply();
+            settle();
+        }
+        immersive();
+    }
     @Override protected void onActivityResult(int code, int res, Intent data) {
         super.onActivityResult(code, res, data);
         if (code == REQ_FILE && fileCb != null) { fileCb.onReceiveValue(res == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null); fileCb = null; }
@@ -209,7 +228,7 @@ public class MainActivity extends Activity {
         }
         @Override public void onPageFinished(WebView v, String url) { pushInsets(); root.requestApplyInsets(); }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // bellek baskısı vb.: çökmek yerine yeniden kur
-            root.removeView(v); v.destroy(); web = null; createWeb(); return true;
+            voiceMode(false); root.removeView(v); v.destroy(); web = null; createWeb(); return true;
         }
     }
 
@@ -224,6 +243,11 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         @JavascriptInterface public void keepAwake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+        /** Mikrofon açık/kapalı: hoparlör ya da kulaklık yönü, ses düzeyi, telefon görüşmesi (VoiceAudio). JS'ye __duoAudio('loss'|'gain'|'route:…') döner. */
+        @JavascriptInterface public void voiceMode(boolean on) { runOnUiThread(() -> { if (!isDestroyed()) MainActivity.this.voiceMode(on); }); }
+        /** 'granted' | 'prompt' | 'denied' (denied: sistem penceresi artık açılmıyor) */
+        @JavascriptInterface public String micPermission() { return has(Manifest.permission.RECORD_AUDIO) ? "granted" : getPreferences(MODE_PRIVATE).getBoolean("micNo", false) ? "denied" : "prompt"; }
+        @JavascriptInterface public void openSettings() { runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); } catch (Exception ignored) { } }); }
         @JavascriptInterface public void shareText(String t) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Partnerine gönder"))); }
         @JavascriptInterface public void shareApk() { runOnUiThread(() -> shareFile("DUO-Kalpten-Kalbe.apk", "application/vnd.android.package-archive", "DUO’yu partnerine gönder")); }
         @JavascriptInterface public boolean saveImage(String dataUrl, String name) {

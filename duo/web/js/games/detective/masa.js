@@ -1,0 +1,17 @@
+// Dedektiflerin masası: sıradaki işi birlikte seçerler. İkisi aynı dosyaya dokununca yola çıkılır.
+import { h, icon, url, avatar } from './ui.js';
+import { LABS } from './lab/index.js';
+import { arr } from './core.js';
+const TUR = { sahne: ['Olay yeri', 'search'], lab: ['Laboratuvar', 'flask'], sorgu: ['Sorgu', 'message-circle'], ara: ['Gelişme', 'phone'], pano: ['Pano', 'grid-2x2'] };
+export function masaView(X, U, el) {
+  const { ctx, K, M } = X, { audio, haptic } = ctx, L = h('div.ms-l.scroll'), alt = h('div.ms-a'); el.classList.add('ms'); el.append(h('div.ms-u', h('small', `Dosya No ${K.n}`), h('h2', K.title), h('p')), L, alt); const p = el.querySelector('.ms-u p'); let end = null, key = '';
+  const gorsel = s => s.t === 'sahne' ? M.scenes[s.sahne]?.img : s.t === 'sorgu' ? M.people[X.sup(s.kisi).kisi]?.img.normal : s.t === 'ara' ? M.scenes[s.sahne || K.acilis.sahne]?.img : null, ad = s => s.ad || (s.t === 'sorgu' ? X.sup(s.kisi).ad : s.t === 'lab' ? LABS[s.tip].ad : s.t === 'pano' ? 'Kanıt panosu' : M.scenes[s.sahne]?.title);
+  function ciz() {
+    const a = X.hazir('masa', 'A'), b = X.hazir('masa', 'B'), k = [a, b, K.adimlar.map(s => +X.bitti(s.id) + +X.acik(s)).join(''), X.tamam].join('|'); if (k === key) { end?.ciz(); return; } key = k; const acik = K.adimlar.filter(s => !X.bitti(s.id) && X.acik(s)), kapali = K.adimlar.filter(s => !X.bitti(s.id) && !X.acik(s)), biten = K.adimlar.filter(s => X.bitti(s.id)), ben = X.hazir('masa', X.role), o = X.hazir('masa', X.other);
+    p.textContent = X.tamam ? 'Bütün parçalar masada. Artık bir isim söyleme zamanı.' : ben && o && ben !== o ? 'Ayrı kapılara bakıyorsunuz. Önce hangisi?' : ben ? `${X.ek(X.other, 'in')} aynı dosyaya dokunması bekleniyor.` : o ? `${X.N[X.other]} bir iş seçti. Sen de aynısına dokun ya da itiraz et.` : acik.length > 1 ? 'Sıradaki işi birlikte seçin: ikiniz de aynı dosyaya dokunun.' : 'Sıradaki iş belli. İkiniz de dokunun.';
+    const kr = (s, d) => { const g = gorsel(s), [t, ic] = TUR[s.t]; return h('button.ms-k', { class: d + ' ' + s.t + (ben === s.id ? ' ben' : ''), disabled: d !== 'acik', dataset: { id: s.id }, onclick: () => { audio.sfx('page'); haptic.tap(); X.setHazir('masa', ben === s.id ? 0 : s.id); } }, h('span.ms-g', { class: s.t }, g ? h('img', { src: url(g), alt: '', draggable: false }) : icon(s.t === 'lab' ? LABS[s.tip].ic : ic, 34)), h('span.ms-m', h('small', s.t === 'lab' && s.ad ? LABS[s.tip].ad : t), h('b', ad(s)), d === 'kilit' && h('i', 'Önce: ' + arr(s.gerek).filter(x => !X.bitti(x)).map(x => ad(X.step(x))).slice(0, 2).join(', '))), h('span.ms-d', d === 'bitti' ? icon('check', 22) : d === 'kilit' ? icon('lock', 20) : [a === s.id && avatar(ctx.players.A, 32), b === s.id && avatar(ctx.players.B, 32), a !== s.id && b !== s.id && icon('chevron-right', 22)])); };
+    L.replaceChildren(...acik.map(s => kr(s, 'acik')), ...kapali.map(s => kr(s, 'kilit')), biten.length ? h('div.ms-b', 'Tamamlananlar') : '', ...biten.map(s => kr(s, 'bitti')));
+    if (X.tamam && !end) { end = U.ikili('suc', 'Suçluyu açıkla', { cls: 'primary', ic: 'gavel' }); alt.replaceChildren(end.el); } end?.ciz();
+  }
+  ciz(); return { el, hazir: Promise.resolve(), refresh: ciz, frame() { }, destroy() { }, ipucu() { const s = K.adimlar.find(q => !X.bitti(q.id) && X.acik(q)); U.slip(s ? `İkiniz de “${ad(s)}” dosyasına dokunun.` : 'İkiniz de “Suçluyu açıkla” düğmesine dokunun.', { ic: 'lightbulb' }); } };
+}

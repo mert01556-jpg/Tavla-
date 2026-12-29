@@ -70,7 +70,21 @@ export const chapters = [
     L('Gümüş Köprüler', 'Köprü, kol, hayalet', 7, 6, { br: 2, lv: 1, pl: 1, one: 1 }, [7, 9], { gh: 2 }),
     L('Son Fısıltı', 'Sis, geçit, hece', 7, 7, { por: 1, pl: 2, syl: 1 }, [7, 9], { fog: 'B', gh: 1 }),
     L('Ayın Kalbi', 'Büyük final', 7, 7, { pl: 2, rot: 1, por: 1, syl: 1, lv: 1 }, [8, 10], { dec: 2, gh: 2 }) ] },
+  { title: 'Zaman Kulesi', sub: 'Usta çiftler için: her şey aynı anda', color: '#ffa8c0', needStars: 84, bio: 'safak', levels: [
+    L('Şafak Kapısı', 'Usta: dört düzenek bir arada', 7, 6, { pl: 2, lv: 1, por: 1, col: 1 }, [7, 9], { dec: 1 }),
+    L('Çifte Nöbet', 'Usta: üç plaka, iki hayalet', 7, 7, { pl: 3, syl: 1 }, [7, 9], { gh: 2 }),
+    L('Dişliler', 'Usta: iki dönen oda', 7, 7, { rot: 2, pl: 1, lv: 1 }, [7, 9], { dec: 2 }),
+    L('Sönmüş Fener', 'Usta: sis ve köprüler', 7, 7, { br: 2, pl: 2 }, [7, 8], { fog: 'A', gh: 1 }),
+    L('Kumdan Saat', 'Usta: beş saniyelik kapılar', 7, 7, { pl: 3, one: 1, por: 1 }, [7, 9], { lg: 5 }),
+    L('Ters Yüz', 'Usta: ayna harf, çift yönlü kol', 7, 7, { lv: 1, dbl: 1, pl: 1, por: 1 }, [6, 8], { mir: 1 }),
+    L('Suskun Kule', 'Usta: gizli kelime, hayaletler', 7, 7, { pl: 2, br: 1, por: 1 }, [6, 8], { hid: 1, dec: 2, gh: 2 }),
+    L('Taş Vals', 'Usta: iki taş, bir oda', 7, 7, { sl: 2, rot: 1, pl: 1 }, [7, 9], { gh: 1 }),
+    L('Son Çan', 'Usta: sis, taş ve kum saati', 7, 7, { sl: 1, pl: 2, syl: 1 }, [7, 9], { fog: 'B', lg: 5, gh: 1 }),
+    L('Zamanın Kalbi', 'En büyük sınav', 7, 8, { pl: 3, rot: 1, por: 1, syl: 1, br: 1 }, [8, 10], { dec: 2, gh: 2 }) ] },
 ];
 /** n → {ch: bölüm grubu, lv: bölüm, i: grup içi sıra} */
 export function info(n) { let k = n; for (const ch of chapters) { if (k <= ch.levels.length) return { ch, lv: ch.levels[k - 1], i: k }; k -= ch.levels.length; } return info(1); }
 export const COUNT = chapters.reduce((s, c) => s + c.levels.length, 0);
+
+/** Giriş ekranı: iş birliği haritası ve Harf Yarışı (ağır kısmı ayrı dosyada) */
+export function renderMenu(el, api) { let un, dead; import('./menu.js').then(m => { if (!dead && el.isConnected) un = m.render(el, api); }).catch(e => console.error(e)); return () => { dead = true; un?.(); }; }

@@ -1,45 +1,76 @@
-// Otomatik oyuncu: modelin herkese açık parmak işlevlerini (down/move/up) kullanır; yalnız kendi rolünün gördüğü ve partnerinden gelen bilgiyle oynar.
-// Hem test (autoplay) hem tek kişilik oyundaki partner (bot) budur. pace: 1 = usta, 2+ = sakin partner.
+// Otomatik oyuncu: bot partner, test (autoplay) ve zorluk ölçümü. Modelin herkese açık işlevleriyle, yalnız kendi rolünün yetkileriyle oynar.
+// Nişanı fizik tahminiyle arar (kareye yayılan üreteç), partnerinin uçuşunu yakalar, kendi kapı/dev/gezegeniyle yardım eder.
+import { Model } from './model.js';
+import { VMIN, VMAX, HOLD_MAX, PERF } from './world.js';
+const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random(); return (s - 3) * 1.414; }, TAU = Math.PI * 2;
+/** Beceri: aim açı hatası (rad), pow güç hatası, tap zamanlama hatası (sn), think düşünme (sn), learn: eğik atışlarda ilk denemelerin ek hatası */
+export const SKILL = { usta: { aim: .012, pow: .01, tap: .025, think: .35, learn: 0, react: .5 }, iyi: { aim: .03, pow: .03, tap: .06, think: 1.1, learn: .12, react: .9 }, orta: { aim: .05, pow: .045, tap: .095, think: 2, learn: .24, react: 1.3 }, acemi: { aim: .085, pow: .07, tap: .14, think: 2.8, learn: .38, react: 1.9 }, bot: { aim: .022, pow: .02, tap: .055, think: 1.5, learn: .03, react: 1.2 } };
+
 export class Auto {
-  constructor(model, { pace = 1, bot = false } = {}) { this.m = model; this.pace = pace; this.bot = bot; this.job = null; this.wait = .6 * pace; this.known = new Set(); this.pingT = -9; this.idleT = 0; this.tried = new Map(); }
-  stop() { if (this.job) { this.m.cancel(); this.job = null; } }
-  _known(e) { const m = this.m; if (m.tips.has(e.i) || this.known.has(e.i)) return true; const c = m.c.clue; if (m.sees(e) && (c === 'ghost' || c === 'num' || c === 'mag')) { if (!m.c.lamp || c !== 'ghost') return true; const a = m.pos(e.a), b = m.pos(e.b); return m.lit((a.x + b.x) / 2, (a.y + b.y) / 2) > .3; } if (m.sees(e) && m.ghost(e) > .4) { this.known.add(e.i); return true; } return false; }
-  _look() { const m = this.m; if ((m.c.clue === 'mem' || m.c.clue === 'deg') && m.peekOn() > .4) for (const e of m.edges) if (m.sees(e)) this.known.add(e.i); }
-  _path(pts, speed, done, hold) { this.job = { pts, i: 0, speed: speed / this.pace ** .5, done, hold, held: 0 }; const p = pts[0](); this.x = p.x; this.y = p.y; this.m.down(p.x, p.y); if (!this.m.d && this.m.fin) this.m.fin.used = true; }
-  _drag(s, to, opt = {}) { const m = this.m, A = {}, B = {}; this._path([() => m.pos(s, undefined, A), typeof to === 'function' ? to : () => m.pos(to, undefined, B)], 1.5, opt.done, opt.hold); if (!m.d) { this.job = null; m.up(); this.wait = .3; return false; } return true; }
+  constructor(m, { skill = 'iyi', bot = false, budget = 0 } = {}) { this.m = m; this.k = { ...(SKILL[skill] || skill) }; this.bot = bot; this.budget = budget; this.reset(); this.offs = [m.on('attempt', () => this.reset()), m.on('fix', () => { this.pred = null; })]; }
+  reset() { this.wait = this.k.think * .7; this.plan = null; this.gen = null; this.job = null; this.pred = null; this.tries = new Map(); this.pingT = -9; this.askT = 0; this.metT = new Map(); this.bad = new Map(); this.helpT = 0; this.holdQ = []; }
+  stop() { this.job = null; this.m.aim = null; for (const i of [...this.m.held]) this.m.hold(i, false); }
+  destroy() { this.offs.forEach(f => f()); }
+
+  // ---------- arama ----------
+  /** Bağ için atış ara. fixed: denetimlere dokunma. Üreteç: her adımda birkaç deneme; dönüş {s,j,a,v,t0,score,ctl} */
+  *_search(s, j, { t = this.m.t, helper = false, core = false } = {}) {
+    const m = this.m, w = m.world, rc = core ? .13 : Math.min(.13, w.rc[j]), hold = w.wells.filter(q => q.k === 'd'), slew = w.ctl.filter(c => c.kind === 'slew' && c.o === m.role), timed = w.belts.length || w.pul.size || w.dr.size || w.dial?.w || core, lead = this.k.think * .4 + .55, T0 = timed ? [0, .5, 1, 1.5, 2, 2.6] : [0]; let best = null;
+    const sets = [{}]; for (const h of hold) for (const a of [.1, .45, .85]) sets.push({ h, a }); if (helper) for (const c of slew) { const vs = c === w.dial?.c ? [-90, -60, -35, -15, 15, 35, 60, 90].map(d => c.at(t) + d) : [0, .2, .4, .6, .8, 1]; for (const u of vs) sets.push({ c, u }); }
+    const kaba = w.wells.some(q => q.k !== 'p' && q.k !== 'r') ? 1 / 55 : 1 / 38, test = (a, v, t0, q, ince) => { if (q.c) q.c.force = q.u; if (q.h) q.h.c.force = x => x > t0 + q.a && x < t0 + q.a + HOLD_MAX ? 1 : 0; for (const g of w.gates) g.c.force = 1; const z = w.probe(s, Math.cos(a) * v, Math.sin(a) * v, t0, { dt: ince ? 1 / 60 : kaba, until: ince ? 5 : 3.8, stop: core ? -1 : j }); if (q.c) q.c.force = null; if (q.h) q.h.c.force = null; for (const g of w.gates) g.c.force = null; return core ? (z.j === -2 ? 0 : 1) : Math.sqrt(z.near[j][0]); };
+    let n = 0; for (const q of sets) { if (best && best.score < .1) break; for (const dt of T0) { const t0 = t + lead + dt, P = w.pos(t0), B = core ? w.bossPos(t0 + .8) : P[j], a0 = Math.atan2(B.y - P[s].y, B.x - P[s].x); let loc = null;
+      for (const v of [.95, .72, 1.12, .55]) for (let i = 0; i < 31; i++) { const off = (i + 1 >> 1) * (i % 2 ? 1 : -1) * .045 * (i > 16 ? 1.4 : 1), a = a0 + off, d = test(a, v, t0, q); if (++n % 6 === 0) yield; if (d < rc) { const sc = d + Math.abs(off) * .06 + dt * .02 + (q.h ? .06 : 0) + (q.c ? .05 : 0); if (!loc || sc < loc.score) loc = { s, j, a, v, t0, d, off, score: sc, q }; if (d < .04) break; } }
+      if (loc) { loc.d = test(loc.a, loc.v, loc.t0, q, 1); if (loc.d > rc * 1.3) continue; loc.score = loc.d + Math.abs(loc.off) * .06 + dt * .02 + (q.h ? .06 : 0) + (q.c ? .05 : 0); for (const st of [.022, .011, .005]) for (const g of [-1, 1]) { const d = test(loc.a + g * st, loc.v, loc.t0, q, 1); if (++n % 6 === 0) yield; if (d < loc.d) { loc.a += g * st; loc.score -= loc.d - d; loc.d = d; } }
+        if (loc.d > rc * .85) continue; let rob = 0; for (const g of [-.05, .05]) { if (test(loc.a + g, loc.v, loc.t0, q) < rc) rob++; yield; } loc.score += (2 - rob) * .035; if (!best || loc.score < best.score) best = loc; } if (best && best.score < .06) break; } }
+    return best;
+  }
+  /** Sıradaki bağlar: rolün atabileceği ve bildiği */
+  _edges(r) { const m = this.m, out = []; for (const e of m.left) for (const [s, j] of [[e.a, e.b], [e.b, e.a]]) if (m.canLaunch(s, r)) out.push({ e, s, j }); const o = m.map.ord; if (o && (m.c.v || m.c.o)) { const next = o.find(i => !m.done.has(i)); const f = out.filter(q => q.e.i === next); if (f.length) return f; if (m.c.v && o.includes(next)) return []; } return out.sort((a, b) => (this.bad.get(a.e.i) || 0) - (this.bad.get(b.e.i) || 0) || a.e.len - b.e.len); }
+  _knows(q) { const m = this.m; return m.sees(q.e) || m.tip() === q.j; }
+  *_think() {
+    const m = this.m; if (m.bx?.open) { const s = m.autoSel(); if (s < 0) return null; for (const i of m.mine()) { const p = yield* this._search(i, -1, { core: true }); if (p) return { ...p, core: true }; } return null; }
+    for (const q of this._edges(m.role)) { if (!this._knows(q)) continue; const p = yield* this._search(q.s, q.j, { helper: true }); if (p) return { ...p, e: q.e }; this.bad.set(q.e.i, (this.bad.get(q.e.i) || 0) + 1); } return null;
+  }
+  /** Sıra partnerdeyken: kendi gezegenimi/ayımı/kadranı onun işine yarayacak yere al */
+  *_help() { const m = this.m, w = m.world; if (!w.ctl.some(c => c.kind === 'slew' && c.o === m.role)) return null; for (const q of this._edges(m.peer).slice(0, 3)) { const p = yield* this._search(q.s, q.j, { helper: true }); if (p) return { ...p, e: q.e, help: true }; } return null; }
+
+  // ---------- akış ----------
   tick(dt) {
-    const m = this.m; if (m.over) return this.stop(); this._look(); const e = m.epoch();
-    if (e !== null) { if (this.job) this.stop(); this.wait = .5; if (this.rotE !== e) { this.rotE = e; this.rw = .7 * this.pace; } if ((this.rw -= dt) > 0) return; const a = m.angle(m.role); if (Math.abs(a) > 1.5) { m.down(0, .9); const st = Math.min(Math.abs(a), 48 * dt / this.pace) * -Math.sign(a); m.turn(st); if (Math.abs(a + st) <= 1.5) m.up(); } return; }
-    if (this.job) return this._run(dt); if ((this.wait -= dt) > 0) return; this._choose();
+    const m = this.m; if (m.over || m.t < 0) { if (this.job) this.stop(); return; } this._catch(); this._holds(); this._meteors(dt); if (this.job) return this._aimRun(dt); if ((this.wait -= dt) > 0) return;
+    if (this.gen) { const t0 = performance.now(); let r, n = 0; do r = this.gen.next(); while (!r.done && (this.budget ? performance.now() - t0 < this.budget : ++n < 400)); if (!r.done) return; const p = r.value, help = this.genHelp; this.gen = null; if (help) { this.helpT = m.t; if (p?.q?.c) this._setCtl(p.q); this.wait = .3; return; } return this._ready(p); }
+    const mine = this._edges(m.role).some(q => this._knows(q)) || m.bx?.open; this._ping();
+    if (mine && !m.busy() && !m.busy(m.peer) && !m.cooling() && m.canAfford) { this.gen = this._think(); this.genHelp = false; } else if (!m.busy() && !m.busy(m.peer) && m.t > this.helpT + 1.6 && !m.bx?.open) { this.gen = this._help(); this.genHelp = true; } else this.wait = .12;
+    // Botla oynarken insan tarif etmezse sonsuza dek bekleme
+    if (!mine && this.bot && !m.busy(m.peer) && this._edges(m.role).length && !this._edges(m.peer).length) { this.askT += .12 + dt; if (this.askT > 9) { this.askT = 0; m._ping(this._edges(m.role)[0].j, false); } }
   }
-  _run(dt) {
-    const j = this.job, m = this.m; if (!j) return; const p = j.pts[Math.min(j.i + 1, j.pts.length - 1)](), dx = p.x - this.x, dy = p.y - this.y, d = Math.hypot(dx, dy), st = j.speed * dt;
-    if (j.drag !== undefined && !m.d) { this.job = null; m.up(); this.wait = .35 * this.pace; return; }
-    if (d <= st + .004) { this.x = p.x; this.y = p.y; if (j.i < j.pts.length - 2) j.i++; else { m.move(this.x, this.y); j.held += dt; if (!j.hold || j.held > j.hold || (j.until && j.until())) { this.job = null; m.up(); j.done?.(); } return; } }
-    else { this.x += dx / d * st; this.y += dy / d * st; } m.move(this.x, this.y); if (j.isDrag && !m.d) { this.job = null; m.up(); this.wait = .3 * this.pace; }
+  _setCtl(q) { if (q.c.o !== this.m.role) return; const c = q.c; if (Math.abs(c.at(this.m.t) - q.u) < .02) return; this.m.setCtl(c.i, q.u, true); this.ctlT = this.m.t; }
+  _ready(p) {
+    const m = this.m; if (!p) { this.wait = .5; this.nul = (this.nul || 0) + 1; if (m.canAfford && this.nul > 5 && !m.bx) this._wild(); return; } this.nul = 0; if (p.q.c && Math.abs(p.q.c.at(m.t) - p.q.u) > .015) { this._setCtl(p.q); this.wait = .25; return; }
+    const key = p.core ? 'x' : p.e.i, k = this.tries.get(key) || 0, hard = Math.min(1, Math.abs(p.off) * 4 + (p.q.h ? .6 : 0) + (m.world.belts.length ? .15 : 0)), sd = this.k.aim + this.k.learn * hard * .6 ** k; this.tries.set(key, k + 1); const a = p.a + gauss() * sd, v = Math.min(VMAX, Math.max(VMIN, p.v * (1 + gauss() * (this.k.pow + this.k.learn * hard * .4 * .6 ** k)))), L = .06 + (v - VMIN) / (VMAX - VMIN) * .46; m.select(p.s); this.job = { p, dx: -Math.cos(a) * L, dy: -Math.sin(a) * L, t0: Math.max(m.t + .25, p.t0), t1: m.t };
   }
-  _clear(e) { const m = this.m, a = m.pos(e.a), b = m.pos(e.b), t = m.t; return m.planets.every(p => [.0, .5, 1].every(k => { const q = m.planet(p, t + k), dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy, u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / L)); return Math.hypot(q.x - a.x - u * dx, q.y - a.y - u * dy) > .13; })); }
-  _choose() {
-    const m = this.m, t = m.t, me = m.role;
-    // 1) partnerinin bulutlarını sil
-    const cl = m.clouds.find(q => q.o !== me && m.cloudOn(q)); if (cl && (!this.bot || t > 3)) { const P = {}, f = (a, b) => () => { m.cloudPos(cl, undefined, P); return { x: P.x + a, y: P.y + b }; }; const st = [[-.25, -.12], [.25, .12], [.2, -.22], [-.2, .22], [0, -.28], [0, .28], [.05, 0]].find(([a, b]) => { const q = f(a, b)(); return m.pick(q.x, q.y, { own: true, max: .1 }) < 0; }) || [0, 0]; this._path([f(...st), f(-.25, -.12), f(.25, -.06), f(-.25, .03), f(.25, .1), f(-.25, .17), f(.2, .2)], 2.4, null); this.wait = .3 * this.pace; return; }
-    const open = m.seq.filter(e => !m.done.has(e.i) && e !== m.final), fin = m.final;
-    // 2) son çizgi: ortaya kadar çek, bekle
-    if (m.ready) { const s = m.stars[fin.a].o === me ? fin.a : fin.b, o = s === fin.a ? fin.b : fin.a; if (m.clouded(s) || !this._clear(fin)) { this.wait = .4; return; } if (this.bot && !m.pd && !this.finW) { this.finW = true; this.wait = 1.1; return; } const A = {}, B = {}; if (this._drag(s, () => { m.pos(s, undefined, A); m.pos(o, undefined, B); return { x: A.x + (B.x - A.x) * .56, y: A.y + (B.y - A.y) * .56 }; }, { hold: 6 })) this.job.isDrag = true; this.wait = .25; return; }
-    // 3) partnerinin bilmediği çizgiyi göster
-    if (m.c.cross && t - this.pingT > 1.6 * this.pace) { const e = open.find(e => e.o !== me && e.o !== 'X' && m.sees(e) && (m.c.clue !== 'num' || e === m.next) && this._canTell(e) && t - (m.sent.get(e.i) ?? -99) > 7); if (e) { this.pingT = t; this.wait = .45 * this.pace; m.ping({ e: e.i }); return; } }
-    // 4) hatırla
-    if ((m.c.clue === 'mem' || m.c.clue === 'deg') && !open.some(e => m.sees(e) && this.known.has(e.i)) && open.some(e => m.sees(e)) && !m.peekOn() && m.peeksLeft() > 0) { m.peek(); this.wait = .8; return; }
-    // 5) çiz
-    const can = open.filter(e => (e.o === me || e.o === 'X') && this._known(e) && (m.c.clue !== 'num' || e === m.next) && (this.tried.get(e.i) || -9) < t - 1.2);
-    can.sort((a, b) => this._pri(a) - this._pri(b)); for (const e of can) { const s = m.stars[e.a].o === me ? e.a : e.b, o = s === e.a ? e.b : e.a; if (m.clouded(s) || !this._clear(e)) continue; if (m.c.lamp && !m.linked(s) && m.lit(m.pos(s).x, m.pos(s).y) < .35) continue; this.tried.set(e.i, t); this.idleT = 0;
-      if (e.o === 'X') { const A = {}, B = {}, t0 = t, w = (this.bot ? 2.4 : 1.8); if (this._drag(s, () => { m.pos(s, undefined, A); m.pos(o, undefined, B); const k = m.t - t0 > w && !m.pd ? 1 : m.t - t0 > w + 2.5 ? 1 : .58; return { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k }; }, { hold: 9 })) { this.job.isDrag = true; this.job.until = () => m.d && m.d.m === o && m.t - t0 > w + .5; } } else if (this._drag(s, o)) this.job.isDrag = true;
-      this.wait = (.35 + Math.random() * .3) * this.pace; return; }
-    // 6) yapılacak iş yok: feneri partnerin yıldızına tut, bot uzun bekleyişte tahmin eder
-    this.idleT += .25; this.wait = .25; if (m.c.lamp) { const e = open.find(e => e.o === m.peer && (m.c.clue !== 'num' || e === m.next)) || open.find(e => e.o === 'X') || open[0]; if (e) { const s = m.stars[e.a].o === m.peer ? e.a : e.b, o = s === e.a ? e.b : e.a, P = {}, Q = {}; this._path([() => { const l = m.lamp[me]; return { x: l.x, y: l.y }; }, () => { m.pos(s, undefined, P); m.pos(o, undefined, Q); return { x: P.x * .65 + Q.x * .35, y: P.y * .65 + Q.y * .35 }; }], 1.6, null, 1.3); m.d = null; if (m.fin) m.fin.used = true; } }
-    if (this.bot && this.idleT > 8 && !m.pd) { const e = open.find(e => e.o === me && (m.c.clue !== 'num' || e === m.next)); if (e) { this.known.add(e.i); m.tips.add(e.i); } this.idleT = 3; }
+  /** Çözüm bulunamazsa düz atış (insan da dener) */
+  _wild() { const m = this.m, q = this._edges(m.role).find(q => this._knows(q)); if (!q) return; this.nul = 0; const P = m.world.pos(m.t), a = Math.atan2(P[q.j].y - P[q.s].y, P[q.j].x - P[q.s].x) + gauss() * .25, L = .3; m.select(q.s); this.job = { p: { ...q, q: {} }, dx: -Math.cos(a) * L, dy: -Math.sin(a) * L, t0: m.t + .6, t1: m.t }; }
+  _aimRun() {
+    const m = this.m, j = this.job; if (m.busy() || !m.canLaunch(j.p.s) || (m.busy(m.peer) && !m.bx?.open)) { this.job = null; m.aim = null; this.wait = .3; return; } const u = Math.min(1, (m.t - j.t1) / Math.max(.2, j.t0 - j.t1 - .15)), e = 1 - (1 - u) ** 2; m.aim = { s: j.p.s, dx: j.dx * e, dy: j.dy * e };
+    if (m.t >= j.t0) { const q = Model.vel(j.dx, j.dy); m.aim = null; this.job = null; m.launch(j.p.s, q.vx, q.vy); this.wait = this.k.think * (.5 + Math.random() * .6); }
   }
-  /** Partnerin çizgisini söyleyebilmek için onu gerçekten görmüş olmalı */
-  _canTell(e) { return this.known.has(e.i) || ['ghost', 'num', 'mag'].includes(this.m.c.clue); }
-  _pri(e) { const p = this.m.pd; if (p && (p.s === e.a || p.s === e.b)) return -5; return e.k + (e.o === 'X' ? 2.5 : 0); }
+  /** Uçuş tahmini: kapılar açık sayılır. Hedef: henüz çizilmemiş bağın öbür ucu */
+  _predict(f, k) { const m = this.m, w = m.world; for (const g of w.gates) g.c.force = 1; const z = w.probe(f.c.s, f.c.vx, f.c.vy, f.c.t0, { dt: 1 / 60, until: 6, k: k || f.c.k }); for (const g of w.gates) g.c.force = null; let b = { d: 9 }; if (z.j === -2) b = { d: 0, j: -2 }; else for (const e of m.left) { const j = e.a === f.c.s ? e.b : e.b === f.c.s ? e.a : -1; if (j >= 0) { const d = Math.sqrt(z.near[j][0]); if (d < b.d) b = { d, t: z.near[j][1], j }; } } b.key = f.by + f.i; b.at = m.t; return b; }
+  _catch() {
+    const m = this.m, f = m.fl[m.peer]; if (!f || !f.z.live) { this.pred = null; return; } const t = m.t; if (!this.pred || this.pred.key !== f.by + f.i || t - this.pred.at > .22) { const e = this.pred?.key === f.by + f.i ? this.pred.err : gauss() * this.k.tap; const old = this.pred; this.pred = this._predict(f); this.pred.err = e; this.pred.done = old?.key === this.pred.key && old.done; if (!this.pred.saved && !(old?.saved && old.key === this.pred.key)) this._save(f, this.pred); else this.pred.saved = true; }
+    const p = this.pred; if (p.done || p.j === -2 || p.d > m.world.rc[p.j] * .96) return; if (t >= p.t + p.err) { p.done = true; m.catch(); }
+  }
+  /** Kaçacak uçuşu kendi uyuyan devimle ya da (kendi uçuşumsa) itkiyle kurtar; kapılarımı zamanında aç */
+  _save(f, p) {
+    p.saved = true; const m = this.m, w = m.world, t = m.t, lag = .12; for (const g of w.gates) if (g.c.o === m.role) { for (const x of w.gates) x.c.force = 1; const z = w.launch(f.c); let tg = 0, px = z.x, py = z.y; while (z.live && z.t < f.c.t0 + 5) { w.step(z, 1 / 60); const s = (a, b) => (g.dx * (b - g.y) - g.dy * (a - g.x)); if (s(px, py) * s(z.x, z.y) < 0 && Math.hypot(z.x - g.x, z.y - g.y) < g.l * .6) { tg = z.t; break; } px = z.x; py = z.y; } for (const x of w.gates) x.c.force = null; if (tg > t) this.holdQ.push({ i: g.c.i, a: tg - .4 + gauss() * this.k.tap, b: tg + .3 }); }
+    if (p.d <= .1) return; let best = { d: p.d * .8 }; for (const q of w.wells) if (q.k === 'd' && q.c.o === m.role && q.c.ready(t)) for (let a = t + lag; a < t + 1.9; a += .16) { q.c.force = x => x > a && x < a + HOLD_MAX ? 1 : 0; const r = this._predict(f); q.c.force = null; if (r.d < best.d) best = { d: r.d, i: q.c.i, a, b: a + HOLD_MAX }; }
+    if (best.i !== undefined && best.d < .12) this.holdQ.push({ ...best, a: best.a + gauss() * this.k.tap });
+    else if (f.by === m.role && m.kicksLeft() > 0) { let kb = { d: p.d * .75 }; for (const dt of [.25, .5, .8, 1.1]) for (let i = 0; i < 10; i++) { const z = w.probe(f.c.s, f.c.vx, f.c.vy, f.c.t0, { dt: 1 / 60, until: t + dt - f.c.t0 }); if (!z.live) break; const an = i * TAU / 10, k = [[t + dt, z.x + Math.cos(an), z.y + Math.sin(an)]], r = this._predict(f, k); if (r.d < kb.d) kb = { d: r.d, t: t + dt, an }; } if (kb.t && kb.d < .11) this.kickQ = { t: kb.t + Math.abs(gauss()) * this.k.tap, an: kb.an, key: f.by + f.i }; }
+  }
+  _holds() {
+    const m = this.m, t = m.t, f = m.fl[m.role]; if (f && f.z.live && !(this.sv === f.i)) { this.sv = f.i; if (this.k.learn < .19) this._save(f, this._predict(f)); } if (this.kickQ && t >= this.kickQ.t) { const q = this.kickQ; this.kickQ = null; if (f && q.key === f.by + f.i) m.kick(f.z.x + Math.cos(q.an), f.z.y + Math.sin(q.an)); }
+    for (const h of [...this.holdQ]) { if (!h.on && t >= h.a) { if (t > h.b || !m.hold(h.i, true)) { this.holdQ.splice(this.holdQ.indexOf(h), 1); continue; } h.on = true; } else if (h.on && t >= h.b) { m.hold(h.i, false); this.holdQ.splice(this.holdQ.indexOf(h), 1); } }
+  }
+  _meteors(dt) { const m = this.m; if (!m.c.met) return; for (const q of m.meteors()) if (q.o === m.role && q.u > .12) { const v = this.metT.get(q.id) ?? this.k.react * (.8 + Math.random() * .8); if (v - dt <= 0) { if (Math.random() < .93 - this.k.tap) m.boom(q.id); this.metT.set(q.id, .7); } else this.metT.set(q.id, v - dt); } }
+  _ping() { const m = this.m; if (!m.c.hid || m.t - this.pingT < 3.2 * (1 + this.k.think * .4)) return; const q = this._edges(m.peer).find(q => m.sees(q.e)); if (q && !m.busy(m.peer) && !m.busy()) { this.pingT = m.t; m.ping(q.j); } }
 }

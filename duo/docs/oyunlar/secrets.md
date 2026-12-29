@@ -2,8 +2,8 @@
 
 Mum ışığında deri bir masa, iki deste kart ve ortak bir defter. Çift sırayla kart çeker; biri anlatır, diğeri cevaba balmumu mührünü basar. Beğenilen anlar ikisinin defterine yazılır ve orada kalır.
 
-- 689 özgün kart: 205 doğruluk, 163 cesaret (103'ü uzaktan da yapılır, 60'ı yan yana), 80 “ya bu ya şu”, 66 “şunu tamamla”, 52 iltifat, 50 anı, 43 mühürlü sır, 22 mini düello, 8 zaman kapsülü.
-- 9 deste × 3 derinlik × 3 oturum boyu = 81 bölüm. Desteler toplam yıldızla açılır.
+- 916 özgün kart: 275 doğruluk, 235 cesaret, 104 “ya bu ya şu”, 84 “şunu tamamla”, 65 iltifat, 65 anı, 58 mühürlü sır, 22 mini düello, 8 zaman kapsülü. Sürüm 2 ile gelen **Doğruluk mu, cesaret mi?** üçlemesi: Flört Gecesi (75), Çılgın Gece (76), Gözü Kara (76).
+- 12 deste × 3 derinlik × 3 oturum boyu = 108 bölüm. Desteler toplam yıldızla açılır.
 - Ton: sıcak, meraklı, esprili. Cinsellik, alkol, küçük düşürme ve tehlikeli görev yoktur; her soru pas geçilebilir.
 
 ## Oynanış
@@ -37,7 +37,8 @@ Mum ışığında deri bir masa, iki deste kart ve ortak bir defter. Çift sıra
 | Komik | 0 | | Gece Yarısı | 30 |
 | Derin Sohbet | 3 | | Oyun Gecesi | 45 |
 | Romantik | 6 | | Altın Mühür | 64 |
-| Hayallerimiz | 10 | | | |
+| Hayallerimiz | 10 | | Flört Gecesi | 0 |
+| Çılgın Gece | 0 | | Gözü Kara | 8 |
 
 Derinlik: Kıvılcım, Alev, Yürek (destede 3 ve 8 yıldızla ya da bir önceki derinlik bitince). Boy: 8, 12, 20 kart. Kart seçimi daha önce görülenleri sona bırakır; “Uzaktayız” seçiliyken yan yana gerektiren kart çıkmaz.
 
@@ -92,3 +93,11 @@ Masa, defter, mühürler ve kart arkaları Blender'da bu oyun için üretildi; s
 ## Kart eklemek
 
 `decks/<deste>.js` içindeki bir satır bir karttır: `<tür><derinlik>[n|u|:düello[*]] metin`. Düelloda `*`, yalnızca yan yanayken çıkar demektir. `n` yan yana, `u` uzaktan da olur; `{p}` partnerin adı, `{p:in}` ekli hâli; “ya bu ya şu” seçenekleri `|` ile ayrılır. Yeni satır listenin **sonuna** eklenir, çünkü görülen kartlar sıra numarasıyla tutulur.
+
+## Ceza çarkı, seri, cesaret (sürüm 2)
+
+- **Ceza çarkı** (`ceza.js`): pas geçen kartın yerine 8 dilimli çark döner (24 cezadan; uzaktayken yan yana gerektirenler çıkmaz). Çark ve sonucu `ctx.rng('ceza' + i)` ile iki telefonda aynıdır; dönüşün başlangıcı pas kaydındaki `pt`. Pas geçen “Yaptım!” (`cy`), partneri “Ödendi” (`cok:1`, 1 kalp) ya da “Affettim” (`cok:2`, 0 kalp) der. Derin Sohbet ve Gece Yarısı destelerinde çark yoktur, pas cezasızdır (`plan.cz = 0`).
+- **Seri:** pas geçilmeden biten kart sayısı. 3. karttan sonra kart başına +0,25, 6.’dan sonra +0,5 kalp.
+- **Cesaret puanı:** cevaplanan kart derinliği kadar, cesaret kartı +1, kalbi eriten cevap +1, düello +2. Oturumun cesuru `g/secrets/cesur` içinde birikir ve menüde görünür.
+- **Atışma:** `soz.js`, 16 an. Derin ve gece destelerinde yalnız yumuşak anlar konuşur.
+- Menü sırası `SIRA` ile verilir; deste numaraları (ve eski bölümler) değişmez.

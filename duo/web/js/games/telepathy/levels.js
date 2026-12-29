@@ -50,7 +50,8 @@ export const chapters = [
     L('Telepati', 58, 11, 'k!cb~tmk!~ick*', 'gun yemek hayal romantik komik seyahat', 'Büyük final') ] },
   { title: 'Serbest Oyunlar', sub: 'İstediğiniz kadar, istediğiniz gibi', color: '#ff9d7a', needStars: 0, levels: [
     { title: 'Klasik', mode: 'klasik', s: 22, tag: '10 tur, sırayla cevap ve tahmin' }, { title: 'Yıldırım', mode: 'yildirim', s: 6, tag: '6 saniye, iki seçenek, aynı taraf' }, { title: 'Kim Daha?', mode: 'kim', s: 14, tag: 'Hangimiz daha…' },
-    { title: 'Derin Bağ', mode: 'derin', s: 0, tag: 'Süre yok, sohbet var' }, { title: 'Bizim Sorularımız', mode: 'bizim', s: 25, tag: 'Soruları siz yazın' } ] },
+    { title: 'Derin Bağ', mode: 'derin', s: 0, tag: 'Süre yok, sohbet var' }, { title: 'Bizim Sorularımız', mode: 'bizim', s: 25, tag: 'Soruları siz yazın' },
+    { title: 'İddia', mode: 'iddia', s: 20, tag: 'Birbirinizi bilin, kaybeden borçlansın' } ] },
 ];
 export const JOURNEY = 40;
 export const flat = chapters.flatMap((c, i) => c.levels.map(l => ({ ...l, ch: i, color: c.color })));

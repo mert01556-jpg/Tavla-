@@ -42,4 +42,14 @@ export default `
 {ad} hangi romantik klişeyi gizlice sever?|cloud-rain Yağmurda öpüşmeyi|lock Köprüye asılan kilidi|star Yıldızdan dilek tutmayı|shirt {es:in} tişörtünü giymeyi
 {ad:in} kalp atışını en çok ne hızlandırır?|bell {es:den} gelen bildirim|door-open Kapıda belirmesi|eye Göz göze gelmek|message-circle "Konuşmamız lazım" cümlesi
 {ad} {es:in} yanında nasıl hisseder?|house Evinde|shield Güvende|baby Çocuk gibi|rocket Her şeyi başarabilir
+{ad} {es:le} ilk mesajlaşmalarında ne yapmıştır?|clock Cevap yazmak için beklemiştir|pencil Mesajı on kez silip yazmıştır|users Arkadaşlarına danışmıştır|zap Aklına geleni hemen yollamıştır
+{ad} {es:in} hangi eşyasını gizlice sahiplenir?|shirt Sweatshirt’ünü|bed Yastığını|headphones Kulaklığını|cup-soda Kupasını
+{ad} {es:in} mesajını görünce yüzü nasıl olur?|smile İstemsizce sırıtır|eye Üç kez baştan okur|zap Saniyesinde cevap yazar|hat-glasses Umursamaz görünür, içi kıpır kıpır
+{ad} için en güzel "günaydın" hangisidir?|coffee Yatağa gelen kahve|message-circle Uyandıran uzun bir mesaj|sun Alna konan bir öpücük|music Birlikte açılan şarkı
+{ad} {es:i} özel hissettirmek için neyi seçer?|chef-hat Elleriyle yemek yapmayı|ticket Aniden iki bilet almayı|pen Bir not bırakmayı|ear Saatlerce dinlemeyi
+{ad} {es:e} sarılınca ne kadar sürer?|zap Kısa ama sıkı|hourglass Karşı taraf bırakana kadar|music Bir şarkı boyu|zzz Uyuyakalana kadar
+{ad} {es:in} fotoğrafına ne zaman bakar?|moon Uyumadan önce|train-front Yolda, canı sıkılınca|heart-crack Tartıştıklarında bile|wallpaper Zaten ekranında duruyor
+{ad:in} ilk buluşmada aklından geçen neydi?|heart-pulse "Kalbimi duyuyor mu?"|search "Dişimde bir şey var mı?"|clock "Zaman ne çabuk geçti"|star "Bir daha ne zaman?"
+{ad} aşkını hangi eşyayla anlatır?|umbrella Şemsiye: hep üstünde|compass Pusula: hep ona döner|plug Şarj aleti: enerjisi ondan|key Anahtar: evi orası
+{ad} {es:le} hangi filme sıkışıp kalmak ister?|laugh Sonu belli bir romantik komediye|rocket Yıldızlar arası bir maceraya|castle Büyülü bir masala|chef-hat Bol yemekli bir aile filmine
 `;

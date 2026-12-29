@@ -1,0 +1,30 @@
+// Ses kaydı bulmacasının sesleri: hepsi burada hesaplanır (dosya yok).
+const SR = 22050;
+export function arkaSes(ad, sn = 6) {
+  const n = SR * sn | 0, o = new Float32Array(n), T = 2 * Math.PI; let lp = 0, lp2 = 0; const no = k => { lp += (Math.random() * 2 - 1 - lp) * k; return lp; }, no2 = k => { lp2 += (Math.random() * 2 - 1 - lp2) * k; return lp2; };
+  const nota = (t0, dur, f, v, har = [1, .5, .25], at = .01, dec = 3) => { const a = t0 * SR | 0, b = Math.min(n, a + dur * SR | 0); for (let i = Math.max(0, a); i < b; i++) { const t = (i - a) / SR, e = Math.min(1, t / at) * Math.exp(-t * dec) * Math.min(1, (b - i) / SR / .03), ff = typeof f === 'function' ? f(t / dur) : f; let s = 0; har.forEach((h, k) => { s += h * Math.sin(T * ff * (k + 1) * t); }); o[i] += s * v * e; } };
+  const gur = (t0, dur, v, k, dec) => { const a = t0 * SR | 0, b = Math.min(n, a + dur * SR | 0); let l = 0; for (let i = a; i < b; i++) { const t = (i - a) / SR; l += (Math.random() * 2 - 1 - l) * k; o[i] += l * v * Math.exp(-t * dec); } };
+  const Y = {
+    vapur() { for (let i = 0; i < n; i++) o[i] = no(.05) * .35 * (1 + .5 * Math.sin(i / SR * 1.1)); for (const t of [.6, 3.4]) { nota(t, 2.2, 98, .2, [1, .8, .6, .5, .3, .2], .18, .25); nota(t, 2.2, 123.5, .13, [1, .7, .5, .3], .22, .25); } },
+    tren() { for (let t = 0; t < sn; t += .86) for (const d of [0, .13, .36, .49]) { gur(t + d, .12, .9, .25, 34); nota(t + d, .09, 82, .3, [1, .4], .003, 26); } nota(1.6, 1.3, 830, .1, [1, .5, .5], .08, .4); nota(1.6, 1.3, 990, .08, [1, .4], .08, .4); for (let i = 0; i < n; i++) o[i] += no(.09) * .16; },
+    saat() { for (let t = 0; t < sn; t += .5) nota(t, .05, t % 1 ? 1500 : 1900, .28, [1, .6], .001, 70); for (const t of [.8, 2.4, 4]) for (const [f, v] of [[220, .22], [523, .13], [660, .09], [1180, .05]]) nota(t, 2, f, v, [1], .004, 1.6); },
+    marti() { for (let i = 0; i < n; i++) o[i] = no(.04) * .2; for (const [t, k] of [[.4, 1], [.8, 1.05], [1.2, .95], [2.7, 1.1], [3.05, 1.1], [3.4, 1.05], [3.75, 1], [5, .9]]) nota(t, .32, x => 1500 * k - 620 * x * x + 90 * Math.sin(x * 40), .16, [1, .7, .35], .03, 2); },
+    yagmur() { for (let i = 0; i < n; i++) o[i] = (Math.random() * 2 - 1) * .1 + no(.3) * .1; for (let i = 0; i < 150; i++) nota(Math.random() * sn, .03, 900 + Math.random() * 1800, .1, [1], .001, 90); },
+    jenerator() { for (let i = 0; i < n; i++) { const t = i / SR, a = 1 + .22 * Math.sin(T * 6.2 * t); o[i] = a * (.2 * Math.sign(Math.sin(T * 50 * t)) * .5 + .16 * Math.sin(T * 100 * t) + .09 * Math.sin(T * 150.7 * t)) + no(.2) * .12; } },
+    kopek() { for (const t of [.5, .85, 2.3, 2.62, 2.95, 4.7, 5.05]) { nota(t, .2, x => 520 - 260 * x, .34, [1, .8, .6, .4, .3], .012, 9); gur(t, .16, .7, .5, 16); } },
+    cay() { for (const b of [.4, 2.1, 4.1]) for (let i = 0; i < 9; i++) for (const f of [2650, 4120, 5980]) nota(b + i * .135 + Math.random() * .02, .28, f * (1 + (i % 2) * .02), .075, [1], .001, 16); },
+    dalga() { for (let i = 0; i < n; i++) { const t = i / SR, e = Math.max(0, Math.sin(T * t / 3 - .8)) ** 2; o[i] = no(.12) * .7 * (.18 + e) + (Math.random() * 2 - 1) * .05 * e; } },
+    piyano() { [[0, 330], [.4, 392], [.8, 494], [1.2, 440], [1.9, 392], [2.3, 330], [3, 294], [3.4, 330], [3.8, 392], [4.4, 330]].forEach(([t, f]) => nota(t + .2, 1.3, f, .24, [1, .5, .28, .12, .06], .004, 2.6)); },
+    zil() { for (const t of [.5, .72, 3.2, 3.42]) for (const [f, v] of [[2093, .15], [2637, .1], [5274, .05]]) nota(t, 1.2, f, v, [1], .002, 4); },
+    ruzgar() { for (let i = 0; i < n; i++) { const t = i / SR, k = .02 + .05 * (.5 + .5 * Math.sin(t * 1.3) * Math.sin(t * .7 + 1)); o[i] = no(k) * 1.7 * (.5 + .5 * Math.sin(t * .9)) + Math.sin(T * (300 + 120 * Math.sin(t * 1.1)) * t) * .02; } },
+    motor() { for (let t = 0; t < sn; t += .105 + .01 * Math.sin(t * 2)) { gur(t, .09, 1, .16, 40); nota(t, .07, 74, .34, [1, .6, .4], .002, 34); } for (let i = 0; i < n; i++) o[i] += no2(.08) * .14; },
+  }; (Y[ad] || Y.ruzgar)(); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(o[i])); for (let i = 0; i < n; i++) { const f = Math.min(1, i / 400, (n - i) / 400); o[i] = o[i] / (m || 1) * .8 * f; } return o;
+}
+/** Uzaktan gelen konuşma mırıltısı */
+function mirilti(sn, f0) { const n = SR * sn | 0, o = new Float32Array(n), T = 6.2832; let ph = 0, t0 = 0; while (t0 < sn - .3) { const d = .09 + Math.random() * .14, F = [300 + Math.random() * 500, 900 + Math.random() * 1300], a = t0 * SR | 0, b = Math.min(n, a + d * SR | 0), f = f0 * (.88 + Math.random() * .28); for (let i = a; i < b; i++) { const t = (i - a) / (b - a), e = Math.sin(Math.PI * t) ** .7; ph += f / SR; const p = ph % 1, s = Math.exp(-p * 9) * (Math.sin(T * F[0] * p / f) + .6 * Math.sin(T * F[1] * p / f)); o[i] += s * e * .5; } t0 += d + (Math.random() < .16 ? .24 : .02); } return o; }
+/** Kayıt çalar: uğultu ve cızırtı ayarla azalır. set(ugultu 0..1, cizirti 0..1, net 0..1) */
+export function kayit(audio, arka, kadin) {
+  const ac = audio.ctx; if (!ac || !audio.sfxBus) return null; const mk = d => { const b = ac.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); const s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s; }, G = ac.createGain(); G.gain.value = .55; G.connect(audio.sfxBus);
+  const hum = new Float32Array(SR * 2), his = new Float32Array(SR * 2); for (let i = 0; i < hum.length; i++) { const t = i / SR; hum[i] = .4 * Math.sin(6.2832 * 50 * t) + .3 * Math.sin(6.2832 * 100 * t) + .2 * Math.sin(6.2832 * 200 * t); his[i] = (Math.random() * 2 - 1) * .5; }
+  const ch = [hum, his, mirilti(6, kadin ? 205 : 112), arkaSes(arka)].map(d => { const s = mk(d), g = ac.createGain(); g.gain.value = 0; s.connect(g).connect(G); s.start(); return [s, g]; }); return { set(u, c, n) { const t = ac.currentTime; [u * .8, c * .5, .16 + n * .5, .06 + n * .75].forEach((v, i) => ch[i][1].gain.setTargetAtTime(v, t, .08)); }, ses(v) { G.gain.setTargetAtTime(v, ac.currentTime, .08); }, dur() { for (const [s] of ch) try { s.stop(); } catch { } G.disconnect(); } };
+}

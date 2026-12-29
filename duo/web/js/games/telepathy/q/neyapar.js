@@ -42,4 +42,14 @@ Arkadaşı kötü şarkı söyledi, fikrini sordu. {ad} ne yapardı?|smile "Hari
 {ad} tek bir özür dileme hakkı kalsa kime kullanırdı?|heart {es:e}|users Ailesine|user Eski bir dosta|sparkles Kendine
 {ad} {es:in} sevmediği bir huyunu değiştirebilse?|heart Hiçbirine dokunmazdı|clock Geç kalmasını|smartphone Telefona dalmasını|bed Yorgan çalmasını
 {ad} yarın dünyanın son günü olsa ne yapardı?|heart {es:le} geçirirdi|utensils Bütün tatlıları yerdi|users Herkesi bir sofrada toplardı|sunset Deniz kenarına giderdi
+Asansör iki kat arasında kaldı. {ad} ne yapardı?|bell Alarm düğmesine sarılırdı|laugh Şaka yapıp ortamı yumuşatırdı|smartphone Herkese canlı haber geçerdi|heart-pulse Nefes egzersizine başlardı
+{ad} kuyrukta beklerken ünlü bir oyuncu arkasında dursa?|camera Fotoğraf isterdi|eye Yan gözle on kez bakardı|message-circle Hemen {es:e} yazardı|face-neutral Tanımamış gibi yapardı
+{ad} pazarda sıkı bir satıcıyla karşılaşsa?|coins Yarı fiyatına alırdı|shopping-basket İstemediğini bile alıp çıkardı|laugh Satıcıyla dost olurdu|person-running Fiyatı sorup kaçardı
+Yeni taşınan komşu kapıyı çaldı. {ad} ne yapardı?|coffee İçeri davet ederdi|cake-slice Bir tabak bir şey verirdi|eye Delikten bakıp sessizce beklerdi|message-circle Bütün mahalleyi anlatırdı
+{ad} yanlış kişiye "seni seviyorum" yazsa?|trash-2 Saniyesinde silerdi|laugh "Ben herkesi severim" derdi|smartphone Telefonu uçak moduna alırdı|phone-call Arayıp açıklardı
+{ad} {es:in} telefon şifresini görse ne yapardı?|eye-off Görmemiş gibi yapardı|laugh Anında dalga geçerdi|lock Kendisininkini de söylerdi|image Duvar kâğıdını değiştirirdi
+Bir çocuk {ad:e} "Kaç yaşındasın?" dedi. Ne der?|calculator Gerçek yaşını|cake "Yüz iki" der|smile "Sence?" diye sorar|baby "Senden bir yaş büyüğüm"
+{ad} arkadaşıyla aynı kişiye hediye almış olsa?|package-open Birini değiştirirdi|laugh "Biri yedek" derdi|zap Önce verip kazanırdı|gift İkisini birleştirirdi
+Kafede hesap {ad:e} iki kez kesildi. Ne yapardı?|receipt Fişi masaya sererdi|smile Gülümseyerek söylerdi|coins Ses etmez, ödeyip çıkardı|heart Konuyu {es:e} bırakırdı
+{ad} bir düğünde mikrofonu eline alsa ne yapardı?|mic-vocal Şarkıya girerdi|droplets İki cümle sonra ağlardı|laugh Çiftin rezil anısını anlatırdı|person-running Mikrofonu ilk gördüğüne verirdi
 `;

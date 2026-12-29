@@ -11,6 +11,7 @@ import { gameById } from '../games/registry.js';
 import { Sky } from './sh-sky.js';
 import { loadLevels, isUnlocked, nextLevel, launch, worldArt, connState } from './sh-lib.js';
 import { pairOrder } from './sh-couple.js';
+import { duelScreen, tauntBtn } from './sh-duel.js';
 
 const RH = 104;
 export async function mount(el, p, app) {
@@ -20,6 +21,7 @@ export async function mount(el, p, app) {
   el.append(h('div.topbar.lv-top', ibtn('chevron-left', () => app.back(), { aria: 'Geri', sfx: 'back' }), h('div.grow', h('h2', g.title), h('p.dim', g.sub)), tot), body);
   let live = true; const done = () => { live = false; off.forEach(f => f()); ro?.disconnect(); clearTimeout(tm); try { custom?.(); } catch (e) { console.error(e); } sky.destroy(); };
   const L = await loadLevels(game); if (!live || !el.isConnected) { sky.destroy(); return; }
+  if (L.setup || (g.vs && !L.renderMenu)) { tot.replaceWith(tauntBtn()); off.push(duelScreen(el, body, g, L, app)); return done; }
   const drawTot = () => { const s = totalStars(game), i = icon('star', 18); i.classList.add('fillh'); tot.replaceChildren(i, h('b', fmt(s)), L.total ? `/${fmt(L.total * 3)}` : ''); }; drawTot();
   if (L.renderMenu) {
     const api = { launch: (level = 1, params = {}) => launch(game, level, params), stars: l => starsOf(game, l), best: l => bestOf(game, l), get totalStars() { return totalStars(game); }, unlocked: n => isUnlocked(game, L, n), get solo() { return !session.online; }, session, store, ui, app, onCleanup: f => off.push(f) };

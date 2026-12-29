@@ -9,7 +9,8 @@ import { audio } from '../core/audio.js';
 import { haptic, shareText, canShareApk, shareApk, appVersion, isApp } from '../core/native.js';
 import { daysTogether } from '../core/progress.js';
 import { GAMES } from '../games/registry.js';
-import { css, sky, A, dateTR, slider, toggle, fit, holdBtn, pickFile } from './lf-kit.js';
+import { css, A, dateTR, slider, toggle, fit, holdBtn, pickFile } from './lf-kit.js';
+import { lifeSky } from './sh-sky.js';
 import { applyPrefs, resetProgress, restore, partnerName } from './lf-live.js';
 import { editSince } from './world.js';
 
@@ -54,7 +55,7 @@ async function doReset() {
 async function doUnpair(after) { if (!await confirmBox('Eşleşme kaldırılsın mı?', `${partnerName()} ile telefonlarınızın bağı kopar. Kayıtlarınız ikinizde de durur; istediğinizde yeniden eşleşebilirsiniz.`, { yes: 'Kaldır', danger: true })) return; if (voice.enabled) await voice.toggle(false).catch(() => {}); if (session.online) { session.send('unpair'); await sleep(450); } session.unpair(); after(); toast('Eşleşme kaldırıldı', { ic: 'unlink' }); }
 
 export async function mount(el, params, app) {
-  await css(); el.classList.add('st'); const sc = h('div.scroll.fill.st-sc'), stop = [sky(el, { scroll: sc, seed: 5, tint: ['#22508c', '#5a2f86'] })]; el.append(sc, h('div.topbar.st-top', ibtn('chevron-left', () => app.back(), { aria: 'Geri', sfx: 'back' }), h('h2', 'Ayarlar')));
+  await css(); el.classList.add('st'); const sc = h('div.scroll.fill.st-sc'), stop = [lifeSky(el, 'settings', { scroll: sc })]; el.append(sc, h('div.topbar.st-top', ibtn('chevron-left', () => app.back(), { aria: 'Geri', sfx: 'back' }), h('h2', 'Ayarlar')));
   // ---- hat ----
   const line = h('div.hl'), pa = h('div.hl-p.a'), pb = h('div.hl-p.b'), wire = h('div.hl-w'), info = h('div.hl-i'), acts = h('div.hl-a'); wire.innerHTML = '<svg viewBox="0 0 120 60" preserveAspectRatio="none"><defs><linearGradient id="hlg" x1="0" x2="1"><stop offset="0" stop-color="#6fdcf5"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff8fc4"/></linearGradient></defs><path class="b" d="M0 30C30 4 90 56 120 30"/><path class="f" d="M0 30C30 4 90 56 120 30"/></svg>'; line.append(h('div.hl-r', pa, wire, pb), info, acts);
   let key = ''; const link = () => {
@@ -71,7 +72,7 @@ export async function mount(el, params, app) {
   const voiceVol = () => { const v = h('em', '%' + Math.round(local.get('volVoice', 1) * 100)); return h('div.st-v', h('span.st-vi', icon('user', 22)), h('div.grow', h('div.row', h('b.grow', 'Partnerin sesi'), v), slider(local.get('volVoice', 1), x => { voice.setVolume(x); local.set('volVoice', x); v.textContent = '%' + Math.round(x * 100); }, { label: 'Partnerin sesi' }))); };
   const tg = (ic, t, s, k, def, after) => { const b = toggle(local.get(k, def), v => { local.set(k, v); applyPrefs(); after?.(v); }, t); return h('div.st-l', { onclick: () => b.click() }, icon(ic, 22), h('span.grow', t, s && h('small', s)), b); }; const li = (ic, t, s, f, cls = '') => h('button.st-l', { class: cls, onclick: () => { audio.sfx('tap'); haptic.tap(); f(); } }, icon(ic, 22), h('span.grow', t, s && h('small', s)), icon('chevron-right', 18));
   const QL = [['auto', 'Otomatik'], ['yuksek', 'Yüksek'], ['dusuk', 'Pil dostu']], seg = h('div.st-seg'), drawQ = () => seg.replaceChildren(...QL.map(([k, t]) => h('button', { class: local.get('quality', 'auto') === k ? 'on' : '', 'aria-pressed': local.get('quality', 'auto') === k, onclick: () => { local.set('quality', k); audio.sfx('tick'); haptic.tap(); drawQ(); } }, t))); drawQ();
-  const sect = (t, ...k) => h('section.st-s', h('h3', t), h('div.st-g', k)); const invite = async () => { if (canShareApk) return shareApk(); const r = await shareText('DUO: Kalpten Kalbe’yi birlikte oynayalım mı? İki telefon, tek kalp, 10 özgün oyun.'); if (r === 'copied') toast('Davet metni kopyalandı', { ic: 'copy' }); };
+  const sect = (t, ...k) => h('section.st-s', h('h3', t), h('div.st-g', k)); const invite = async () => { if (canShareApk) return shareApk(); const r = await shareText('DUO: Kalpten Kalbe’yi birlikte oynayalım mı? İki telefon, tek kalp, 22 oyun.'); if (r === 'copied') toast('Davet metni kopyalandı', { ic: 'copy' }); };
   sc.append(line, tk, sect('Ses', vol('music', 'Müzik', 'volMusic', .7), vol('volume-2', 'Efektler', 'volSfx', .9, () => audio.sfx('star')), voiceVol()),
     sect('Oyun hissi', tg('vibrate', 'Titreşim', 'Dokunuşlar ve kalp atışları', 'haptics', true, v => v && haptic.ok()), tg('moon', 'Sakin hareket', 'Animasyonları azaltır', 'calm', false), h('div.st-l.col2', h('div.row', icon('sparkles', 22), h('span.grow', 'Görüntü kalitesi')), seg)),
     sect('Partnerin', li('smartphone', canShareApk ? 'Uygulamayı partnerine gönder' : 'Partnerini davet et', canShareApk ? 'APK dosyasını doğrudan paylaş' : 'Davet mesajı paylaş', invite), li('link', session.paired ? 'Yeni eşleşme' : 'Eşleştir', 'Oda kodu ya da QR ile', async () => { if (session.paired && !await confirmBox('Yeni eşleşme kurulsun mu?', `Yeni bir telefonla eşleşince ${partnerName()} ile olan bağın yerini o alır.`, { yes: 'Devam' })) return; app.go('connect'); }), li('signal', 'Kendi sunucun', 'Gelişmiş', serverSheet)),

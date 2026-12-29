@@ -6,12 +6,15 @@ import { store } from '../core/store.js';
 import { session } from '../core/session.js';
 import { audio } from '../core/audio.js';
 import { haptic } from '../core/native.js';
-import { bond, daysTogether, streak, dailyQuests, ACHIEVEMENTS, achState, claimAch, totalStars } from '../core/progress.js';
+import { bond, daysTogether, streak, dailyQuests, ACHIEVEMENTS, achState, claimAch, totalStars, series } from '../core/progress.js';
 import { GAMES } from '../games/registry.js';
-import { css, sky, addDock, A, wheel, burstAt, burst, dateTR, fit, calm, lowGfx, memo } from './lf-kit.js';
+import { css, addDock, A, wheel, burstAt, burst, dateTR, fit, calm, lowGfx, memo } from './lf-kit.js';
+import { lifeSky } from './sh-sky.js';
 import './lf-live.js';
 import { upcoming, leftText, editDate, showDate, plusDays } from './lf-dates.js';
 import { openQuests, openLevels, wishStar } from './quests.js';
+import { duelScore } from './sh-couple.js';
+import { GICON } from './sh-lib.js';
 
 const names = () => session.partner ? `${session.me.name} & ${session.partner.name}` : session.me.name;
 export function editSince(done) {
@@ -68,15 +71,16 @@ function orbit(box) {
 const tot = {};
 async function maxStars(id) { if (id in tot) return tot[id]; try { const m = await import(`../games/${id}/levels.js`); return tot[id] = (m.chapters || []).reduce((s, c) => s + (c.levels?.length || 0), 0) * 3; } catch { return tot[id] = 0; } }
 
-const HEART = [[50, 25], [68, 9], [88, 17], [92, 40], [76, 64], [50, 92], [24, 64], [8, 40], [12, 17], [32, 9]];
+/** Kalbin çevresine eşit aralıklarla dizilen n nokta (yüzde) */
+const HEART = (n => { const P = Array.from({ length: 721 }, (_, i) => { const t = i / 720 * Math.PI * 2; return [50 + 16 * Math.sin(t) ** 3 * 2.75, 42 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.95]; }), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return Array.from({ length: n }, (_, k) => P[L.findIndex(l => l >= L[720] * k / n)]); })(GAMES.length);
 function constellation(app) {
-  let sel = 0; const box = h('div.co-map'), cap = h('div.co-cap'), nodes = [], svg = h('div.co-svg'); box.append(svg);
-  const plays = g => store.count('plays/' + g.id), size = g => clamp(.42 + (g.hub ? plays(g) / 20 : totalStars(g.id) / Math.max(30, (tot[g.id] || 60) * .55)), .42, 1);
-  const lines = () => { let s = ''; HEART.forEach((p, i) => { const q = HEART[(i + 1) % 10], a = GAMES[i], b = GAMES[(i + 1) % 10], on = plays(a) > 0 && plays(b) > 0; s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="${on ? 'on' : ''}" style="--d:${i * .12}s"/>`; }); svg.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${s}</svg>`; };
-  const show = async i => { sel = i; nodes.forEach((n, j) => n.classList.toggle('sel', j === i)); const g = GAMES[i], st = totalStars(g.id), mx = await maxStars(g.id); if (sel !== i) return; const n = plays(g), f = mx ? st / mx : 0;
-    cap.style.setProperty('--c1', g.c1); cap.replaceChildren(h('div.grow', h('h4', g.title), h('p.dim', n ? `${fmt(n)} kez oynadınız` : g.hub ? 'Henüz uğramadınız' : 'Bu dünya henüz karanlık'), !g.hub && h('div.co-bar', mx > 0 && h('div.bar', h('i', { style: { width: Math.max(f * 100, st ? 3 : 0) + '%' } })), h('span', icon('star', 15), mx ? `${fmt(st)} / ${fmt(mx)}` : fmt(st)))), btn(g.hub ? 'Git' : 'Oyna', () => g.hub ? import('./sh-dock.js').then(m => m.openIsland()).catch(() => openLevels(app, g.id)) : openLevels(app, g.id), { cls: 'cyan sm' })); };
-  GAMES.forEach((g, i) => { const b = h('button.co-n', { 'aria-label': g.title, style: { left: HEART[i][0] + '%', top: HEART[i][1] + '%', '--c1': g.c1, '--c2': g.c2, '--p': hash(g.id) % 30 / 10 + 's' }, onclick: () => { audio.sfx('star', { vol: .6 }); haptic.tap(); show(i); } }, h('i'), h('span', h('img', { src: `assets/art/worlds/${g.id}-s.webp`, alt: '', draggable: false, decoding: 'async', onerror: e => e.target.remove() }))); nodes.push(b); box.append(b); });
-  const upd = () => { lines(); GAMES.forEach((g, i) => { nodes[i].style.setProperty('--s', size(g)); nodes[i].classList.toggle('dim', !plays(g)); }); show(sel); }; upd(); Promise.all(GAMES.filter(g => !g.hub).map(g => maxStars(g.id))).then(upd);
+  let sel = 0; const box = h('div.co-map.many'), cap = h('div.co-cap'), nodes = [], svg = h('div.co-svg'); box.append(svg);
+  const plays = g => store.count('plays/' + g.id), size = g => clamp(.42 + (g.hub || g.vs ? plays(g) / 20 : totalStars(g.id) / Math.max(30, (tot[g.id] || 60) * .55)), .42, 1);
+  const lines = () => { let s = ''; HEART.forEach((p, i) => { const q = HEART[(i + 1) % HEART.length], a = GAMES[i], b = GAMES[(i + 1) % GAMES.length], on = plays(a) > 0 && plays(b) > 0; s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="${on ? 'on' : ''}" style="--d:${i * .12}s"/>`; }); svg.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${s}</svg>`; };
+  const show = async i => { sel = i; nodes.forEach((n, j) => n.classList.toggle('sel', j === i)); const g = GAMES[i], st = totalStars(g.id), mx = g.vs || g.hub ? 0 : await maxStars(g.id), v = g.vs && series(g.id); if (sel !== i) return; const n = plays(g), f = mx ? st / mx : 0;
+    cap.style.setProperty('--c1', g.c1); cap.replaceChildren(h('div.grow', h('h4', g.title), h('p.dim', n ? `${fmt(n)} kez oynadınız` : g.hub ? 'Henüz uğramadınız' : 'Bu dünya henüz karanlık'), v ? v.A + v.B + v.draw > 0 && h('div.hm-meta', { style: { justifyContent: 'flex-start', marginTop: '7px' } }, duelScore(v)) : !g.hub && h('div.co-bar', mx > 0 && h('div.bar', h('i', { style: { width: Math.max(f * 100, st ? 3 : 0) + '%' } })), h('span', icon('star', 15), mx ? `${fmt(st)} / ${fmt(mx)}` : fmt(st)))), btn(g.hub ? 'Git' : g.vs ? 'Kapış' : 'Oyna', () => g.hub ? import('./sh-dock.js').then(m => m.openIsland()).catch(() => openLevels(app, g.id)) : openLevels(app, g.id), { cls: 'cyan sm' })); };
+  GAMES.forEach((g, i) => { const b = h('button.co-n', { 'aria-label': g.title, style: { left: HEART[i][0] + '%', top: HEART[i][1] + '%', '--c1': g.c1, '--c2': g.c2, '--p': hash(g.id) % 30 / 10 + 's' }, onclick: () => { audio.sfx('star', { vol: .6 }); haptic.tap(); show(i); } }, h('i'), h('span', h('img', { src: `assets/art/worlds/${g.id}-s.webp`, alt: '', draggable: false, decoding: 'async', onerror: e => e.target.replaceWith(icon(GICON[g.id] || 'sparkles', 17)) }))); nodes.push(b); box.append(b); });
+  const upd = () => { lines(); GAMES.forEach((g, i) => { nodes[i].style.setProperty('--s', size(g)); nodes[i].classList.toggle('dim', !plays(g)); }); show(sel); }; upd(); Promise.all(GAMES.filter(g => !g.hub && !g.vs).map(g => maxStars(g.id))).then(upd);
   return { el: h('div', box, cap), upd };
 }
 
@@ -90,7 +94,7 @@ function medalSheet(a, redraw) {
 }
 
 export async function mount(el, params, app) {
-  await css(); el.classList.add('wd'); const sc = h('div.scroll.fill.wd-sc'); el.append(sc); const stop = [sky(el, { scroll: sc, seed: 11 })];
+  await css(); el.classList.add('wd'); const sc = h('div.scroll.fill.wd-sc'); el.append(sc); const stop = [lifeSky(el, 'world', { scroll: sc })];
   const orb = h('div.wd-orb'), lvl = h('div.wd-lvl'), bnd = h('button.wd-bond', { 'aria-label': 'Kalp bağı nedir?', onclick: () => { haptic.tap(); audio.sfx('tap'); bondSheet(); } }), day = h('button.wd-day', { onclick: () => { haptic.tap(); audio.sfx('tap'); editSince(draw); } }), can = h('div.wd-can'), wish = h('button.wd-wish', { onclick: () => { audio.sfx('tap'); haptic.tap(); openQuests(app); } }), co = constellation(app), lan = h('div.wd-lan.scroll'), story = h('p.wd-story'), shelf = h('div.wd-shelf'), acN = h('span.dim');
   const nm = h('h2', names());
   sc.append(h('header.wd-top', h('div.grow', nm, h('p.dim', 'Dünyamız')), ibtn('settings', () => app.go('settings'), { aria: 'Ayarlar' })),

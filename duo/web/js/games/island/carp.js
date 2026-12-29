@@ -1,0 +1,37 @@
+// Yürünebilir dünya: çarpışma öbekleri (daire/kutu), basılan yüzey ve yol bulma. Çizimden bağımsız.
+import { clamp } from '../../core/util.js';
+import { HALF, kopruler, kopruUst } from './geo.js';
+const G = 4, NG = Math.ceil(HALF * 2 / G), key = (x, z) => clamp(Math.floor((z + HALF) / G), 0, NG - 1) * NG + clamp(Math.floor((x + HALF) / G), 0, NG - 1);
+export const BASAMAK = .66, BOY = 1.7;
+/** world: {height, kara, R}. Öbekler: koy(ad, [{x,z,r | bx,bz,rot, y0?, y1?, id?, off?}]) */
+export function createCarp(world) {
+  const grid = Array.from({ length: NG * NG }, () => []), sets = new Map(), yuz = []; let K = kopruler(world.R), kapali = new Set();
+  const cells = (o, f) => { const m = o.bx ? Math.hypot(o.bx, o.bz) : o.r, i0 = Math.floor((o.x - m - .4 + HALF) / G), i1 = Math.floor((o.x + m + .4 + HALF) / G), j0 = Math.floor((o.z - m - .4 + HALF) / G), j1 = Math.floor((o.z + m + .4 + HALF) / G); for (let j = Math.max(0, j0); j <= Math.min(NG - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(NG - 1, i1); i++) f(grid[j * NG + i]); };
+  const api = {
+    get kopru() { return K; }, yenile() { K = kopruler(world.R); }, /** Henüz onarılmamış köprüler */ kapat(id, on) { on ? kapali.add(id) : kapali.delete(id); }, acik: id => !kapali.has(id),
+    koy(ad, list) { api.sil(ad); for (const o of list) { if (o.bx) { o.c = Math.cos(o.rot || 0); o.s = Math.sin(o.rot || 0); } o.y0 ??= -9; o.y1 ??= 99; cells(o, c => c.push(o)); } sets.set(ad, list); },
+    sil(ad) { const l = sets.get(ad); if (!l) return; for (const o of l) cells(o, c => { const i = c.indexOf(o); if (i >= 0) c.splice(i, 1); }); sets.delete(ad); },
+    /** Üstüne basılan ek yüzeyler: f(x,z,y) → yükseklik | null */ yuzey(f) { yuz.push(f); },
+    /** (x,z)'de y yüksekliğindeki birinin basacağı yüzey; yoksa null (deniz, boşluk) */
+    zemin(x, z, y = 99) { let b = null; const put = q => { if (q != null && q <= y + BASAMAK && (b == null || q > b)) b = q; }; if (world.kara(x, z) > .55) put(world.height(x, z)); for (const id in K) if (!kapali.has(id)) { const q = kopruUst(K[id], x, z); if (q) put(q.y); } for (const f of yuz) put(f(x, z, y)); return b; },
+    /** Engele giren noktayı dışarı it */
+    it(p, y, rad = .24, skip) { for (let n = 0; n < 3; n++) { let hit = false; for (const o of grid[key(p.x, p.z)]) { if (o.off || o === skip || y + BASAMAK > o.y1 || y + BOY < o.y0) continue; const dx = p.x - o.x, dz = p.z - o.z; if (o.bx) { const a = dx * o.c - dz * o.s, b = dx * o.s + dz * o.c, ex = o.bx + rad, ez = o.bz + rad; if (Math.abs(a) >= ex || Math.abs(b) >= ez) continue; hit = true; let na = a, nb = b; if (ex - Math.abs(a) < ez - Math.abs(b)) na = (a < 0 ? -1 : 1) * ex; else nb = (b < 0 ? -1 : 1) * ez; p.x = o.x + na * o.c + nb * o.s; p.z = o.z - na * o.s + nb * o.c; } else { const R = o.r + rad, d = Math.hypot(dx, dz); if (d >= R) continue; hit = true; const k = d > 1e-4 ? R / d : 1; p.x = d > 1e-4 ? o.x + dx * k : o.x + R; p.z = d > 1e-4 ? o.z + dz * k : o.z; } } if (!hit) break; } return p; },
+    /** Nokta boş mu (yürünebilir)? */
+    bos(x, z, y, rad = .24) { const g = api.zemin(x, z, y ?? 99); if (g == null) return false; const Y = y == null ? g : Math.min(g, y); for (const o of grid[key(x, z)]) { if (o.off || Y + BASAMAK > o.y1 || Y + BOY < o.y0) continue; const dx = x - o.x, dz = z - o.z; if (o.bx) { if (Math.abs(dx * o.c - dz * o.s) < o.bx + rad && Math.abs(dx * o.s + dz * o.c) < o.bz + rad) return false; } else if (dx * dx + dz * dz < (o.r + rad) ** 2) return false; } return true; },
+    /** a={x,z,y}: adım at; duvarda kayar, uçurumdan inmez ama basamak iner. Döner: gerçekten ilerledi mi */
+    yuru(a, mx, mz) {
+      const L = Math.hypot(mx, mz); if (L < 1e-5) return false; const x0 = a.x, z0 = a.z, dene = (dx, dz) => { const p = { x: a.x + dx, z: a.z + dz }; api.it(p, a.y); const y = api.zemin(p.x, p.z, a.y); if (y == null) return false; const l = Math.hypot(dx, dz) || 1, on = api.zemin(p.x + dx / l * .26, p.z + dz / l * .26, a.y + .3); if (on != null && on - y > .40 && on - y < BASAMAK * 1.6 && y - a.y > -.2 && !api.yumusak) { const w = world.height(p.x + dx / l * .26, p.z + dz / l * .26); if (Math.abs(w - on) < .02) return false; } a.x = p.x; a.z = p.z; a.gy = y; return true; };
+      if (!dene(mx, mz) && !dene(mx, 0) && !dene(0, mz)) return false; return Math.hypot(a.x - x0, a.z - z0) > L * .15;
+    },
+    /** Yol bul: 31 cm ızgarada A*, sonra düz görüşle kısaltma → [{x,z}…] */
+    yol(ax, az, bx, bz, ek) {
+      const S = .3125, M = 6, sx = Math.min(ax, bx) - M - 8, sz = Math.min(az, bz) - M - 8, W = Math.min(352, Math.ceil((Math.abs(ax - bx) + M * 2 + 16) / S)), H = Math.min(352, Math.ceil((Math.abs(az - bz) + M * 2 + 16) / S)), N = W * H, end = { x: bx, z: bz };
+      const y0 = api.zemin(ax, az) ?? 0; const fr = (x, z) => (!ek || ek(x, z)) && api.bos(x, z, null); const see = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / .14); let h = api.zemin(x0, z0); for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; if (!fr(x, z)) return false; const q = api.zemin(x, z); if (q - h > .16) return false; h = q; } return true; }; if (see(ax, az, bx, bz)) return [end];
+      const cx = x => clamp(Math.round((x - sx) / S), 0, W - 1), cz = z => clamp(Math.round((z - sz) / S), 0, H - 1), px = i => sx + (i % W) * S, pz = i => sz + (i / W | 0) * S, a = cz(az) * W + cx(ax), b = cz(bz) * W + cx(bx), g = new Float32Array(N).fill(1e9), P = new Int32Array(N).fill(-1), F = new Int8Array(N), Y = new Float32Array(N), done = new Uint8Array(N), heap = [];
+      const push = (i, f) => { let k = heap.push([f, i]) - 1; while (k && heap[(k - 1) >> 1][0] > heap[k][0]) { const p = (k - 1) >> 1; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (;;) { let c = k * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[k][0]) break; [heap[c], heap[k]] = [heap[k], heap[c]]; k = c; } } return t[1]; };
+      const h = i => Math.hypot(px(i) - bx, pz(i) - bz) / S; const st = i => { if (!F[i]) { const x = px(i), z = pz(i); F[i] = fr(x, z) ? 1 : api.zemin(x, z) == null ? 3 : 2; Y[i] = api.zemin(x, z) ?? 0; } return F[i]; }; F[a] = 1; Y[a] = y0; g[a] = 0; push(a, h(a)); let best = a, bh = h(a), it = 0;
+      while (heap.length && it++ < 60000) { const i = pop(); if (done[i]) continue; done[i] = 1; const hi = h(i); if (hi < bh) { bh = hi; best = i; } if (i === b) break; const x = i % W, z = i / W | 0; for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) { if (!dx && !dz) continue; const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X, s = st(j); if (s === 3 || done[j] || Y[j] - Y[i] > .30) continue; const c = g[i] + (s === 1 ? 1 : 16) * (dx && dz ? 1.414 : 1); if (c < g[j]) { g[j] = c; P[j] = i; push(j, c + h(j)); } } }
+      const to = done[b] ? b : best, pts = []; for (let i = to; i !== a && i >= 0; i = P[i]) pts.push({ x: px(i), z: pz(i) }); pts.reverse(); if (done[b]) { if (pts.length) pts[pts.length - 1] = end; else pts.push(end); } if (!pts.length) return []; const out = []; let x = ax, z = az, i = 0; while (i < pts.length) { let j = i; for (let k = Math.min(pts.length - 1, i + 48); k > i; k -= 2) if (see(x, z, pts[k].x, pts[k].z)) { j = k; break; } out.push(pts[j]); x = pts[j].x; z = pts[j].z; i = j + 1; } return out;
+    },
+  }; return api;
+}

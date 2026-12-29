@@ -11,7 +11,13 @@ export const DECKS = [
   { id: 'g', art: 'g', file: 'gece', name: 'Gece Yarısı', sub: 'Saat geç, sesler alçak, cümleler gerçek', color: '#8fa4e8', need: 30 },
   { id: 'n', art: 'n', file: 'oyun', name: 'Oyun Gecesi', sub: 'Hızlı, hareketli, bol düellolu', color: '#ff8a70', need: 45 },
   { id: 'm', art: 'm', file: 'altin', name: 'Altın Mühür', sub: 'Birbirini ezbere bilenlere', color: '#ffd27a', need: 64 },
+  // Doğruluk mu, cesaret mi? üçlemesi (menüde en önde durur; bölüm numaraları değişmesin diye listenin sonunda)
+  { id: 'f', art: 'f', file: 'flort', name: 'Flört Gecesi', sub: 'İlk buluşma heyecanı, tatlı kışkırtmalar', color: '#ff6fa8', need: 0, dc: 1 },
+  { id: 'q', art: 'q', file: 'cilgin', name: 'Çılgın Gece', sub: 'Karın ağrıtan itiraflar, utanmaz görevler', color: '#b48bff', need: 0, dc: 1 },
+  { id: 'j', art: 'j', file: 'gozukara', name: 'Gözü Kara', sub: 'Kaçamak cevap yok, yürek isteyen kartlar', color: '#ff9a5c', need: 8, dc: 1 },
 ];
+/** Menüdeki sıra: yeni üçleme önde */
+export const SIRA = [9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8];
 export const levelOf = (deck, depth, len) => deck * 9 + (depth - 1) * 3 + len + 1;
 export const parts = n => { const i = Math.max(0, Math.min(DECKS.length * 9 - 1, (n | 0) - 1)); return { deck: i / 9 | 0, depth: (i % 9 / 3 | 0) + 1, len: i % 3 }; };
 export const chapters = DECKS.map(d => ({ title: d.name, sub: d.sub, color: d.color, needStars: d.need, levels: DEPTH.flatMap(p => LEN.map(n => ({ title: `${d.name}: ${p}`, tag: `${n} kart` }))) }));

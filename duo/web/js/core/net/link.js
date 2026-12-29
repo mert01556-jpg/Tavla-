@@ -6,6 +6,8 @@ import { MqttChannel, PeerChannel, BcChannel, DEFAULT_SIGNAL } from './signal.js
 
 const mono = () => performance.timeOrigin + performance.now();
 const CHUNK = 2600;
+/** Konuşma için Opus: tek kanal, sessizlikte susan (DTX), kayba dayanıklı. Karşının SDP'sine yazılır, çünkü gönderenin kodlayıcısını karşının fmtp satırı yönetir. */
+const tune = sdp => { const pt = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp)?.[1]; return pt ? sdp.replace(new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`), (m, v) => `a=fmtp:${pt} ` + v.split(';').filter(x => !/^(stereo|sprop-stereo|usedtx|useinbandfec|maxaveragebitrate)=/.test(x.trim())).concat('stereo=0', 'usedtx=1', 'useinbandfec=1', 'maxaveragebitrate=32000').join(';')) : sdp; };
 const fp = sdp => (/a=fingerprint:\S+ (\S+)/.exec(sdp || '') || [])[1] || '';
 
 export class Link extends Emitter {
@@ -24,7 +26,7 @@ export class Link extends Emitter {
     this.dev = dev; this._online = () => { for (const c of this.channels) c.poke(); if (this.pc && this.pc.connectionState !== 'connected') this._restart(); };
     addEventListener('online', this._online); this._vis = () => { if (!document.hidden && !this.connected) this._online(); }; document.addEventListener('visibilitychange', this._vis);
   }
-  _resetPeer() { this.seq = 0; this.unacked = []; this.rxSeq = 0; this.eph = {}; this.rxEph = {}; this.fn = 0; this.parts = {}; this.echo = null; this.lastTx = 0; this.lastRelayTx = 0; }
+  _resetPeer() { this.seq = 0; this.unacked = []; this.rxSeq = 0; this.eph = {}; this.rxEph = {}; this.fn = 0; this.parts = {}; this.echo = null; this.lastTx = 0; this.lastRelayTx = 0; this._vn = 0; }
 
   // ---------- gönderme ----------
   /** Güvenilir, sıralı mesaj */
@@ -63,11 +65,26 @@ export class Link extends Emitter {
   }
   async _relay(s, all) { if (!this.room) return; const c = await this.room.seal(s); for (const ch of this.channels) if ((ch.relay || all) && !this.closed) ch.send(c); }
 
+  // ---------- aracılı ses ----------
+  /** Şifreli ses paketi. Yalnız en hızlı aracıdan ve yalnız kuyruk boşken gider; sıkışıkta düşer, oyun çerçevelerini asla bekletmez. → gitti mi */
+  async voiceTx(s) {
+    if (!this.peer || !this.connected || this.closed || globalThis.__duoOffline) return false;
+    const t = mono(), up = this.channels.filter(c => c.relay && c.up), heard = up.filter(c => t - (c.rxAt || -1e9) < 5000).sort((a, b) => (a.lag || 0) - (b.lag || 0)), use = (heard.length ? heard.slice(0, 1) : up).filter(c => !(c.ws?.bufferedAmount > 1500));
+    if (!use.length) return false; const c = await this.room.seal('V' + this.sid + s); let ok = false; if (!this.closed) for (const ch of use) ok = ch.send(c) !== false || ok; return ok;
+  }
+  /** Hangi aracı partneri daha çabuk getiriyor? (aynı çerçeve hepsinden gelir) */
+  _via(ch, s) { const t = mono(); ch.rxAt = t; const n = +(/^.{0,60}?"n":(\d+)/.exec(s)?.[1] || 0); if (!n || n < this._vn) return; if (n > this._vn) { this._vn = n; this._vt = t; } ch.lag = (ch.lag || 0) * .8 + (t - this._vt) * .2; }
+  /** Doğrudan yol şu an gerçekten akıyor mu (rtcUp kopmayı 5 sn sonra anlar, bu ~2 sn) */
+  get direct() { return this.rtcUp && mono() - this.lastRx < 2200 && !['disconnected', 'failed', 'closed'].includes(this.pc?.connectionState); }
+  /** Gelen ses istatistiği (doğrudan yol): {got, lost, jitter, rtt} ya da null */
+  async audioStats() { const pc = this.pc; if (!pc || !this.rtcUp) return null; try { const o = { got: 0, lost: 0, jitter: 0, rtt: 0 }; (await pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') { o.got = r.packetsReceived || 0; o.lost = r.packetsLost || 0; o.jitter = r.jitter || 0; } else if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime) o.rtt = r.currentRoundTripTime * 1000; }); return o; } catch { return null; } }
+
   // ---------- alma ----------
   async _sealed(s, ch) {
     if (globalThis.__duoOffline || this.closed) return;
     const m = await this.room.open(s); if (!m || this.closed) return;
-    if (m[0] === 'F') return this._frame(m.slice(1));
+    if (m[0] === 'F') { this._via(ch, m); return this._frame(m.slice(1)); }
+    if (m[0] === 'V') { if (m.slice(1, 9) === this.peer) this.emit('voice', m.slice(9)); return; }
     let o; try { o = JSON.parse(m.slice(1)); } catch { return; }
     if (m[0] === 'H') this._onHello(o); else if (m[0] === 'S' && o.to === this.sid && o.from === this.peer) this._onSignal(o);
   }
@@ -152,9 +169,9 @@ export class Link extends Emitter {
     try {
       if (o.want) { if (this.side === 'A' && !this.rtcUp) this._restart(); return; }
       if (o.o) { if (this._pcid === o.id && this.pc) { if (this._ans) this._sig({ an: this._ans }); return; } this._closeRtc(); const pc = this._pc(); if (!pc) return; this._pcid = o.id; this._ans = null;
-        await pc.setRemoteDescription({ type: 'offer', sdp: o.o }); if (pc !== this.pc) return; this.audioTx = pc.getTransceivers().find(t => t.receiver.track.kind === 'audio'); if (this.audioTx) { this.audioTx.direction = 'sendrecv'; if (this.mic) await this.audioTx.sender.replaceTrack(this.mic); }
+        await pc.setRemoteDescription({ type: 'offer', sdp: tune(o.o) }); if (pc !== this.pc) return; this.audioTx = pc.getTransceivers().find(t => t.receiver.track.kind === 'audio'); if (this.audioTx) { this.audioTx.direction = 'sendrecv'; if (this.mic) await this.audioTx.sender.replaceTrack(this.mic); }
         await pc.setLocalDescription(await pc.createAnswer()); this._ans = pc.localDescription.sdp; this._sig({ an: this._ans }); this._drain(pc, o.id); }
-      else if (o.an) { if (o.id === this._pcid && this.pc?.signalingState === 'have-local-offer') { const pc = this.pc; await pc.setRemoteDescription({ type: 'answer', sdp: o.an }); this._drain(pc, o.id); } }
+      else if (o.an) { if (o.id === this._pcid && this.pc?.signalingState === 'have-local-offer') { const pc = this.pc; await pc.setRemoteDescription({ type: 'answer', sdp: tune(o.an) }); this._drain(pc, o.id); } }
       else if (o.c) { const pc = this.pc; if (pc?.remoteDescription && o.id === this._pcid) await pc.addIceCandidate(o.c).catch(() => {}); else (this._early ||= []).push([o.id, o.c]); if (this._early?.length > 80) this._early.splice(0, 40); }
     } catch (e) { console.warn('rtc sig', e); }
   }

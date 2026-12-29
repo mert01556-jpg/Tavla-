@@ -42,4 +42,14 @@ Uzun bir misafirlikte {ad} hangi lezzeti özler?|egg-fried Ev kahvaltısını|so
 {ad} yeni bir restoranda neye bakar?|star Yorumlara|banknote Fiyatlara|lamp Işığına, havasına|camera Tabakların fotoğrafına
 {ad} yemek yaparken yanında ne ister?|music Müzik|heart {es:i}|video Açık bir dizi|volume-x Kimseyi, mutlak sessizlik
 {ad} aç kalınca nasıl biri olur?|face-angry Ejderhaya dönüşür|face-expressionless Sessizleşir|search Dolapları didikler|smile Hiç belli etmez
+{ad} yumurtayı nasıl ister?|egg-fried Sahanda, sarısı akışkan|egg Haşlanmış|cooking-pot Çırpılmış, bol kaşarlı|x Yumurtayla arası yok
+{ad} son dilim için ne yapar?|swords Çatal düellosu ister|scissors Tam ortadan böler|heart {es:e} bırakır|hat-glasses Kimse bakmazken yok eder
+{ad} yemeğin tadına ne zaman bakar?|chef-hat Pişerken on kez|clock Ancak sofrada|hand Kapağı açıp parmağıyla|utensils Başkasına tattırır
+{ad} çiğköfteyi nasıl yer?|flame Bol acılı|leafy-green Dürümü yeşillikle doldurur|citrus Limona boğar|glass-water Yanında bir litre ayranla
+Lokantada {ad} siparişi nasıl verir?|zap Menüye bakmadan, hep aynısı|book-open Menüyü roman gibi okur|users "Sen ne alıyorsun?" der|repeat Garson gelince fikrini değiştirir
+{ad} evde tek başına kalınca ne yer?|sandwich Ayaküstü bir tost|chef-hat Kendine ziyafet kurar|cookie Bisküviyle günü kurtarır|smartphone Sipariş verir
+{ad} hangi kokuya dayanamayıp mutfağa koşar?|croissant Fırından çıkan ekmek|coffee Taze kahve|cooking-pot Tereyağında soğan|cake-slice Kek
+{ad} yemekte en çok neye kızar?|smartphone Masadaki telefona|snowflake Soğumuş çorbaya|hand Tabağına uzanan çatala|volume-2 Şapırtıya
+{ad} dondurmayı nasıl bitirir?|zap Isırarak, saniyeler içinde|ice-cream-cone Külahı en sona saklar|shirt Yarısını üstüne damlatır|heart {es:in} dondurmasına geçer
+{ad} baharat dolabından neyi eksik etmez?|flame Pul biberi|leaf Naneyi, kekiği|bean Karabiberi|sparkles Adını bilmediği bir karışımı
 `;

@@ -42,4 +42,14 @@ export default `
 {ad} görünmez olsa ilk nereye gider?|cinema Bedava sinemaya|ghost {es:i} korkutmaya|croissant Fırının mutfağına|ear Hakkında konuşulan masaya
 {ad} dünyaya bir kural koyabilse hangisi olur?|zzz Öğle uykusu zorunlu|smile Herkes günde bir iltifat etsin|volume-x Sinemada konuşmak yasak|cake-slice Pazartesileri tatlı günü
 {ad} bir ömür tek bir manzaraya baksa?|waves-horizontal Uçsuz bucaksız deniz|mountain Karlı dağlar|building-2 Gece parlayan şehir|trees Yemyeşil bir orman
+{ad} bir günlüğüne {es:in} yerine geçse ilk ne yapar?|smartphone Telefonuna bakar|search Aynanın karşısına geçer|bed Onun gibi uyur|smile Kendine iltifat eder
+{ad:in} kendi gezegeni olsa kuralı ne olur?|zzz Alarm kurmak yasak|sun Hafta sonu beş gün|smile Selam vermeden geçilmez|cake-slice Tatlı önce yenir
+{ad} hangi büyülü eşyayı ister?|wand-sparkles Dağınıklığı toplayan asa|wind Uçan halı|book-open Her soruyu bilen kitap|hourglass Günü uzatan kum saati
+{ad} bir robot tasarlasa en çok ne yapar?|washing-machine Çamaşırı katlar|coffee Kahveyi hazır eder|message-circle Dert dinler|broom Evi toplar
+{ad} ağaç ev yapsa içine ne koyar?|telescope Bir teleskop|sofa Kocaman minderler|book Bir kitaplık|cookie Gizli bir atıştırmalık dolabı
+{ad} rüyalarını kaydedebilse ne yapar?|film Film gibi izler|heart {es:e} de gösterir|trash-2 Bazılarını hemen siler|book Romana çevirir
+{ad} bir günlüğüne çok küçülse nereye gider?|cake-slice Pastanın içine|flower Bir çiçeğin tepesine|shirt {es:in} cebine|toy-brick Oyuncak bir eve
+{ad} yıldızlardan birine isim verse?|heart {es:in} adını|dog Evcil hayvanının adını|user Kendi adını, utanmadan|cookie En sevdiği yemeği
+{ad:in} hayatı oyun olsa hangi bölümde takılır?|alarm-clock Sabah kalkma bölümünde|dumbbell Spora başlama bölümünde|wallet Para biriktirme bölümünde|circle-check Hiçbirinde, rekor kırar
+{ad} bir haftalığına bir hayvanla yer değiştirse?|cat Ev kedisi: uyku ve naz|fish Yunus: oyun ve deniz|bird Martı: simit ve manzara|panda Ayı: kış boyu uyku
 `;

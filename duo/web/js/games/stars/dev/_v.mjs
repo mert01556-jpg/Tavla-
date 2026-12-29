@@ -1,0 +1,1 @@
+import {play} from './sim.mjs'; import {MAPS} from '../maps.js'; const n=+process.argv[2]; for(let i=0;i<+process.argv[3];i++){const r=play(n,process.argv[4]||'usta',{map:{...MAPS[n-1],en:60,gece:0},maxT:150});console.log(r.win,r.t.toFixed(0),r.kalan.join(),JSON.stringify(r.son),JSON.stringify(r.d));}

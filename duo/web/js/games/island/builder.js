@@ -21,7 +21,7 @@ export function createBuilder(stage, world, P, M, { low }) {
   const { scene } = stage, W = world.W, dynG = new THREE.Group(); scene.add(dynG); const items = new Map(), dyn = new Map(), held = new Map(); let base = [], live = [], list = [], obst = [], decorSig = '', sig = '', extra = [];
   const sm = (d, o) => new THREE.ShaderMaterial({ ...d, transparent: true, depthWrite: false, uniforms: { uTime: W.uTime, uSeaA: W.uSeaA, uSeaB: W.uSeaB, uSunC: W.uSunC, uBackD0: W.uBackD0, px: stage.uniforms.px, map: { value: sprite('glow') }, ...o?.u }, ...o?.o });
   const waterM = sm(WATER), fallM = sm(FALL, { o: { side: THREE.DoubleSide } }), fireM = sm(FIRE, { o: { blending: THREE.AdditiveBlending } }), portalM = sm(PORTAL, { o: { side: THREE.DoubleSide } }), beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { K: W.uLampK }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float K; void main(){ gl_FragColor=vec4(vec3(1.,.88,.62)*pow(1.-u.y,1.6)*sin(u.x*3.1416)*.30*K,1.); }' });
-  const mesh = (g, m, d) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; if (d) o.customDepthMaterial = d; o.frustumCulled = false; return o; };
+  const mesh = (g, m, d) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; if (d) o.customDepthMaterial = d; return o; };
   const groundY = (x, z) => onDeck(x, z) ? DECK_Y : world.height(x, z);
   const K = d => d.k || 1;
   const place = i => { const d = itemById(i.t), y = groundY(i.x, i.z); return { ...i, d, p: P[d.m], y, k: K(d), m: mat4(i.x, y, i.z, i.r, K(d)) }; };
@@ -68,7 +68,7 @@ export function createBuilder(stage, world, P, M, { low }) {
     if (p.fire) { const m = new THREE.Points(quadPts(low ? 26 : 44), fireM); m.position.set(...p.fire); m.frustumCulled = false; m.renderOrder = 12; g.add(m); }
     if (p.portal) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.72), portalM); m.position.set(0, .92, .06); m.renderOrder = 4; g.add(m); }
     if (p.beam) { const b = new THREE.Group(); b.position.set(...p.beam); for (const s of [0, Math.PI]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.10, 1.3, 9, 20, 1, true, 0, 6.283).translate(0, -4.5, 0).rotateX(-Math.PI / 2), beamM); const uv = c.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); c.rotation.y = s; c.renderOrder = 14; c.frustumCulled = false; b.add(c); } g.add(b); fx.push((dt, t) => { b.rotation.y = t * .45; }); }
-    const n = { g, fx, o }; api.onDyn?.(o, n); if (!g.children.length && !fx.length) return null; dynG.add(g); return n;
+    const n = { g, fx, o }; if (!o.dis) api.onDyn?.(o, n); if (!g.children.length && !fx.length) return null; if (!o.dis) dynG.add(g); return n;
   }
   const dropDyn = id => { const n = dyn.get(id); if (!n) return; dyn.delete(id); n.off?.(); dynG.remove(n.g); n.g.traverse(m => { m.geometry?.dispose?.(); }); };
   // ── elde tutulan eşya ──
@@ -80,7 +80,7 @@ export function createBuilder(stage, world, P, M, { low }) {
   function release(id) { const hh = held.get(id); if (!hh) return; held.delete(id); scene.remove(hh.g, hh.rg); hh.g.traverse(m => m.geometry?.dispose()); hh.rg.geometry.dispose(); sig = ''; }
 
   const api = {
-    sizeOf: t => P[itemById(t)?.m]?.h || 0, items, held, why, place, groundY, get obstacles() { return obst; }, get dyn() { return dyn; }, onDyn: null, onSync: null,
+    /** Bölge eşyasının canlı parçaları (kanat, alev, su): {g, fx} */ canli: e => makeDyn({ p: e.p, x: e.x, y: e.y, z: e.z, r: e.rot, k: e.k, d: {}, dis: 1 }), sizeOf: t => P[itemById(t)?.m]?.h || 0, items, held, why, place, groundY, get obstacles() { return obst; }, get dyn() { return dyn; }, onDyn: null, onSync: null,
     set extra(e) { extra = e; decorSig = ''; }, hold, release,
     /** Yerleşimi uygula. rows: layout(store) */
     sync(rows, lv, visits, force) {

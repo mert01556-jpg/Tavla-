@@ -5,6 +5,8 @@ import { TYPES } from './cards.js';
 import { other } from './logic.js';
 import { seal, voiceBtn } from './kit.js';
 import { dateTR } from './diary.js';
+import { carkCiz } from './ceza.js';
+import { fill } from './cards.js';
 
 export const RPS_ART = { t: '<path d="M5 15.5C4 11 7 6.500 11.500 5.500c4-.9 7.500 1.500 8.300 5.500.8 4.200-1.300 7.500-6.300 8-4.300.4-7.800-.3-8.500-3.500z"/><path d="M9 10.500l2.500-1.500M14.500 9l2 2.500" />', k: '<path d="M7 3h8l4 4v14H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4M9.500 11.500h6M9.500 15h6"/>', m: '<circle cx="6" cy="6" r="3"/><path d="M8.120 8.120 20 20M20 4 8.120 15.880"/><circle cx="6" cy="18" r="3"/>' };
 export const RPS_NAME = { t: 'Taş', k: 'Kâğıt', m: 'Makas' };
@@ -28,6 +30,7 @@ export function drawFace(el, L, i, o = {}) {
   body.append(h('div.sd-qb', q)); let big = 29;
   if ('dtaci'.includes(c.type) && a.ans) {
     big = 19; const w = h('div.sd-an', { class: fresh.has('ans') ? 'in' : '' }, answerView(a.ans, P, L, c.type === 'c')); if (b.q) w.append(h('div.sd-fq', { class: fresh.has('q') ? 'in' : '' }, h('b', L.name(Q)), ' ', b.q)); if (a.fa) w.append(h('div', { class: fresh.has('fa') ? 'in' : '' }, answerView(a.fa, P, L))); body.append(w);
+  } else if (a.pass && L.plan.cz) { big = 15; const w = L.ceza(i), dn = L.cezaDurdu(i); body.append(carkCiz(w, fill(w.c.x, L.name(Q)), dn)); if (b.cok) body.append(h('div.sd-rub.ode', { class: fresh.has('cok') ? 'slam' : '' }, b.cok === 1 ? 'Ödendi' : 'Affedildi')); q.parentElement.hidden = true;
   } else if (a.pass) { big = 22; body.append(h('div.sd-rub.pas', { class: fresh.has('pass') ? 'slam' : '' }, 'Pas')); }
   if (c.type === 's') {
     big = 21; if (st === 'seal' || st === 'break') body.append(h('div.sd-envs', ['A', 'B'].map(r => { const x = L.rec(i, r); const e = env(r, x.sl == null ? 'none' : x.brk ? 'brk' : 'ok', L.name(r)); if (fresh.has('sl' + r)) e.classList.add('in'); return e; })));

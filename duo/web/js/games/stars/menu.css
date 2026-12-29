@@ -40,3 +40,4 @@
 @media(max-height:700px){.sm-rules{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.sm-rules span{flex:none}.sm-card{padding:10px 12px;gap:7px}.sm-rules span{padding:4px 8px}.sm-cm{width:44px;height:50px}.sm-ci h3{font-size:20px}.sm-tabs{margin-bottom:6px}}
 @media(max-width:379px){.sm-tab svg{display:none}}
 @media(prefers-reduced-motion:reduce){.sm-n.next .sm-o::after{animation:none}}
+.sm{position:relative;overflow:hidden}.sm-out{position:absolute;left:0;right:0;flex:none;pointer-events:none}

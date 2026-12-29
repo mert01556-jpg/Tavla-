@@ -42,4 +42,14 @@ Kargo geldiğinde {ad} ne yapar?|scissors Kapıda açar|package Akşama saklar|p
 {ad} bir şarkıyı sevince ne yapar?|repeat Bir hafta sürekli dinler|share-2 {es:e} hemen yollar|list-music Listeye ekler, unutur|mic-vocal Sözlerini ezberler
 Evde minik bir böcek belirdi. {ad} ne yapar?|megaphone {es:i} çağırır|glass-water Bardakla dışarı taşır|person-running Odayı terk eder|sport-shoe Terliğe uzanır
 {ad:in} mükemmel hafta içi akşamı nasıldır?|tv Dizi ve battaniye|dumbbell Spor, sonra duş|users Arkadaşlarla buluşma|palette Hobisiyle baş başa
+{ad:in} telefonunda en çok ne birikir?|images Aynı pozdan on fotoğraf|bell Okunmamış bildirimler|notebook-pen Yarım kalmış notlar|shopping-cart Dolu ama alınmamış sepetler
+Misafir yarım saat sonra geliyor. {ad} önce neyi kurtarır?|sofa Salondaki dağınıklığı|coffee Mutfaktaki bulaşığı|shirt Üstündeki pijamayı|door-open Hiçbirini, ışıkları kısar
+{ad} evden çıkarken en son ne yapar?|key Kapıyı iki kez kontrol eder|search Aynaya son bir bakış atar|undo-2 Unuttuğu şey için geri döner|person-running Koşarak merdivene fırlar
+{ad:in} "beş dakikaya hazırım" cümlesi ne demektir?|clock Gerçekten beş dakika|hourglass Yirmi dakika|coffee Bir kahve içmelik zaman|shower-head Daha duşa bile girmedi
+Pazartesi sabahı {ad} hangi hâldedir?|zzz Yarı uykuda|battery-full Şaşırtıcı biçimde enerjik|coffee İkinci kahvede|face-expressionless Kimseyle konuşmaz
+{ad} market kuyruğunda ne yapar?|smartphone Telefonuna gömülür|message-circle Öndekiyle sohbete başlar|candy Kasa önü çikolatasına uzanır|calculator Toplamı kafasından hesaplar
+{ad} bir eşyayı koyduğu yeri nasıl hatırlar?|brain Fotoğraf gibi aklındadır|megaphone "Nerede bu?" diye seslenir|footprints Adımlarını geri sarar|heart {es:e} sorar, o hep bilir
+{ad:in} başucunda ne durur?|book-open Yarım bir kitap|glass-water Bir bardak su|plug Şarj aleti|package Ne ararsan, bir dünya eşya
+{ad} yeni bir uygulama indirince ne yapar?|wrench Bütün ayarları kurcalar|trash-2 Üç gün sonra siler|users Herkese tavsiye eder|circle-help Şifresini hemen unutur
+{ad} pencereden dışarı bakarken ne düşünür?|utensils Ne yesek acaba|cloud Havanın nasıl olduğunu|heart {es:i}|infinity Hiçbir şey, dalıp gider
 `;

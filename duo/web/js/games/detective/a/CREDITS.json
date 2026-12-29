@@ -1,0 +1,5 @@
+[
+ { "file": "caveat-*.woff2, fraunces-*.woff2", "what": "Caveat ve Fraunces yazı tipleri", "author": "Impallari Type; The Fraunces Project Authors", "license": "SIL Open Font License 1.1", "url": "https://openfontlicense.org" },
+ { "file": "paper.webp, desk.webp, blue.webp", "what": "Kâğıt, masa ve mavi zemin arka planları. Eski Gizem Odası klasöründen kopyalandı; bazı doku ve modeller Blender ile işlendi", "author": "Poly Haven (kaynak doku ve modeller)", "license": "CC0", "url": "https://polyhaven.com" },
+ { "file": "t/*.webp", "what": "Dedektif sahne ve kişi görsellerinin küçük kopyaları (kucuk.mjs üretir)", "license": "Kaynağı: assets/games/detective/" }
+]

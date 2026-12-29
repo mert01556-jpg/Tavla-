@@ -54,4 +54,6 @@ export const BIO = {
     plants: [[bush, 5, { c1: '#a8e078', c2: '#ff9fc8' }], [bush, 3, { c0: '#d86a9a', c1: '#ffd8ea', size: .2, wid: .45 }], [grass, 4, {}]], hang: [vine, { flower: ['#ffd0e6', '#f07fb0'] }], glowP: null },
   ay: { stone: '#aeacc4', post: '#c0bed4', floor: '#a3a1ba', top: '#6f62bc', top2: '#3a3574', moss: .62, mist: '#241a58', sky: ['#0d0c30', '#51459a', '#0a0826'], ray: '#d0c4ff', hemi: ['#d6d2f4', '#54508c', 1.6], sun: ['#e4e0ff', 1.8], dust: '#d8c8ff', music: 'night',
     plants: [[crystals, 6, { c0: '#4a2f9a', c1: '#e0c8ff' }], [bush, 3, { c0: '#2a2466', c1: '#8f7ae0', size: .24 }], [grass, 3, { c0: '#2a2466', c1: '#a898f0' }]], hang: [vine, { c0: '#2a2466', c1: '#8f7ae0', c2: '#d8a8ff' }], glowP: [mushrooms, 3, { c: '#c49bff' }] },
+  safak: { stone: '#c2a2a6', post: '#d6b8b4', floor: '#b3969e', cloud: 1, top: '#d8a45a', top2: '#7a4a3a', moss: .6, mist: '#7a4a7c', sky: ['#2a1f5c', '#e08a86', '#46306e'], ray: '#ffd9a8', hemi: ['#ffe2d8', '#7a5478', 1.4], sun: ['#ffe2bc', 1.95], dust: '#ffd8a8', music: 'adventure', petal: 1,
+    plants: [[bush, 4, { c0: '#7a3a4a', c1: '#ffb08a', c2: '#ffd27a' }], [crystals, 3, { c0: '#b0567a', c1: '#ffe0c0', h: .45 }], [grass, 4, { c0: '#7a4a2e', c1: '#f0b878' }]], hang: [vine, { c0: '#7a4030', c1: '#e0a060', c2: '#ffb0c0' }], glowP: [mushrooms, 2, { c: '#ffc070', stem: '#ffe0d0' }] },
 };

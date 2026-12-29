@@ -1,45 +1,44 @@
-// Bütün oyuncu metinleri: bölüm dizeleri, bağlamsal ipuçları, bot sözleri.
-import { other } from './logic.js';
-/** Bölüm başında görünen ikişer dize; ikisi birlikte 40 parçalık tek bir hikâye anlatır */
+// Bütün oyuncu metinleri: bölüm dizeleri, ölüm sözleri, eylem adları, atışma sözleri.
+/** Bölüm başında görünen ikişer dize; hepsi birlikte tek bir hikâye anlatır */
 export const STORY = [
-  ['İki dünya aynı sabaha uyandı.', 'Birinde sen vardın, birinde o.'], ['Aramızda bir gökyüzü var,', 'ama adımların duyuluyor.'], ['Sen bir kapıyı itersin,', 'benim duvarım açılır.'], ['Anahtar sende, kilit bende.', 'Zaten hep böyleydik.'],
-  ['Elimi boşluğa uzattım.', 'Boşluk, elinin sıcağıydı.'], ['Aynı anda nefes aldık,', 'taşlar bile bunu duydu.'], ['Önce sen, sonra ben.', 'Yol dediğin böyle uzar.'], ['Şafak iki kez söktü bugün:', 'bir sende, bir bende.'],
-  ['Suyun içinde bir ışık buldum.', 'Senin rengindeydi.'], ['Avucumdakini sana yolladım.', 'Dünyalar arası en kısa mektup.'], ['Taşlar bile yer değiştirir,', 'yeter ki bekleyen biri olsun.'], ['Beni yukarı kaldıran rüzgâr değildi,', 'sendin.'],
-  ['Elden ele geçti ışık,', 'hiç eksilmedi.'], ['Ben inerken sen çıktın.', 'Ortada bir yerde gülümsedik.'], ['Şelalenin ardında sesin vardı.', 'Suyu değil, onu dinledim.'], ['Bir kristalin iki yarısıyız,', 'aynı kalpte çatlamış.'],
-  ['Gölgen düştü önüme,', 'üstünde yürüdüm, düşmedim.'], ['Güneş döner, gölge döner,', 'sen hep aynı yerdesin.'], ['Bazı yollar bir kez geçilir.', 'Seninle geçtim, yetti.'], ['Kum akıyor, acele etme.', 'Ben seni beklerim.'],
-  ['Tek bir güneş vardı,', 'ikimize de yetti.'], ['Taş bir kalp bile uyanır,', 'biri ona ışığını verirse.'], ['Akşam erken indi bugün,', 'elini erken aradım.'], ['Gölgenin kalbine vardık.', 'İçinde ışık saklıymış.'],
-  ['Küçücük bir ışın yeter,', 'yönünü sen verirsen.'], ['Benim ışığım sende renk oldu,', 'seninki bende gökkuşağı.'], ['Dünya döndü, başım döndü.', 'Sabit kalan tek şey sendin.'], ['Aynadan aynaya koştu ışık,', 'sonunda yüzünü buldu.'],
-  ['Köprü döndükçe yaklaştık.', 'Bir tur daha, bir adım daha.'], ['İki rengimiz var,', 'birbirine karışınca akşam oluyor.'], ['Kapılar ışığı kesebilir,', 'sesini kesemez.'], ['Yıldızlara baktık aynı anda.', 'Bir tanesi göz kırptı.'],
-  ['Dünkü ben hâlâ orada,', 'sana yol tutuyor.'], ['İki yankı, iki iz.', 'İkisi de “buradayım” diyor.'], ['Geçmişten gelen bir ışık', 'bugünün kapısını açtı.'], ['Zaman bir ada gibi döndü,', 'biz ortasında durduk.'],
-  ['Son kum tanesi düşmeden', 'adını söyledim.'], ['Unutma beni, dedim.', 'Adımların cevap verdi.'], ['Bir kol boyu kaldı aramızda.', 'Uzat, tutarım.'], ['İki dünya sustu.', 'Tek bir kalp konuştu.'],
+  ['İki dünya aynı sabaha uyandı.', 'Birinde sen vardın, birinde o.'], ['Aramızda bir gökyüzü var,', 'ama adımların duyuluyor.'], ['Tek başıma boyum yetmedi.', 'Omzun tam yerindeydi.'], ['Senin bastığın taş bana duman,', 'benimki sana.'],
+  ['Bir sandık taşıdık bugün,', 'içinde ikimizin sabrı vardı.'], ['Aynı anda nefes aldık,', 'taşlar bile bunu duydu.'], ['Önce sen, sonra ben.', 'Yol dediğin böyle uzar.'], ['Şafak iki kez söktü bugün:', 'bir sende, bir bende.'],
+  ['Taşlar bile yer değiştirir,', 'yeter ki bekleyen biri olsun.'], ['Bazı yollar bir kez geçilir.', 'Seninle geçtim, yetti.'], ['Avucumdakini sana yolladım.', 'Dünyalar arası en kısa mektup.'], ['Beni yukarı kaldıran rüzgâr değildi,', 'sendin.'],
+  ['Suyun içinde bir ışık buldum.', 'Senin rengindeydi.'], ['Elden ele geçti taş,', 'hiç ağır gelmedi.'], ['Şelalenin ardında sesin vardı.', 'Suyu değil, onu dinledim.'], ['Bir kristalin iki yarısıyız,', 'aynı kalpte çatlamış.'],
+  ['Göremediğim yerde sen vardın.', 'Gözüm oldun, yürüdüm.'], ['Önümde bir şey kıpırdadı.', 'Sen gördün, ben güldüm.'], ['Gök gürledi sandım,', 'taşmış. Elini sıktım.'], ['Ben inerken sen çıktın.', 'Ortada bir yerde gülümsedik.'],
+  ['Gözlerimi kapattım.', 'Sesin yolu çizdi.'], ['Akşam erken indi bugün,', 'elini erken aradım.'], ['Karanlık aşağıdan yükseldi,', 'biz yukarıdan güldük.'], ['Gölgenin kalbine vardık.', 'İçinde ışık saklıymış.'],
+  ['Işık canını yakmasın diye', 'önüne ben geçtim.'], ['Aynadan aynaya koştu ışık,', 'sonunda yüzünü buldu.'], ['Kum akıyordu.', 'Koştum, çünkü sen oradaydın.'], ['Beni havaya bıraktın.', 'İlk kez düşmekten korkmadım.'],
+  ['Kapılar ışığı kesebilir,', 'sesini kesemez.'], ['“Bir kat daha” dedin,', 'gökyüzü bir kat alçaldı.'], ['Yıldızlara baktık aynı anda.', 'Bir tanesi göz kırptı.'], ['Koca bir göz bizi izledi.', 'Biz birbirimize baktık.'],
+  ['Dünkü ben hâlâ orada,', 'sana yol tutuyor.'], ['Sağa gittim, sola gittin.', 'Yine aynı kapıda buluştuk.'], ['İki yankı, iki iz.', 'İkisi de “buradayım” diyor.'], ['Zaman bir ada gibi döndü,', 'biz ortasında durduk.'],
+  ['Geçmişten gelen bir gölge', 'bugünün ışığını tuttu.'], ['Son kum tanesi düşmeden', 'adını söyledim.'], ['Bir kol boyu kaldı aramızda.', 'Uzat, tutarım.'], ['İki dünya sustu.', 'Tek bir kalp konuştu.'],
 ];
-/** “da/de” bağlacı: Mustafa da, Elif de */
-export const da = n => /[aıouâû][^aıoueiöüâû]*$/i.test(n.toLocaleLowerCase('tr-TR')) ? n + ' da' : n + ' de';
-const THING = { bridge: ['köprüyü aktif et', 'köprünü aktif et'], gate: ['taş kapıyı aç', 'taş kapını aç'], door: ['kapının kilidini aç', 'kapının kilidini aç'], lift: ['asansörü çalıştır', 'asansörünü çalıştır'], plat: ['yüzen taşı çağır', 'yüzen taşını çağır'], rot: ['adayı döndür', 'adanı döndür'], caster: ['gölge köprüyü kur', 'gölge köprünü kur'], recv: ['ışığı yönlendir', 'ışığı yönlendir'] };
-const ACT = { lever: 'Parlayan kola dokun.', dial: 'Çarkı çevir.', mir: 'Aynayı çevir.', sock: 'Elindeki kristali yuvaya yerleştir.', plate: 'Plakanın üstünde bekle.', spot: 'İşaretli noktada dur; gölgen uzansın.' };
-/** Bir kaynağın (kol, plaka…) neyi açtığını bul: [{o, d}] */
-export function targets(L, ch) { const r = [], seen = new Set(), q = [ch]; while (q.length) { const c = q.shift(); if (seen.has(c)) continue; seen.add(c); for (const o of Object.values(L.objs)) if (o.on?.srcs?.includes(c) || o.by?.includes(c)) { if (o.t === 'emit') { for (const z of Object.values(L.objs)) if (z.t === 'recv') { r.push({ o: z, d: z.d }); q.push(z.ch); } } else r.push({ o, d: o.t === 'caster' ? other(o.d) : o.d }); } if (L.objs[c]?.t === 'mir') for (const z of Object.values(L.objs)) if (z.t === 'recv') q.push(z.ch); } return r; }
-const pick = (L, ch, me) => { const t = targets(L, ch).filter(x => THING[x.o.t]); return t.find(x => x.o.t !== 'recv' && x.d !== me) || t.find(x => x.o.t !== 'recv') || t[0]; };
-/** Plan adımı → [başlık, açıklama]. ctx: me rolü, partner adı */
-export function stepText(L, st, me, ad) {
-  if (!st) return null; const mine = st.d === me || st.d === 'AB', o = L.objs[st.o];
-  if (st.d === 'AB') return [`${ad} ile aynı anda bas!`, 'İkiniz de mühürdeyken düğmeye dokunun.'];
-  if (!mine) { const f = L.objs[flat(L, st)]; return [`Sıra ${ad} tarafında`, st.k === 'use' ? 'Yerini koru, biraz bekle.' : f?.t === 'goal' ? 'Geçide yürümesini bekle.' : 'İlerlemesini bekle.']; }
-  if (st.k === 'use') { switch (st.act) { case 'take': return [L.objs[st.o].t === 'altar' ? 'Taş halkadan geleni al' : 'Parlayan eşyayı al', 'Yanına git ve düğmeye dokun.']; case 'open': return ['Kilidi aç', 'Anahtarınla kapıya yaklaş.']; case 'echo': return ['Burada bir yankı bırak', 'Sen gidersin, izin kalır.']; case 'unecho': return ['Yankını geri çağır', 'Başka bir yerde işe yarayacak.']; case 'put': if (o.t === 'altar') return [`Onu ${ad} için taş halkaya bırak`, 'Öteki dünyada belirecek.']; }
-    const t = pick(L, st.o, me); return [t ? (t.d === me ? cap(THING[t.o.t][1]) : `${ad} için ${THING[t.o.t][0]}`) + '!' : 'Mekanizmayı çalıştır!', ACT[o.t] || 'Yanına git ve düğmeye dokun.']; }
-  const f = L.objs[flat(L, st)]; if (f) { if (f.t === 'goal') return ['Geçide yürü', `${ad} ile orada buluşacaksınız.`]; if (f.t === 'sync') return ['Mühre bas', `${da(ad)} gelince birlikte dokunun.`]; if (f.t === 'plate' || f.t === 'spot') { const t = pick(L, f.ch, me); return [t ? (t.d === me ? cap(THING[t.o.t][1]) : `${ad} için ${THING[t.o.t][0]}`) + '!' : 'Plakaya bas!', ACT[f.t]]; } }
-  return ['Yol açık, ilerle', 'Işıklı noktaya yürü.'];
-}
-const flat = (L, st) => st.k === 'move' ? L.dims[st.d].ch[st.to] : null, cap = s => s[0].toLocaleUpperCase('tr-TR') + s.slice(1);
-/** Eylem düğmesinin altındaki sözcük ve simge */
-export const VERB = { flip: ['Çek', 'mouse-pointer-click'], unflip: ['Geri çek', 'undo-2'], turn: ['Çevir', 'rotate-ccw'], take: ['Al', 'hand'], put: ['Bırak', 'arrow-down'], open: ['Aç', 'key-round'], echo: ['Yankı', 'audio-lines'], unecho: ['Çağır', 'undo-2'], sync: ['Bas', 'heart-handshake'] };
-/** Yeni mekaniğin ilk göründüğü bölümde bir kez anlatılan kısa ders */
-export const LESSON = {
-  1: ['Sol başparmağınla yürü', 'Kollar öteki dünyanın köprüsünü açar.'], 2: ['Plakaya basınca partnerinin yolu açılır', 'Üstünden inersen kapanır.'], 3: ['Taş kapıları partnerin açar', 'Senin kolun da onunkini.'], 4: ['Anahtarı al, kilitli kapıya götür', 'Tek elinde tek eşya taşıyabilirsin.'], 5: ['Bir kol iki köprüyü yönetebilir', 'Biri açılırken diğeri kapanır.'], 6: ['Mühürler ikinizi birden ister', 'Bir saniye içinde birlikte basın.'],
-  9: ['Kristali yuvasına yerleştir', 'Yuva dolunca köprü uyanır.'], 10: ['Taş halka eşyayı taşır', 'Bıraktığın kristal öteki dünyada belirir.'], 11: ['Yüzen taşlar seni taşır', 'Boşluğun üstünde yanaşmasını bekle.'], 12: ['Asansör seni yukarı taşır', 'Partnerin plakada kalmalı.'],
-  17: ['Gölgen öteki dünyada katılaşır', 'Işık noktasında dur, ona köprü ol.'], 18: ['Çark güneşi döndürür', 'Gölge nereye düşerse yol oradadır.'], 19: ['Çatlak taşlar bir an dayanır', 'Durmadan geç; birazdan yeniden belirirler.'], 20: ['Kum saati işliyor', 'Kol kısa süre açık kalır.'],
-  25: ['Aynayı çevir, ışığı yakala', 'Işık alıcıya değince köprü açılır.'], 26: ['Prizma ışığı öteki dünyaya geçirir', 'Yolu birlikte çizin.'], 27: ['Çark, partnerinin adasını döndürür', 'Üstündeyken bile dönebilir.'], 30: ['Kristal kendi rengindeki yuvaya girer', 'Camgöbeği ve pembe karışmaz.'],
-  33: ['Yankı, bıraktığın yerde durur', 'Aynı anda iki yerde olabilirsin.'],
+export const THEEND = ['İki dünya, tek kalp.', 'Birbirinizi buldunuz.'];
+/** Ölüm nedeni → [kendim, partnerim] */
+export const DEATH = {
+  L: [['Işık seni yaktı', 'Mavi havuz sana göre değil.'], ['ışıkta eridi', 'O havuz ona göre değil.']], S: [['Gölge lavına düştün', 'Mor lav sana göre değil.'], ['gölge lavına daldı', 'Mor lav ona göre değil.']], T: [['Zehirli sis!', 'Yeşili kimse sevmez.'], ['zehre bastı', 'Yeşil ikinize de zarar.']],
+  '^': [['Diken!', 'Görünmüyorsa partnerine sor.'], ['dikene bastı', 'Sen görüyorsan söyle ona.']], laser: [['Işın yakaladı', 'Kendi rengin sana işlemez.'], ['ışına girdi', 'Onu gövdenle koruyabilirsin.']], crush: [['Taş yumruk indi', 'Titreyince altından kaç.'], ['ezildi', 'Taş titreyince uyar onu.']],
+  bug: [['Böcek ısırdı', 'Tepesine doğru renk basar.'], ['böceğe yakalandı', 'Tepesine doğru renk basar.']], chase: [['Karanlık yuttu', 'Durmak yok, birlikte baştan!'], ['karanlığa kapıldı', 'Birlikte baştan!']], fall: [['Boşluğa düştün', 'Bir daha, bu sefer koşarak.'], ['boşluğa düştü', 'Bekle, hemen geliyor.']],
+  boss: [['Bekçi vurdu', 'Saldırıdan önce yer parlar.'], ['bekçiye yakalandı', 'İkiniz birden düşmeyin!']], twin: [['İkizin yandı', 'Karşıdaki seni de düşün.'], ['ikizini unuttu', 'Karşıdaki ona da göz kulak ol.']], door: [['Kapı kapandı', 'Altında durulmaz.'], ['kapıda kaldı', 'Bırakmasaydın keşke!']],
 };
-export const NEARLOSS = ['Enerjiniz azalıyor', 'Partnerin yoldayken yerini koru; yıldız parçaları enerji verir.'];
-export const BOTSAY = { sync: ['Hazırım, birlikte basalım!', 'Üç deyince… hadi!'], done: ['Köprü açıldı, geçiyorum!', 'Teşekkürler, geliyorum!'], open: ['Yolun açık!', 'Bak, senin için açtım.'], fall: ['Ay, düştüm!', 'Bir daha deniyorum.'], goal: ['Geçitteyim, seni bekliyorum.', 'Buradayım, gel hadi!'], start: ['Yanındayım, başlayalım.', 'Ben hazırım.'] };
+/** Eylem düğmesi: [sözcük, simge] */
+export const VERB = { lever: ['Çek', 'mouse-pointer-click'], btn: ['Bas', 'timer'], sync: ['Birlikte bas', 'heart-handshake'], mir: ['Çevir', 'rotate-ccw'], take: ['Al', 'hand'], throw: ['Fırlat', 'move'], put: ['Bırak', 'arrow-down'], lift: ['Kaldır', 'arrow-up'], free: ['İn', 'arrow-down'], ping: ['Buraya', 'map'] };
+export const BOTSAY = { start: ['Yanındayım, hadi!', 'Ben hazırım, sen önden.'], die: ['Ay, düştüm!', 'Hiç görmedim onu!', 'Tamam, bir daha.'], cp: ['Ateşi yaktık, nefes al.', 'Güzel gidiyoruz!'], sync: ['Üç deyince basalım!', 'Hazırım, birlikte!'], exit: ['Kapıdayım, seni bekliyorum.', 'Gel hadi, buradayım!'], again: ['Olur, baştan!', 'Tamam, yeniden.'] };
+/** Tepki yelpazesi */
+export const PHRASES = ['Bekle!', 'Koş, koş!', 'Üç, iki, bir!', 'Zıpla!', 'Omzuma çık', 'Orada diken var!', 'Bas şimdi!', 'Bu sefer sen öldün'];
+/** Atışma: ben = olayın sahibi, o = öteki */
+export const SOZLER = {
+  oldum: { ben: ['Bunu bilerek yaptım, tatbikat', 'Yer kaydı, yemin ederim', '{ad} dikkatimi dağıttı', 'Ben sadece zemini denedim', 'Sayılmaz, gözüm sendeydi', '!Uyarsaydın düşmezdim', '!Bu ölümü sana yazıyorum'], o: ['Bu sefer sen öldün', 'Yavaş, dünya bitmiyor', 'Ruhuna bir öpücük yolladım', 'Orada havuz var, demiştim', 'Güzel dalıştı, on puan', '!Zeminle aran iyi galiba', '!Ben ölünce kızıyordun hani?'] },
+  seri: { ben: ['Bugün yerçekimi bana kırgın', 'Üçüncüsü uğurlu derler', 'Haritayı ezberliyorum, sabret', 'Sıradakinde geçeceğim, söz', '!Bir de sen dene bakalım'], o: ['Elini ver, birlikte geçelim', 'Oraya adını yazalım bari', 'Dinlen, ben beklerim', 'Sana kask alacağım', '!Zemin seni özlemiş olmalı'] },
+  ikimiz: { ben: ['Beraber düştük, romantik', 'Tek mezar yeter bize', 'Plan güzeldi, biz değildik', 'Suç yarı yarıya', '!Senin yarın biraz daha büyük'], o: ['Beraber düştük, romantik', 'Hiç olmazsa ayrılmadık', 'Baştan, bu sefer sayarak', 'Kimin fikriydi bu?', '!Benim fikrim olmadığı kesin'] },
+  tas: { ben: ['Bu parıltı bana yakıştı', 'Birini daha kaptım', 'Taş avcısı iş başında', 'Senin için topluyorum', '!Seninkiler hâlâ yerde sanki'], o: ['Yüzük yaptırır mısın ondan?', 'Bana da bırak biraz', 'Gözün taşta, ayağın lavda', 'Güzel kaptın', '!Taşa koşuyorsun, bana değil'] },
+  firlat: { ben: ['Uç bakalım, güzelim!', 'İniş takımları açık mı?', 'Kollarım seni taşır', 'Tutunmana gerek yok', '!Seni bir süredir atmak istiyordum'], o: ['Uçuyorum, bana bak!', 'Yavaş at, kırılırım', 'Bir daha, bir daha!', 'Kemerim bağlı değildi', '!Beni başından mı atıyorsun?'] },
+  kafa: { ben: ['Manzara buradan daha güzel', 'Başın çok rahatmış', 'Hep omzunda kalsam mı?', 'Bir dakika, yerleşiyorum', '!Saçına bastım, kusura bakma'], o: ['Merdiven oldum, sevdalıyım', 'Ayağını sil bari', 'Ağır değilsin, tüysün', 'Başımın üstünde yerin var', '!Pabuçla mı çıktın yine?'] },
+  sandik: { ben: ['Nakliyat bizden', 'Kolum yoruldu, aşkla taşıdım', 'Kırılır, dikkat!', 'Bahşiş alırım', '!Sen de bir ucundan tutsaydın'], o: ['Kaslarına sağlık', 'Bana da bir sandık taşı', 'Düşürme, kalbim içinde', 'Adrese teslim, bravo', '!Bir sandığa bu kadar poz mu?'] },
+  bekletti: { ben: ['Geliyorum, manzaraya daldım', 'Güzel şeyler bekletir', 'Saçımı düzeltiyordum', 'İki dakika, söz', '!Acele işe lav karışır'], o: ['Burada çiçek açtım', 'Plakada kök saldım', 'Sensiz sıkıldım, gel', 'Saatimi sana ayarladım', '!Seni beklerken yaşlandım'] },
+  ates: { ben: ['Ateşi yaktım, ısın gel', 'Bir durak daha bitti', 'Burada iki dakika sarılalım', 'Nefes al, devamı var', '!Yine önden ben geldim'], o: ['Çay koy, geliyorum', 'Bizden güzel ekip olur', 'Yoruldum ama değdi', 'Hadi, sonuna az kaldı', '!Önden koşmak marifet değil'] },
+  kovala: { ben: ['Koş, arkana bakma!', 'Elimi bırakma!', 'Karanlık bizi sevmiş', 'Sağa, sağa! Pardon, ileri!', '!Ben hızlıyım, sen düşün'], o: ['Koş, koş, koş!', 'Beni bekleme, koş!', 'Karanlıktan korkmam, sen varsın', 'Az kaldı, dayan', '!Yem olarak seni bırakırım'] },
+  kovalabitti: { ben: ['Kalbim ağzımda!', 'Atlattık, sarıl bana', 'Koşu bandına gerek yok', 'Bir daha asla. Belki', '!Arkamda kalsaydın görürdüm'], o: ['Nefes nefese bile güzelsin', 'Bacaklarım titriyor', 'Kurtardın beni, borcum olsun', 'Biz varken karanlık kim ki', '!Beni neredeyse bırakıyordun'] },
+  bekci: { ben: ['Bir vuruş daha!', 'Bekçi bize dayanamaz', 'Aynı anda, tam isabet', 'Titredi, gördün mü?', '!Ben vurdum, sen seyrettin'], o: ['Takım işi bu!', 'Sıradaki mühür senden', 'Bekçi şimdi sinirlendi', 'Sen say, ben basayım', '!Az önce kim saklanıyordu?'] },
+  muhur: { ben: ['Aynı anda! Kalbimiz de öyle', 'Bir saniye bile şaşmadık', 'Üç deyince dedim, oldu', 'Ritmimiz tuttu', '!Bu sefer geç kalmadın'], o: ['Aklımı okudun', 'Beraber basınca güzel', 'Nefesimiz bile aynı', 'Çak bir beşlik', '!Sen erken bastın, ben düzelttim'] },
+  kapi: { ben: ['Kapıdayım, gel hadi', 'Senin için tutuyorum kapıyı', 'Bir adım kaldı', 'Kırmızı halı serdim', '!Yine ben bekliyorum'], o: ['Geliyorum, ışığı söndürme', 'Yerimi ayır', 'Bensiz girme sakın', 'İki zıplama, oradayım', '!Kapıyı üstüme kapatma'] },
+};

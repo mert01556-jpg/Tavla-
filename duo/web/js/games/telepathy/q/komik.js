@@ -42,4 +42,14 @@ Bir papağan {ad:den} hangi cümleyi öğrenir?|clock "Beş dakikaya geliyorum"|
 {ad} sessiz kütüphanede hapşırdı. Sonra?|laugh Gülme krizine girer|hand Herkese özür diler|zap Dört kez daha hapşırır|book Kitabın arkasına saklanır
 {ad} bir süper kahraman olsa zayıf noktası ne olur?|croissant Taze börek kokusu|cat Yavru kediler|zzz Öğle uykusu|message-circle "Bir şey söyleyeceğim ama kızma"
 {ad} bir kaktüse isim verse?|user İnsan adı koyar|crown "Paşa" der|heart {es:in} adını verir|zap "Dikenli Dostum" der
+{ad} zaman makinesiyle dün sabaha döndü. İlk işi ne olur?|bed Beş dakika daha uyumak|utensils Dünkü yemeği tekrar yemek|megaphone Kendini uyarmak|coins Bir kupon yapmak
+Bir kaz {ad:i} sokak boyunca kovalıyor. Son ne olur?|person-running Kaz yorulur, {ad} yorulmaz|handshake Arkadaş olurlar|store Bir dükkâna sığınır|sandwich Simidini feda eder
+{ad} bir masalda yanlış öpücükle uyandı. Kimi görür?|turtle Bir kurbağanın kuzenini|crown Tacı eğri bir prensi|dog Komşunun köpeğini|heart Neyse ki {es:i}
+{ad} üç dilek hakkını nasıl boşa harcar?|cookie "Keşke bir kurabiye olsa" diyerek|circle-help "Gerçekten mi?" diye sorarak|infinity Sonsuz dilek isteyip kovularak|zzz Uykusunda sayıklayarak
+{ad} müzede heykel sanılsa ne yapar?|smile Poz vermeye devam eder|ghost Aniden kıpırdayıp herkesi korkutur|laugh Kahkahasını tutamaz|coins Önüne şapka koyar
+{ad:in} evcil bir ejderhası olsa en çok neye yarar?|flame Mangalı yakmaya|car-taxi-front Trafiğe takılmamaya|thermometer-sun Kışın ayak ısıtmaya|megaphone Üst komşuyu susturmaya
+{ad} bir sessiz sinemada en çok neyi anlatamaz?|film Film adını, hemen konuşur|bird Tavuk ile horozu ayıramaz|heart Aşkı, utanır|smile Hiçbirini, gülmekten ölür
+{ad} yanlışlıkla bir yemek programına katıldı. Jüri ne der?|trophy "Bu bir şaheser"|flame "Bu kömür mü?"|circle-help "Tarifi var mı bunun?"|laugh "Yemek kötü ama siz çok eğlencelisiniz"
+{ad} aynadaki yansımasıyla kavga etse kim kazanır?|trophy {ad}, tabii ki|repeat Berabere, ikisi de inatçı|sparkles Yansıma, daha hazırcevap|handshake Barışıp selfie çekerler
+{ad} bir günlüğüne bulut olsa nereye yağar?|umbrella Şemsiyesiz bir kalabalığa|flower Susuz kalmış bir bahçeye|car Yeni yıkanmış arabalara|heart {es:in} tam tepesine
 `;

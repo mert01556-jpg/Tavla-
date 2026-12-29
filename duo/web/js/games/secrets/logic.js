@@ -4,6 +4,7 @@
 //   adv.A / adv.B            “sıradaki karta geç” → geçerli kart = büyük olan
 //   r.<i>.A / r.<i>.B        o rolün i. kartta yaptığı her şey (tek nesne, tek yazar)
 import { CARDS, fill, pileOf } from './cards.js';
+import { cark, DON } from './ceza.js';
 export const PASS = 3, SWAP = 2, WIN = .3, TWO = .62, THREE = .82;
 export const other = r => r === 'A' ? 'B' : 'A';
 const RPS = { t: 'm', k: 't', m: 'k' }; // taş makası, kâğıt taşı, makas kâğıdı yener
@@ -26,15 +27,25 @@ export class Logic {
   passes(role = this.me) { let won = 0; const n = Math.min(this.idx + 1, this.plan?.n || 0); for (let i = 0; i < n; i++) if (this.plan.slots[i] === 'm' && this.winner(i) === role) won++; return Math.max(0, PASS + won - this.used(role, 'pass')); }
   swaps(role = this.me) { return Math.max(0, SWAP - this.used(role, 'sw')); }
 
-  /** Kartın aşaması: draw → (answer → follow → rate) | choose | duel | seal → break → rate2 | capsule → done */
+  /** Kartın aşaması: draw → (answer → follow → rate | ceza) | choose | duel | seal → break → rate2 | capsule → done */
   stage(i = this.idx) {
     const p = this.plan; if (!p) return 'wait'; if (i >= p.n) return 'end'; const t = p.slots[i], P = this.performer(i), a = this.rec(i, P), b = this.rec(i, other(P)); if (!a.p) return 'draw';
-    if (t === 'q') return a.pass ? 'done' : !a.ans ? 'answer' : b.rate ? 'done' : b.q && !a.fa ? 'follow' : 'rate';
+    if (t === 'q') return a.pass ? p.cz && !b.cok ? 'ceza' : 'done' : !a.ans ? 'answer' : b.rate ? 'done' : b.q && !a.fa ? 'follow' : 'rate';
     if (t === 'y') return a.ch != null && b.ch != null ? 'done' : 'choose';
     if (t === 'm') return this.winner(i) != null ? 'done' : 'duel';
     if (t === 's') return a.sl == null || b.sl == null ? 'seal' : !a.brk || !b.brk ? 'break' : a.rate && b.rate ? 'done' : 'rate2';
     if (t === 'z') return a.zd && (a.zt != null || a.zx) && (b.zt != null || b.zx) ? 'done' : 'capsule';
   }
+  // ---------- ceza çarkı ----------
+  /** i. kartın çarkı (iki telefonda aynı) */
+  ceza(i = this.idx) { return (this._cz ||= {})[i] ||= cark(this.ctx, i, this.plan.near); }
+  /** Çark döndü mü? */
+  cezaDurdu(i = this.idx) { const t = this.rec(i, this.performer(i)).pt; return t == null || this.ctx.time() - t > DON + .35; }
+  // ---------- seri ve cesaret ----------
+  /** i. kartla birlikte üst üste kaç kart pas geçilmeden bitti */
+  seri(i = this.idx) { let s = 0; const n = Math.min(i, (this.plan?.n || 0) - 1); for (let j = 0; j <= n; j++) { const st = this.stage(j); if (st !== 'done') { if (st === 'ceza') s = 0; break; } s = this.rec(j, 'A').pass || this.rec(j, 'B').pass ? 0 : s + 1; } return s; }
+  /** Cesaret puanı: doğruluk kartı derinliği kadar, cesaret kartı bir fazlası, kalbi eriten cevap +1, düello +2 */
+  cesur(role) { const p = this.plan; let s = 0; if (!p) return 0; for (let i = 0; i <= Math.min(this.idx, p.n - 1); i++) { if (this.stage(i) !== 'done') continue; const t = p.slots[i]; if (t === 'q' && this.performer(i) === role) { if (this.rec(i, role).pass) continue; const c = this.card(i); s += c.depth + (c.type === 'c' ? 1 : 0) + (this.rec(i, other(role)).rate === 3 ? 1 : 0); } else if (t === 'm' && this.winner(i) === role) s += 2; } return s; }
   // ---------- düello ----------
   duelStart(i) { const a = this.rec(i, 'A').rd, b = this.rec(i, 'B').rd; return a != null && b != null ? Math.max(a, b) + 3.4 : null; }
   rpsScore(i) { const a = this.rec(i, 'A').du || '', b = this.rec(i, 'B').du || ''; let A = 0, B = 0; const n = Math.min(a.length, b.length); for (let k = 0; k < n; k++) { if (RPS[a[k]] === b[k]) A++; else if (RPS[b[k]] === a[k]) B++; if (A === 2 || B === 2) break; } return { A, B, n, a, b }; }
@@ -47,12 +58,12 @@ export class Logic {
   holdTarget(i) { return +/(\d+) saniye/.exec(CARDS[this.plan.X[i]].text)?.[1] || 7; }
   // ---------- sıcaklık ----------
   /** Kartın kazandırdığı kalp (0–3) */
-  hearts(i) { const p = this.plan, t = p.slots[i], a = this.rec(i, 'A'), b = this.rec(i, 'B'); if (this.stage(i) !== 'done') return 0; if (t === 'q') { const P = this.performer(i), x = P === 'A' ? a : b, y = P === 'A' ? b : a; return x.pass ? 0 : y.rate; } if (t === 'y') return a.ch === b.ch ? 3 : 2; if (t === 'm') return 3; if (t === 's') return Math.round((a.rate + b.rate) / 2); return (a.zt ? 1.5 : 0) + (b.zt ? 1.5 : 0); }
-  warm() { const p = this.plan; if (!p) return { got: 0, max: 1, k: 0, now: 0 }; let got = 0, done = 0; const last = Math.min(p.n - 1, this.idx); for (let i = 0; i <= last; i++) if (this.stage(i) === 'done') { done++; got += this.hearts(i) + (this.rec(i, other(this.performer(i))).q && this.rec(i, this.performer(i)).fa ? .5 : 0); } const max = p.n * 3; return { got, max, done, k: Math.min(1, got / max), now: done ? Math.min(1, got / (done * 3)) : 0 }; }
+  hearts(i) { const p = this.plan, t = p.slots[i], a = this.rec(i, 'A'), b = this.rec(i, 'B'); if (this.stage(i) !== 'done') return 0; if (t === 'q') { const P = this.performer(i), x = P === 'A' ? a : b, y = P === 'A' ? b : a; return x.pass ? (y.cok === 1 ? 1 : 0) : y.rate; } if (t === 'y') return a.ch === b.ch ? 3 : 2; if (t === 'm') return 3; if (t === 's') return Math.round((a.rate + b.rate) / 2); return (a.zt ? 1.5 : 0) + (b.zt ? 1.5 : 0); }
+  warm() { const p = this.plan; if (!p) return { got: 0, max: 1, k: 0, now: 0 }; let got = 0, done = 0, sr = 0; const last = Math.min(p.n - 1, this.idx); for (let i = 0; i <= last; i++) if (this.stage(i) === 'done') { done++; sr = this.rec(i, 'A').pass || this.rec(i, 'B').pass ? 0 : sr + 1; got += (sr >= 6 ? .5 : sr >= 3 ? .25 : 0) + this.hearts(i) + (this.rec(i, other(this.performer(i))).q && this.rec(i, this.performer(i)).fa ? .5 : 0); } const max = p.n * 3; return { got, max, done, k: Math.min(1, got / max), now: done ? Math.min(1, got / (done * 3)) : 0 }; }
   result() {
-    const p = this.plan, w = this.warm(), stars = w.k >= THREE ? 3 : w.k >= TWO ? 2 : w.k >= WIN ? 1 : 0; let match = 0, y = 0, fav = 0, passed = 0, told = 0, big = 0;
-    for (let i = 0; i < p.n; i++) { const a = this.rec(i, 'A'), b = this.rec(i, 'B'); if (p.slots[i] === 'y') { y++; if (a.ch === b.ch) match++; } if (a.fav || b.fav) fav++; if (a.pass || b.pass) passed++; if (p.slots[i] === 'q' && !a.pass && !b.pass) told++; if (this.hearts(i) >= 3) big++; }
-    return { win: stars > 0, stars, score: Math.round(w.got * 100 + fav * 40 + match * 60 + (p.depth - 1) * 100), sync: Math.round(Math.min(100, 38 + w.k * 52 + (y ? match / y * 10 : 5))), w, match, y, fav, passed, told, big };
+    const p = this.plan, w = this.warm(), stars = w.k >= THREE ? 3 : w.k >= TWO ? 2 : w.k >= WIN ? 1 : 0; let match = 0, y = 0, fav = 0, passed = 0, told = 0, big = 0, sr = 0, seri = 0;
+    for (let i = 0; i < p.n; i++) { const a = this.rec(i, 'A'), b = this.rec(i, 'B'); if (p.slots[i] === 'y') { y++; if (a.ch === b.ch) match++; } if (a.fav || b.fav) fav++; if (a.pass || b.pass) passed++; if (p.slots[i] === 'q' && !a.pass && !b.pass) told++; if (this.hearts(i) >= 3) big++; sr = a.pass || b.pass ? 0 : sr + 1; seri = Math.max(seri, sr); }
+    return { win: stars > 0, stars, score: Math.round(w.got * 100 + fav * 40 + match * 60 + (p.depth - 1) * 100), sync: Math.round(Math.min(100, 38 + w.k * 52 + (y ? match / y * 10 : 5))), w, match, y, fav, passed, told, big, seri, cesur: { A: this.cesur('A'), B: this.cesur('B') } };
   }
 
   // ---------- eylemler (hepsi yalnızca kendi kaydını yazar, aşamayı denetler) ----------
@@ -61,7 +72,11 @@ export class Logic {
   mineNext(i) { return i + 1 >= this.plan.n ? this.me === 'A' : this.performer(i + 1) === this.me; }
   draw(pile) { const i = this.idx; if (this.stage() !== 'draw' || !this.mine) return false; this.put(i, { p: this.plan.slots[i] === 'q' ? pile : 'X' }); return true; }
   swap() { const i = this.idx; if (this.stage() !== 'answer' || !this.mine || !this.swaps()) return false; this.put(i, { sw: (this.rec(i, this.me).sw || 0) + 1 }); return true; }
-  pass() { const i = this.idx; if (this.stage() !== 'answer' || !this.mine || !this.passes()) return false; this.put(i, { pass: 1 }); return true; }
+  pass() { const i = this.idx; if (this.stage() !== 'answer' || !this.mine || !this.passes()) return false; this.put(i, { pass: 1, pt: +this.ctx.time().toFixed(2) }); return true; }
+  /** Pas geçen: “yaptım” */
+  cezaYap() { const i = this.idx; if (this.stage() !== 'ceza' || !this.mine || !this.cezaDurdu() || this.rec(i, this.me).cy) return false; this.put(i, { cy: 1 }); return true; }
+  /** Partneri: 1 ceza ödendi, 2 affettim */
+  cezaOnay(v) { if (this.stage() !== 'ceza' || this.mine || !this.cezaDurdu()) return false; this.put(this.idx, { cok: v }); return true; }
   /** a: {m:'t', x} yazı | {m:'v', v, d, w} ses | {m:'s'} sözlü/yapıldı */
   answer(a) { const s = this.stage(); if (!this.mine || !['answer', 'follow'].includes(s)) return false; this.put(this.idx, s === 'follow' ? { fa: a } : { ans: a }); return true; }
   ask(q) { if (this.stage() !== 'rate' || this.mine || this.rec(this.idx, this.me).q) return false; this.put(this.idx, { q }); return true; }

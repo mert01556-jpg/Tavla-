@@ -36,7 +36,7 @@
 | Sis | bir oyuncu yakınını, öteki bütün haritayı görür |
 | Hayalet | dokunursa 2 sn dondurur, −5 sn; partnerin ışığı durdurur |
 
-## Bölümler (60)
+## Bölümler (70)
 | Biyom | Bölümler | Yıldız kilidi | Yenilik |
 |---|---|---|---|
 | Fısıldayan Orman | 1–10 | 0 | renk perdesi, plaka, hece kapısı, kol, çift yönlü kol |
@@ -45,6 +45,7 @@
 | Mercan Şehri | 31–40 | 36 | sahte harf, gizli kelime, ayna harf |
 | Gökyüzü Bahçesi | 41–50 | 50 | sis (sırayla B ve A'da), üçlü köprü, çift oda |
 | Ay Mabedi | 51–60 | 66 | hayalet ve ışık, hepsinin karışımı |
+| Zaman Kulesi | 61–70 | 84 | en zorları: bütün mekanikler, uzun kelimeler |
 
 Her bölümün 3 hazır haritası vardır; harita ve kelime tohumdan seçilir, tekrar oynayınca değişir. Kelime listesi 564 kelime ve ipucu cümlesidir (`words.js`).
 
@@ -89,3 +90,18 @@ Kalan süre = sınır − ortak oyun saati − cezalar. Sonucu yalnız hakem `fi
 `index.js` giriş · `setup.js` bölüm, kelime, süre, öğretici metin · `core.js` oyuncu mantığı · `agent.js` otomatik oyuncu ve bot · `model.js` kurallar ve yol bulma · `planner.js`, `planwork.js` çözücü işçisi · `world.js`, `stone.js`, `props.js` 3B sahne · `hud.js`, `style.css` arayüz · `levels.js`, `words.js`, `data.js` içerik · `gen/` üretim ve doğrulama (oyun çalışırken yüklenmez).
 
 Taş, zemin ve yosun dokuları Poly Haven (CC0): rock_face_03, grey_stone_path, concrete_moss. Duvarlardaki rünler tek çizim çağrısıdır (`runeMesh`): yanından geçince parlar, hece tamamlanınca bir an, kelime tamamlanınca kalıcı altın olur; harfe benzeyen rün kullanılmaz. Bitkiler, taş işçiliği, işaretler ve ışıklar kodla üretilir.
+
+## Yarış (sürüm 2)
+
+Menüde “Yarış” sekmesi (bölüm 0, `params:{yaris:1|3|5}` = tur sayısı). İki oyuncu aynı simetrik labirentte **kendi kelimesinin** harflerini sırayla toplar, altın kalbe ilk varan turu alır. Sandıklardan güç çıkar: Buz (rakip donar), Sis (rakibin görüşü kapanır), Kanat (hızlanma), Hırsız (son harfini geri düşürür). Sonuç `finish({vs:true, winner, points, rounds})`.
+
+| Dosya | Görev |
+|---|---|
+| `yaris.js` | Yarış mantığı: labirent üretimi, tur, puan, güçler |
+| `yarisgor.js` | Yarış görünümü ve HUD |
+| `guc.js` | Güç tanımları ve simgeleri |
+| `soz.js` | Atışma sözleri (birlikte 12, yarış 13 an) |
+| `menu.js` | “Birlikte” ve “Yarış” sekmeleri |
+
+Birlikte oynanan bölümlerin sonucunda kimin daha çok harf topladığı ve kimin daha az tökezlediği dostça gösterilir.
+Menü görselleri `assets/games/maze/b-<biyom>.webp` oyunun kendi sahnesinden alınmıştır.

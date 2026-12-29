@@ -1,0 +1,15 @@
+// Mor ışıkta parlayan izler (prosedürel): ayak, el, parmak, leke, yazi, surukleme, ok
+import { rng } from '../../core/util.js';
+export function izCiz(o, tohum) {
+  const c = document.createElement('canvas'), w = c.width = 260, H = c.height = 200, g = c.getContext('2d'), r = rng(tohum); g.translate(w / 2, H / 2); g.strokeStyle = g.fillStyle = '#9dfff0'; g.shadowColor = '#2ff5e0'; g.shadowBlur = 14; g.lineCap = 'round';
+  const blob = (x, y, rx, ry, a = 0) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); for (let i = 0; i <= 16; i++) { const t = i / 16 * 6.283, k = 1 + (r() - .5) * .16; g.lineTo(Math.cos(t) * rx * k, Math.sin(t) * ry * k); } g.closePath(); g.fill(); g.restore(); };
+  const T = {
+    ayak() { for (const [x, y, a] of [[-70, 34, -.12], [0, -26, .1], [72, 26, -.06]]) { g.save(); g.translate(x, y); g.rotate(a + 1.45); g.globalAlpha = .85; g.beginPath(); g.ellipse(0, -16, 15, 27, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, 30, 11, 14, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; g.shadowBlur = 0; g.lineWidth = 2.6; for (let i = -38; i < 44; i += 7) { g.beginPath(); g.moveTo(-17, i + 4); g.lineTo(0, i - 3); g.lineTo(17, i + 4); g.stroke(); } g.restore(); } },
+    el() { g.globalAlpha = .85; blob(0, 26, 34, 36); const f = [[-34, -6, -.5, 30], [-17, -36, -.16, 38], [3, -42, .02, 42], [22, -36, .18, 38], [44, 14, .95, 28]]; for (const [x, y, a, l] of f) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 8.5, l * .56, 0, 0, 7); g.fill(); g.restore(); } g.globalCompositeOperation = 'destination-out'; g.shadowBlur = 0; g.lineWidth = 2; for (let i = 0; i < 26; i++) { g.beginPath(); const x = (r() - .5) * 90, y = (r() - .5) * 130; g.arc(x, y, 8 + r() * 26, r() * 6, r() * 6 + 1.4); g.stroke(); } },
+    parmak() { g.lineWidth = 3.4; g.globalAlpha = .95; for (let i = 0; i < 9; i++) { g.beginPath(); for (let t = 0; t <= 40; t++) { const a = t / 40 * 6.283, k = 5 + i * 7.4 + Math.sin(a * 2 + i) * 2.2; if (r() < .05) { g.stroke(); g.beginPath(); } g.lineTo(Math.cos(a) * k * .8 + Math.sin(i) * 2, Math.sin(a) * k * 1.12); } g.stroke(); } },
+    leke() { g.globalAlpha = .75; blob(0, 0, 52, 30, r() * 3); for (let i = 0; i < 22; i++) { const a = r() * 6.28, d = 40 + r() * 70; blob(Math.cos(a) * d, Math.sin(a) * d * .6, 2 + r() * 9, 2 + r() * 7); } },
+    surukleme() { g.globalAlpha = .6; g.lineWidth = 9; for (const k of [-16, 14]) { g.beginPath(); g.moveTo(-118, k + 18); g.bezierCurveTo(-50, k - 20, 40, k + 34, 116, k - 14); g.stroke(); } },
+    yazi() { let s = 46; g.font = `700 ${s}px DedHand`; const m = o.metin || '?'; while (g.measureText(m).width > 236 && s > 18) g.font = `700 ${--s}px DedHand`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.rotate(-.05); g.fillText(m, 0, 0); g.globalAlpha = .4; g.lineWidth = 2; g.beginPath(); g.moveTo(-90, s * .6); g.lineTo(96, s * .55); g.stroke(); },
+    ok() { g.lineWidth = 10; g.beginPath(); g.moveTo(-90, 10); g.quadraticCurveTo(0, -34, 80, 0); g.moveTo(48, -30); g.lineTo(82, 0); g.lineTo(42, 24); g.stroke(); },
+  }; (T[o.iz] || T.leke)(); return c;
+}

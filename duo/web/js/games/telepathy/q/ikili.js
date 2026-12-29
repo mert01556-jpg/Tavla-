@@ -121,4 +121,32 @@ Köprü mü, vapur mu?|bridge Köprü|ship Vapur
 Kahve falı mı, yıldız falı mı?|coffee Kahve falı|star Yıldız falı
 Uçan halı mı, zaman makinesi mi?|wind Uçan halı|hourglass Zaman makinesi
 Yastık savaşı mı, kar topu mu?|bed Yastık savaşı|snowflake Kar topu
+Künefe mi, magnolia mı?|cheese Künefe|flower Magnolia
+Çizgi film mi, belgesel mi?|clapperboard Çizgi film|globe Belgesel
+Çekirdek aile mi, kalabalık sofra mı?|house Çekirdek aile|users Kalabalık sofra
+Vapurda içerisi mi, güverte mi?|coffee İçerisi|wind Güverte
+Kestane şekeri mi, lokum mu?|nut Kestane şekeri|candy Lokum
+Saklambaç mı, yakar top mu?|eye-off Saklambaç|volleyball Yakar top
+Fısıldamak mı, haykırmak mı?|ear Fısıldamak|megaphone Haykırmak
+Kahraman mı, kötü karakter mi?|shield Kahraman|skull Kötü karakter
+Kedi videosu mu, yemek videosu mu?|cat Kedi videosu|chef-hat Yemek videosu
+Ada tatili mi, dağ evi mi?|tree-palm Ada tatili|mountain-snow Dağ evi
+Kahvenin yanına kurabiye mi, kek mi?|cookie Kurabiye|cake-slice Kek
+Saat takmak mı, bileklik mi?|clock Saat|gem Bileklik
+Yağmurda ıslanmak mı, sıcakta terlemek mi?|cloud-rain Islanmak|thermometer-sun Terlemek
+Korsan gemisi mi, uzay gemisi mi?|ship Korsan gemisi|rocket Uzay gemisi
+Ön koltuk mu, arka koltuk mu?|car Ön koltuk|sofa Arka koltuk
+Bulmaca mı, bilgi yarışması mı?|puzzle Bulmaca|graduation-cap Bilgi yarışması
+Çiçek mi, çikolata mı?|flower Çiçek|chocolate-bar Çikolata
+Hikâye anlatan mı, fotoğraf çeken mi?|message-circle Hikâye anlatan|camera Fotoğraf çeken
+Kar tatili mi, okul gezisi mi?|snowflake Kar tatili|bus Okul gezisi
+Bulut mu, gökkuşağı mı?|cloud Bulut|rainbow Gökkuşağı
+Yatakta kahvaltı mı, sahilde akşam yemeği mi?|bed Yatakta kahvaltı|waves-horizontal Sahilde yemek
+Sır vermek mi, sır öğrenmek mi?|lock Sır vermek|key Sır öğrenmek
+Soru sormak mı, cevap vermek mi?|circle-help Soru sormak|message-circle Cevap vermek
+Kaktüs mü, orkide mi?|sprout Kaktüs|flower-2 Orkide
+Bisküviyi çaya batırmak mı, kuru yemek mi?|coffee Çaya batırmak|cookie Kuru yemek
+Gıdıklamak mı, yanak sıkmak mı?|feather Gıdıklamak|hand Yanak sıkmak
+Dedektif mi, hırsız mı?|search Dedektif|hat-glasses Hırsız
+Kazanmak mı, eğlenmek mi?|trophy Kazanmak|party-popper Eğlenmek
 `;

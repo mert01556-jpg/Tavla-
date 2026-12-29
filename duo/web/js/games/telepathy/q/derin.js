@@ -48,4 +48,14 @@ export default `
 {ad} {es:in} hayatında en çok ne olmak ister?|house Liman|flame Kıvılcım|laugh Kahkaha|compass Pusula|>Partneriniz şu an hayatınızda bunlardan hangisi? Neden?
 {ad} bir yılını tek kelimeyle anlatsa?|sprout Büyüme|flame Mücadele|heart Sevgi|wind Değişim|>Gelecek yıl için birlikte bir kelime seçin.
 {ad} gece uyumadan önce neyi duymak ister?|heart "Yanındayım"|moon "Yarın güzel olacak"|message-circle Günün hikâyesini|volume-x Hiçbir şey, nefes yeter|>Bu gece birbirinize söyleyeceğiniz son cümleyi seçin.
+{ad} {es:in} yanında hangi hâlini en rahat gösterir?|laugh Saçmalayan hâlini|droplets Ağlayan hâlini|zzz Yorgun hâlini|sparkles Hayal kuran hâlini|>Birbirinizin yanında bıraktığınız ilk maskeyi anlatın.
+{ad} hangi konuda "beni yanlış anlıyorlar" der?|volume-x Sessizliği konusunda|laugh Şakaları konusunda|face-neutral Mesafeli durması konusunda|heart Fazla ilgisi konusunda|>Birbirinizi ilk başta nerede yanlış anladınız?
+{ad} için bu ilişkinin en cesur anı hangisiydi?|message-circle İlk itiraf|users Aileye söylemek|handshake Zor bir kavgadan dönmek|map Birlikte plan yapmak|>O anın birer dakikasını kendi gözünüzden anlatın.
+{ad} beş yıl sonraki kendisine ne sormak ister?|smile "Mutlu musun?"|heart "Hâlâ birlikte miyiz?"|rocket "Yaptın mı o şeyi?"|zzz "Dinlenmeyi öğrendin mi?"|>Beş yıl sonraki size birer cümle bırakın.
+{ad} birinin sevgisini en çok nereden anlar?|clock Ayırdığı zamandan|ear Hatırladığı ayrıntılardan|hand-heart Dokunuşundan|shield Zor günde yanında oluşundan|>Partnerinizin fark etmediğinizi sandığı bir inceliğini söyleyin.
+{ad} hangi yükü tek başına taşımaya alışkın?|wallet Para kaygısını|users Ailesinin dertlerini|clock Gelecek telaşını|heart-crack Eski bir kırgınlığı|>Bu yükün küçük bir parçasını bu hafta nasıl paylaşabilirsiniz?
+{ad} en çok ne zaman "iyi ki" der?|house Eve dönünce|laugh Birlikte gülerken|cloud-rain Zor bir gün bitince|images Eski fotoğraflara bakınca|>Bugün için birer "iyi ki" söyleyin.
+{ad} {es:den} ne duyunca bütün gün gülümser?|star "Seninle gurur duyuyorum"|heart "Özledim"|laugh Kendisine özel bir şaka|hand-heart "Sen olmasan yapamazdım"|>O cümleyi şimdi, göz göze ya da sesli söyleyin.
+{ad} sınır koymakta en çok kime zorlanır?|users Ailesine|briefcase İşine ya da okuluna|heart {es:e}|user Yakın arkadaşlarına|>Birbirinize hangi konuda "hayır" demek daha kolay olsun istersiniz?
+{ad} için birlikte yaşlanmak neye benzer?|coffee Aynı masada binlerce çaya|footprints Yavaşlayan ama bitmeyen yürüyüşe|book Birlikte yazılan kitaba|laugh Hep aynı şakaya gülmeye|>Yetmiş yaşınızdaki bir pazar gününü birlikte hayal edin.
 `;

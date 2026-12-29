@@ -6,7 +6,8 @@ import { session } from '../core/session.js';
 import { audio } from '../core/audio.js';
 import { haptic, saveImage, shareText, isApp } from '../core/native.js';
 import { gameById } from '../games/registry.js';
-import { css, sky, addDock, A, AY, dateTR, wheel, shrink, pickFile, burst, calm, thumb, dropThumb, unmem, patch } from './lf-kit.js';
+import { css, addDock, A, AY, dateTR, wheel, shrink, pickFile, burst, calm, thumb, dropThumb, unmem, patch } from './lf-kit.js';
+import { lifeSky } from './sh-sky.js';
 import './lf-live.js';
 import { record, player, stopPlayers, micError, mmss1, MAX } from './lf-rec.js';
 import { memCard } from './lf-memcard.js';
@@ -75,7 +76,7 @@ function viewer(list, start, host, onEnd) {
 }
 
 export async function mount(el, params, app) {
-  const self = app.cur; await css(); el.classList.add('ab'); let tab = params?.tab || 'all', V = null, stale = false; const sc = h('div.scroll.fill.ab-sc'), stop = [sky(el, { scroll: sc, seed: 41, tint: ['#2a3f8a', '#8a3a5c'], aurora: false })], tabs = h('div.ab-tabs.scroll'), body = h('div.ab-body'), cnt = h('p.dim'), fab = h('button.ab-fab', { 'aria-label': 'Anı ekle', onclick: () => { audio.sfx('tap'); haptic.tap(); addSheet(); } }, icon('plus', 30));
+  const self = app.cur; await css(); el.classList.add('ab'); let tab = params?.tab || 'all', V = null, stale = false; const sc = h('div.scroll.fill.ab-sc'), stop = [lifeSky(el, 'album', { scroll: sc })], tabs = h('div.ab-tabs.scroll'), body = h('div.ab-body'), cnt = h('p.dim'), fab = h('button.ab-fab', { 'aria-label': 'Anı ekle', onclick: () => { audio.sfx('tap'); haptic.tap(); addSheet(); } }, icon('plus', 30));
   const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target._load(); io.unobserve(e.target); } }, { root: sc, rootMargin: '500px' }); stop.push(() => io.disconnect());
   sc.append(h('header.ab-top', h('div.grow', h('h2', 'Anılar'), cnt)), tabs, body); el.append(sc, fab); sc.addEventListener('scroll', () => tabs.classList.toggle('stuck', sc.scrollTop > tabs.offsetTop - 4 && sc.scrollTop > 60), { passive: true });
   const drawTabs = all => tabs.replaceChildren(...TABS.map(([id, t, ic, f]) => { const n = all.filter(f).length; return h('button.ab-tab', { class: id === tab ? 'on' : '', 'aria-pressed': id === tab, onclick: e => { if (tab === id) return; tab = id; audio.sfx('page'); haptic.tap(); draw(true); tabs.children[TABS.findIndex(x => x[0] === id)]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } }, icon(ic, 18), t, n > 0 && id !== 'all' && h('i', n)); }));

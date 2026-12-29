@@ -31,6 +31,7 @@ export function buildPlan(ctx) {
   if (mode === 'klasik') { const cats = (ctx.params?.cats || []).filter(c => SOLO_CATS.includes(c)); for (let i = 0; i < 10; i++) add('k', { cats: cats.length ? cats : SOLO_CATS, m: i === 9 ? 'x' : '' }); }
   else if (mode === 'yildirim') for (let i = 0; i < 14; i++) add('i', { m: i === 13 ? 'x' : '' });
   else if (mode === 'kim') for (let i = 0; i < 12; i++) add('m', { m: i === 11 ? 'x' : '' });
+  else if (mode === 'iddia') { for (const k of 'kkkkckkkk') add(k, { m: k === 'k' ? 'e' : '' }); add('c', { m: 'x' }); }
   else if (mode === 'derin') for (let i = 0; i < 6; i++) add('d');
   else if (mode === 'bizim') {
     const seen = new Set(ctx.progress.get((ctx.solo ? 'solo/' : 'seen/') + 'c', [])), all = customList(), fresh = all.filter(q => !seen.has(q.id)), list = [...r.shuffle(fresh), ...r.shuffle(all.filter(q => seen.has(q.id)))].slice(0, 10);

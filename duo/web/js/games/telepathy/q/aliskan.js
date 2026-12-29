@@ -42,4 +42,14 @@ export default `
 {ad} kazanınca nasıl olur?|party-popper Zafer dansı yapar|smile Alçak gönüllüdür|crown Bir hafta hatırlatır|handshake Hemen rövanş teklif eder
 {ad} kaybedince nasıl olur?|repeat "Bir daha!" der|gavel Kuralları tartışır|heart Kazananı kutlar|face-neutral "Umurumda değildi" der
 {ad} hangi kelimeyi çok kullanır?|circle-help "Şey"|sparkles "Aynen"|laugh "Yok artık"|clock "Birazdan"
+{ad} grup fotoğrafında nerede durur?|crown Tam ortada|camera Fotoğrafı çeken odur|users En arkada, parmak ucunda|eye-off Gözü hep kapalı çıkar
+{ad} mesaj yazarken nasıldır?|message-circle Tek uzun paragraf|messages-square Kelime kelime on mesaj|smile Bol emojili|mic Ses kaydı, en az iki dakika
+{ad} film seçerken ne kadar oyalanır?|zap Bir dakika, ilk gördüğünü|hourglass Filmin kendisi kadar|repeat Yine bildiği filmi açar|heart Seçimi {es:e} bırakır
+{ad} gülerken ne olur?|volume-2 Bütün apartman duyar|volume-x Sesi çıkmaz, sadece sarsılır|droplets Gözünden yaş gelir|hand Yanındakine vurur
+{ad} heyecanlı bir haberi nasıl anlatır?|clapperboard Baştan, bütün ayrıntılarıyla|zap Sonunu hemen söyler|circle-help "Tahmin et!" diye başlar|phone-call Bekleyemez, arar
+{ad} hangi bahaneyi en çok kullanır?|car "Trafik vardı"|battery-low "Şarjım bitmişti"|zzz "Uyuyakalmışım"|eye-off "Görmemişim"
+{ad} sırada beklerken biri öne geçse ne yapar?|gavel Kibarca uyarır|face-angry Bakışlarıyla anlatır|megaphone Yüksek sesle söylenir|face-neutral Boş verir
+{ad} dans ederken imzası nedir?|person-arms-spread Kontrolsüz kollar|footprints Tek adım, bütün gece|music Sözleri söyleyen dudaklar|star Beklenmedik bir figür
+{ad} yeni tanıştığı biriyle ilk ne konuşur?|cloud Hava durumunu|laugh Bir şaka patlatır|circle-help Soru üstüne soru sorar|ear Dinler, az konuşur
+{ad} kahve ya da çay molasında ne yapar?|smartphone Kısa videolara dalar|messages-square Sohbet eder|sun Hava almaya çıkar|cookie Yanına bir şey yemeden olmaz
 `;

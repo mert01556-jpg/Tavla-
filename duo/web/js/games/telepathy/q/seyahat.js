@@ -42,4 +42,14 @@ Tatilde sağanak başladı. {ad} ne önerir?|landmark Müzeye gidelim|gamepad-2 
 {ad} yıllar sonra aynı tatil yerine döner mi?|repeat Her yıl aynı yere|globe Asla, dünya büyük|heart Anısı güzelse evet|utensils O balıkçı için evet
 {ad} seyahatten en çok hangi alışkanlıkla döner?|languages Yeni bir kelimeyle|utensils Yeni bir tarifle|wallet Boş bir cüzdanla|images Dolu bir hafızayla
 {ad} karavanla yola çıksa ilk ne asar?|lamp Işık zinciri|image Bir fotoğraf|map Dünya haritası|flower Küçük bir saksı
+{ad} yolculuk şarkı listesini nasıl hazırlar?|list-music Günler öncesinden, saatine göre|dices Karışık çal der geçer|mic-vocal Bağıra bağıra söylenecekleri seçer|radio Radyoya güvenir
+{ad} müze gezerken nasıldır?|headphones Sesli rehberi sonuna kadar dinler|camera Yalnız fotoğraf çeker|person-running On dakikada çıkışı bulur|sofa Bulduğu ilk banka oturur
+{ad} yabancı bir şehirde yemek yerini nasıl seçer?|star Bin yorum okur|users Kalabalık olana girer|footprints Kokunun peşinden gider|hamburger Bildiği zincire sığınır
+{ad} İstanbul’da bir gün geçirse nereden başlar?|ship Vapurdan|bird Martılara simit atmaktan|landmark Tarihî yarımadadan|coffee Boğaz’da bir kahveden
+{ad} yol boyunca en çok hangi soruyu sorar?|clock "Ne kadar kaldı?"|utensils "Nerede yiyeceğiz?"|toilet "Bir mola versek mi?"|camera "Şurada dursak mı?"
+{ad} otel odasına girince ilk ne yapar?|bed Kendini yatağa atar|sun Perdeyi açıp manzaraya bakar|bath Banyodaki küçük şampuanları sayar|wifi Wi-Fi şifresini sorar
+{ad} çadırda gece bir ses duydu. Ne yapar?|flashlight Feneri kapıp bakar|heart {es:e} yapışır|zzz Duymamış gibi yapar|bug Bütün hayvanları aklından geçirir
+{ad} dönüş günü nasıl olur?|heart-crack Hüzünlü, bir gün daha ister|house Evini özlemiştir|luggage Bavul kapanmıyor diye savaşır|calendar-days Sonraki tatili planlar
+{ad} tatilde hangi alışverişe dayanamaz?|magnet Magnete|perfume-bottle Yerel sabun ve kokulara|candy Yöresel tatlılara|hat-glasses Bir daha takmayacağı şapkaya
+{ad} harita okurken nasıldır?|compass Doğuştan pusula|repeat Haritayı döndürür de döndürür|megaphone "Sağ mı, sol mu?" diye bağırır|smartphone Telefonun sesine teslim olur
 `;

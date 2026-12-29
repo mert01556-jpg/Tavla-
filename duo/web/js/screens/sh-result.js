@@ -8,6 +8,7 @@ import { session } from '../core/session.js';
 import { runtime } from '../core/runtime.js';
 import { totalStars } from '../core/progress.js';
 import { burst } from './sh-sky.js';
+import { createAtisma } from '../shared/atisma.js';
 import { loadLevels, isUnlocked, countUp, heartIcon, worldArt, pName } from './sh-lib.js';
 
 const WIN = { 3: ['Kusursuz uyum!', 'Tek kalp gibiydiniz!', 'İşte bu!'], 2: ['Harikasınız!', 'Çok iyiydiniz!', 'Ne güzel oynadınız!'], 1: ['Başardınız!', 'Birlikte geçtiniz!', 'Oldu işte!'], 0: ['Başardınız!'] };
@@ -32,6 +33,7 @@ export function resultView(d, r, rw, again) {
     note.textContent = d.peerLeft ? `${pName()} menüye döndü. Devam edersen onu yeniden çağırırsın.` : need > 0 ? `Sonraki kısım için ${need} yıldız daha toplayın.` : ''; note.hidden = !note.textContent;
     const rp = btn(win ? 'Tekrar' : 'Yeniden deneyelim', () => again(d.level), { cls: win && open ? 'ghost grow' : 'primary block big', ic: 'rotate-ccw' }), mn = btn('Menü', () => runtime.leave(), { cls: win && open ? 'ghost grow' : 'ghost block', ic: 'map', sfx: 'back' });
     acts.replaceChildren(...(open ? [btn('Sonraki bölüm', () => again(n), { cls: 'primary block big', ic: 'arrow-right', sfx: 'go' }), h('div.row', rp, mn)] : [rp, mn])); };
+  const at = createAtisma(d.ctx, { host: el, cevapsiz: true }); acts.before(at.kalici(win ? 'takim' : 'olmadi', 'ben'));
   acting(); loadLevels(d.game).then(x => { L = x; acting(); }); const offS = store.on('change', () => { clearTimeout(offS.t); offS.t = setTimeout(acting, 120); }), offR = runtime.on('ready', acting);
   const pos = (n, dx = .5, dy = .5) => { const a = n.getBoundingClientRect(), b = el.getBoundingClientRect(); return [a.left - b.left + a.width * dx, a.top - b.top + a.height * dy]; };
   (async () => {
@@ -45,5 +47,5 @@ export function resultView(d, r, rw, again) {
     for (let i = 0; i < 8; i++) { const f = h('i.rs-fly', heartIcon(20)); el.append(f); const c = (Math.random() - .5) * 150; f.animate([{ transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x0 + c}px,${y0 - 60 - Math.random() * 40}px) scale(1.15)`, opacity: 1, offset: .35 }, { transform: `translate(${x1}px,${y1}px) scale(.6)`, opacity: .9 }], { duration: 760, delay: i * 65, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'both' }).onfinish = () => { f.remove(); if (dead) return; audio.sfx('coin', { vol: .45, pitch: 1 + i * .05 }); bal.textContent = fmt(from + (end - from) * (i + 1) / 8); if (i === 7) { bal.textContent = fmt(store.hearts); chip.classList.add('bump'); } }; }
     await sleep(1450); if (dead) return; if (up || store.level.level > rw.levelBefore) { lvl.querySelector('b').textContent = store.level.level; lvl.hidden = false; audio.sfx('unlock'); haptic.big(); burst(el, ...pos(lvl), { n: 40, v: 260 }); }
   })();
-  return { el, stop() { dead = true; offS(); offR(); clearTimeout(offS.t); } };
+  return { el, stop() { dead = true; at.destroy(); offS(); offR(); clearTimeout(offS.t); } };
 }

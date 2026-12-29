@@ -6,12 +6,14 @@ Kod: `web/js/games/telepathy/` · Varlıklar: `web/assets/games/telepathy/`
 
 | Dosya | Görev |
 |---|---|
-| `levels.js` | 40 bölümlük yolculuk + 5 serbest oyun (41–45), yıldız eşikleri, `renderMenu` köprüsü |
+| `levels.js` | 40 bölümlük yolculuk + 6 serbest oyun (41–46; 46 = İddia), yıldız eşikleri, `renderMenu` köprüsü |
 | `menu.js` | Kurulum ekranı: serbest oyunlar, yolculuk, konu seçimi, uyum haritası, soru yazma |
-| `bank.js`, `q/*.js` | 699 soru, ad/ek yerleştirme, çiftin sorularına çizim eşleme |
+| `bank.js`, `q/*.js` | 862 soru, ad/ek yerleştirme, çiftin sorularına çizim eşleme |
 | `plan.js` | Tur planı (kurucu), görülmüş soru takibi, sonuç, puan ve unvan hesabı (saf fonksiyonlar) |
 | `index.js` | Oyun ekranı, kurucu hakem, açılış animasyonu, bot, test kancaları |
 | `report.js` | Oyun sonu raporu ve albüm kartı |
+| `iddia.js` | İddia kartları (40), puan, kim kimi tanıyor sayacı, borç senedi |
+| `soz.js` | Atışma sözleri (14 an) ve hazır sözler |
 | `fx.js`, `style.css` | Parçacık, iz, nabız çizgisi, arka plan; görünüm |
 
 ## Soru bankası
@@ -48,7 +50,7 @@ Ekler: `*` altın tur (iki kat ağırlık), `!` “Kalbim Emin” (tahmin eden i
 | Zıt Kutuplar | 25–32 | Ters Telepati, kısalan süre | %44–50 | 30 yıldız |
 | Tek Kalp | 33–40 | Bütün mekanikler karışık | %48–58 | 44 yıldız |
 
-Serbest oyunlar: Klasik (10 tur, konu seçilir), Yıldırım (14 tur, 6 sn), Kim Daha? (12), Derin Bağ (6, süresiz), Bizim Sorularımız (en az 3 soru yazılınca açılır, en çok 10 soru gelir; 5’ten azsa bankadan tamamlanır; “Ben cevaplarım” türü soruyu her zaman yazan kişi cevaplar).
+Serbest oyunlar: **İddia** (aşağıda), Klasik (10 tur, konu seçilir), Yıldırım (14 tur, 6 sn), Kim Daha? (12), Derin Bağ (6, süresiz), Bizim Sorularımız (en az 3 soru yazılınca açılır, en çok 10 soru gelir; 5’ten azsa bankadan tamamlanır; “Ben cevaplarım” türü soruyu her zaman yazan kişi cevaplar).
 
 ## Ağ ve senkron veri modeli
 
@@ -94,3 +96,12 @@ Kalıcı kayıt (`ctx.progress`): `seen/<havuz>` görülen sorular (havuz bitmed
 ## Arayüz bileşenleri
 
 Üst panel (iki profil, tur ve durum) · rol etiketi · soru · 4’lü / alt alta 2’li (“ya da” düğümlü) / portreli kişi kart ızgarası · nabız çizgili süre · sonuç satırı ve dolan “Devam” · uyum çubuğu (yıldız eşikli, seri çarpanlı) · tepki düğmeleri ve “İpucu Ver / İste” · tur kalpleri · konuşma balonu · tanıtım kartı · sohbet kartı · ipucu yazma penceresi · rapor ekranı.
+
+## İddia (sürüm 2)
+
+1. Üç iddia kartı açılır, ikisi 20 sn içinde birer kart seçer. Aynı kartsa kabul; farklıysa kura çekilir. Çiftin kendi yazdığı iddialar da kartların arasına karışır, en az bir kart uzaktan da ödenebilir.
+2. 10 tur: sırayla birbirini tahmin etme, araya karşılıklı turlar, sonda altın tur. Doğru tahmin 1 puan, “Kalbim Emin” ile 2 puan; emin olup yanılmak ötekine puan yazar.
+3. Çok bilen kazanır. Borç senedi çıkar, borç **İddia defteri**ne yazılır (`g/telepathy/borc`), ödenince işaretlenir. Bitirilen İddia yolculuğa 3 yıldız katar.
+
+Ortak anahtarlar: `bk` kartlar (A), `bA`/`bB` seçimler (kendi rolü), `bet` sonuç (A). Kalıcı: `bil {A:[doğru, toplam], B:[…]}` bütün oyunlarda birikir ve menüde “Kim kimi daha iyi tanıyor?” olarak durur; `iddiam` çiftin kendi iddiaları.
+Sonuç `finish({vs:true, winner, points, extra:{bahis}})` ile verilir. Kabuğun rastgele bahsi bu sonuçta `tp-bahis` sınıfıyla gizlenir.

@@ -42,4 +42,19 @@ Birbirimize en çok ne söyleriz?|clock "Neredesin?"|utensils "Aç mısın?"|hea
 Birlikte bir kitap yazsak adı ne olur?|map "Yolu Yine Karıştırdık"|utensils "Ne Yesek?"|heart "İki Kişilik Dünya"|laugh "Bunu Sakın Anlatma"
 Bizim için "ev" ne demek?|hand-heart Yan yana olmak|coffee Kaynayan çay|sofa Rahat bir köşe|volume-x Dışarıda kalan gürültü
 Bir zaman kapsülüne ne koyarız?|image Fotoğrafımızı|mail Birbirimize mektup|ticket İlk biletimizi|music Bir şarkı listesi
+Biz bir dizi olsak kaç sezon sürer?|infinity Bitmez, final yok|film Tek sezon ama efsane|laugh Her sezon aynı kavga|repeat Hep tekrarı izlenir
+Bizim ortak takım adımız ne olur?|zzz Uykucular|flame Son Lokma Savaşçıları|map Kaybolanlar Kulübü|crown Kumandanın Efendileri
+Birlikte mutfağa girsek ne olur?|chef-hat Restoran kapatır|flame İtfaiye gelir|cookie Hamuru çiğ yeriz|swords Kim karıştıracak savaşı
+Bizim arabamız olsa arkasında ne yazar?|heart "Arkada kalpler var"|map-pin "Yine yanlış yol"|music "Ses açık, dikkat"|utensils "Yemeğe gidiyoruz"
+Aramızdaki en komik savaş hangisi?|thermometer Klima kaç derece olsun|bed Yorgan kimde kalsın|tv Ne izleyelim|utensils Ne yiyelim
+Biz bir hava durumu olsak hangisi?|sun Güneşli, arada bulutlu|rainbow Yağmur sonrası gökkuşağı|cloud-lightning Tatlı fırtınalı|snowflake Dışarısı kar, içerisi sıcak
+Bir yapay ada alsak adını ne koyarız?|heart İkimizin adının yarısı|zzz Pijama Adası|utensils Bitmeyen Kahvaltı|volume-x Bizi Aramayın
+Bizi bir müzeye koysalar hangi bölümde oluruz?|heart-handshake Nadir bulunan ikililer|laugh Açıklanamayan sesler|sofa Koltuk uygarlığı|gem Paha biçilemezler
+Birlikte asla yapamayacağımız şey hangisi?|clock Bir yere vaktinde varmak|list-checks Alışveriş listesine uymak|volume-x Bir saat susmak|cake-slice Son dilimi paylaşmak
+Bizim gizli işaretimiz ne olsun?|eye Göz kırpmak|hand Eli üç kez sıkmak|ear Kulağa dokunmak|smile Aynı anda sırıtmak
+Bir günlüğüne hiç para harcamasak ne yaparız?|footprints Saatlerce yürürüz|gamepad-2 Evde oyun maratonu|telescope Yıldız izleriz|book-open Birbirimize kitap okuruz
+Dışarıdan bakan biri bizim için ne der?|laugh "Bunlar hep gülüyor"|swords "Kavga mı, flört mü?"|heart "Ne güzel yakışmışlar"|baby "İki çocuk büyümüş"
+Bizim zafer dansımız nasıl olur?|person-arms-spread Uçak gibi kollar açık|repeat Kendi etrafında tur|hand Çak bir beşlik ve kalça|dices Her seferinde başka
+Bir sonraki maceramız hangisi olsun?|tent Çadırda bir gece|train-front Gece treni|chef-hat Hiç denemediğimiz bir mutfak|hot-air-balloon Balonla gün doğumu
+Kavga edince bizi en çabuk ne barıştırır?|laugh Birimizin gülmesi|utensils Birlikte bir şey yemek|hand-heart Sessiz bir sarılma|cat Araya giren bir kedi videosu
 `;

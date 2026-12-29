@@ -3,6 +3,7 @@ import { h, uid, fmt } from '../../core/util.js';
 import { BANK, CATS, SOLO_CATS, COUNT, iconUrl } from './bank.js';
 import { KIND, MODS, customList, easedGoals } from './plan.js';
 import { chapters, flat, JOURNEY } from './levels.js';
+import { bilBant, borcYaz } from './iddia.js';
 import { audio } from '../../core/audio.js';
 import { haptic } from '../../core/native.js';
 
@@ -21,6 +22,8 @@ export function render(el, api) {
     const seen = Object.keys(BANK).reduce((s, c) => s + [...gp('seen/' + c, '')].filter(x => x === '1').length, 0);
     root.replaceChildren(
       h('div.tpm-hero', h('div', h('small', un ? `En iyi unvanınız • %${un.p}` : `${fmt(COUNT)} soru sizi bekliyor`), h('h3', un ? un.t : 'Birbirinizi ne kadar tanıyorsunuz?'), un ? h('p', `${fmt(seen)}/${fmt(COUNT)} soruyu birlikte gördünüz`) : null, h('button.tpm-map', { onclick: tap(mapSheet) }, icon('activity', 18), 'Uyum haritası')), h('img', { src: 'assets/games/telepathy/hero.webp', alt: '' }), h('button.tpm-go', { onclick: () => { audio.sfx('go'); haptic.ok(); api.launch(nx, {}); } }, icon('play', 22), h('span', h('small', jst ? 'Yolculuğa devam' : 'Yolculuğa başla'), h('b', `${nx}. ${flat[nx - 1].title}`)), icon('chevron-right', 22))),
+      h('button.tpm-id', { dataset: { mode: 'iddia' }, onclick: () => { audio.sfx('go'); haptic.ok(); api.launch(lvOf('iddia'), {}); } }, img('handshake'), h('div', h('small', 'Birbirinize karşı'), h('b', 'İddia'), h('span', 'Kartını seç, partnerinin aklını oku. Kaybeden borcunu öder!')), icon('chevron-right', 22)),
+      defter(), bilBant(oyuncular(), gp('bil', {}), 'Kim kimi daha iyi tanıyor?'),
       h('h4', 'Serbest oyunlar'),
       h('div.tpm-modes', MODES.map(([m, ic, a, b], i) => { const n = lvOf(m), l = flat[n - 1], cu = m === 'bizim' ? customList().length : 0; return h('button.tpm-m', { class: i === 4 ? 'w' : '', style: { '--m1': a, '--m2': b }, dataset: { mode: m }, onclick: tap(() => m === 'klasik' ? catSheet() : m === 'bizim' ? ownSheet() : api.launch(n, {})) }, img(ic), i < 4 && api.stars(n) ? stars(api.stars(n), 3, 14) : null, h('b', l.title), h('span', m === 'bizim' ? cu ? `${cu} sorunuz hazır` : 'Kendi sorularınızı yazın, birbirinizi sınayın' : l.tag)); })),
       h('h4', 'Yolculuk', h('span', `${jst}/${JOURNEY * 3} yıldız`)),
@@ -28,6 +31,18 @@ export function render(el, api) {
         return h('section.tpm-ch', { class: lock ? 'lock' : '', style: { '--cc': c.color } }, h('div.tpm-chh', h('div', h('b', c.title), h('p', c.sub)), lock ? icon('lock', 20) : h('span', icon('star', 16), `${got}/24`)),
           lock ? h('div.tpm-gate', icon('star', 16), `${c.needStars - T} yıldız daha toplayınca açılır`) : [h('div.tpm-ls', c.levels.map((l, i) => { const n = base + i + 1, s = api.stars(n), o = s > 0 || open(n); return h('button.tpm-l', { class: (s === 3 ? 'pf' : s ? 'ok' : o ? n === nx ? 'nx' : '' : 'lk') + (sel === n ? ' sel' : ''), dataset: { n }, 'aria-label': `Bölüm ${n}: ${l.title}`, onclick: () => { haptic.tap(); if (!o) { audio.sfx('bad', { vol: .5 }); toast('Önce bir önceki bölümü geçin', { ic: 'lock' }); return; } audio.sfx('pop'); sel = n; draw(); } }, h('i', { html: HEART }, h('span', o ? n : icon('lock', 18))), s ? stars(s, 3, 14) : null); })), sel > base && sel <= base + 8 ? card(sel) : null]); }));
     root.scrollTop = y;
+  }
+  const oyuncular = () => { const s = api.session, m = { name: 'Sen', ...s.me }, p = { name: 'Partnerin', ...s.partner }, a = s.side !== 'B'; return { A: { ...(a ? m : p), hue: 'cyan' }, B: { ...(a ? p : m), hue: 'pink' } }; };
+  // ---------- iddia defteri ----------
+  const borcMetni = b => { const P = oyuncular(); return b.w ? borcYaz(b.x, P[b.w === 'A' ? 'B' : 'A'].name, P[b.w].name) : `${b.ad}: berabere kaldınız, ikiniz de borçlusunuz`; };
+  function defter() { const L = gp('borc', []), acik = L.filter(b => !b.ok); return h('button.tpm-df', { onclick: tap(defterSheet) }, icon('notebook-pen', 24), h('div', h('b', 'İddia defteri'), h('span', acik.length ? `${acik.length} borç ödenmeyi bekliyor` : L.length ? 'Bütün borçlar ödendi, tertemiz' : 'Borçlar burada durur, kendi iddianı da ekle')), icon('chevron-right', 20)); }
+  function defterSheet() {
+    const box = h('div.scroll.tpd'), inp = h('input.input', { maxLength: 60, placeholder: 'Kaybeden tatlı ısmarlar', 'aria-label': 'Yeni iddia', enterKeyHint: 'done' }); let of;
+    const ekle = () => { const x = inp.value.trim().replace(/[{}<>]/g, ''); if (x.length < 4) { audio.sfx('bad', { vol: .5 }); inp.focus(); return; } store.set('g/telepathy/iddiam', [{ id: uid(6), x }, ...gp('iddiam', [])].slice(0, 20)); inp.value = ''; audio.sfx('ok'); haptic.ok(); };
+    const ciz = () => { const L = gp('borc', []), K = gp('iddiam', []); box.replaceChildren(...(L.length ? L.slice(0, 20).map(b => h('div.tpd-i', { class: b.ok ? 'ok' : '' }, img(b.ic), h('div', h('p', borcMetni(b)), h('small', new Date(b.at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) + (b.ok ? ' • ödendi' : ''))), h('button', { 'aria-label': b.ok ? 'Ödenmedi say' : 'Ödendi', onclick: () => { audio.sfx(b.ok ? 'back' : 'coin'); haptic.ok(); store.set('g/telepathy/borc', gp('borc', []).map(q => q.id === b.id ? { ...q, ok: b.ok ? 0 : 1 } : q)); } }, icon(b.ok ? 'undo-2' : 'check', 22)))) : [h('p.dim', 'Henüz borç yok. İddia oyununda kaybeden buraya yazılır, ödeyince işaretlersiniz.')]),
+      h('h4', 'Kendi iddialarınız'), h('div.tpd-e', inp, btn('Ekle', ekle, { cls: 'primary', ic: 'plus' })), ...K.map(k => h('div.tpq-i', h('div', h('b', k.x)), h('button', { 'aria-label': 'Sil', onclick: tap(() => store.set('g/telepathy/iddiam', gp('iddiam', []).filter(q => q.id !== k.id))) }, icon('trash-2', 19)))), K.length ? '' : h('p.dim', 'Ekledikleriniz seçim kartlarının arasına karışır.')); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ekle(); } }); of = store.on('change', k => typeof k === 'string' && /telepathy\/(borc|iddiam)/.test(k) && ciz()); ciz();
+    sheet((s, close) => [h('h3', 'İddia defteri'), h('p.dim', 'Ödenen borcu işaretleyin. Defter iki telefonda da aynı.'), box, btn('Tamam', () => close(), { cls: 'cyan block' })], { onClose: () => { of(); draw(); } });
   }
   function card(n) { const l = flat[n - 1], g = easedGoals(n, k => gp(k, 0), api.solo), ks = [...new Set([...l.r.matchAll(/[kbimct]/g)].map(m => m[0]))], md = [['*', 'x'], ['!', 'e'], ['~', 's']].filter(([c]) => l.r.includes(c)).map(([, k]) => MODS[k].name); return h('div.tpm-card', h('div', h('b', `${n}. ${l.title}`), h('p', `Hedef %${g[0]} uyum • ${[...l.r.matchAll(/[kbimct]/g)].length} tur`), h('p', l.tag && !/final/i.test(l.tag) ? l.tag : [...ks.map(k => KIND[k].name), ...md].slice(0, 3).join(', '))), btn('Oyna', () => api.launch(n, {}), { cls: 'primary', ic: 'play', sfx: 'go' })); }
 

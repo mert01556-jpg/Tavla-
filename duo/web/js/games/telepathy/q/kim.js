@@ -110,4 +110,24 @@ popcorn Hangimiz film başlamadan mısırı bitirir?
 undo-2 Hangimiz "ben demiştim" demeyi daha çok sever?
 siren Hangimiz ufak şeyde daha çok paniğe kapılır?
 heart-pulse Hangimiz ilk buluşmada daha heyecanlıydı?
+utensils Hangimiz "tadına bakayım" deyip tabağın yarısını yer?
+swords Hangimiz bu oyunda yenilince rövanş ister?
+hat-glasses Hangimiz sürprizi saklarken kendini ele verir?
+snowflake Hangimiz ayaklarını ötekinin sırtında ısıtır?
+clock Hangimiz "yoldayım" derken hâlâ evdedir?
+sticker Hangimiz konuşmaya daha çok çıkartma atar?
+eye Hangimiz ötekine gizlice daha çok bakar?
+shopping-cart Hangimiz sepete gizlice abur cubur atar?
+volume-2 Hangimiz horladığını asla kabul etmez?
+hand Hangimiz gıdıklanmaya daha az dayanır?
+calculator Hangimiz hesabı kafadan daha hızlı yapar?
+mic Hangimiz daha uzun ses kaydı yollar?
+heart-pulse Hangimiz ötekini daha önce fark etti?
+crown Hangimiz tartışmada son sözü söyler?
+zzz Hangimiz "gözümü dinlendiriyorum" deyip uyur?
+smartphone Hangimiz mesajı görüp cevap yazmayı unutur?
+gift Hangimiz hediyeyi gününden önce verir?
+chef-hat Hangimiz tarife uymayıp kendi bildiğini yapar?
+footprints Hangimiz yürürken hep yarım adım önde gider?
+sparkles Hangimiz nazardan daha çok korkar?
 `;

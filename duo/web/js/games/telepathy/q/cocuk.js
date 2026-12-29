@@ -42,4 +42,14 @@ export default `
 {ad} ailede çocukken hangi görevdeydi?|croissant Ekmek alma sorumlusu|tv İnsan kumanda|utensils Sofra kurma ekibi|laugh Neşe dağıtıcısı
 {ad} çocukken doğum gününde en çok neyi beklerdi?|gift Hediyeleri|cake Pastayı|users Arkadaşlarını|wand-sparkles Mumu üfleyip dilek tutmayı
 {ad} çocukken kiminle sırrını paylaşırdı?|users En yakın arkadaşıyla|book Günlüğüyle|panda Oyuncağıyla|user Kardeşi ya da kuzeniyle
+{ad} çocukken misafir gelince ne yapardı?|door-open Odasına kaçardı|star Şiir okur, alkış beklerdi|cookie İkram tabağını gözlerdi|users Misafirin çocuğuna oyuncak saklardı
+{ad} çocukken yaramazlığını nasıl gizlerdi?|user Suçu kardeşine ya da kuzenine atardı|face-neutral Masum bakardı|droplets Hemen ağlamaya başlardı|megaphone Gizleyemez, itiraf ederdi
+{ad} okul gezisinde nerede otururdu?|bus En arkada, şarkı söylerken|user Şoförün yanında|sun Cam kenarında|zzz Neresi olursa, uyurdu
+{ad} çocukken pazar akşamları ne hissederdi?|notebook Yapılmamış ödevin telaşını|bath Banyo gününün sıkıntısını|tv Son çizgi filmin hüznünü|backpack Okulu özlemenin heyecanını
+{ad} teneffüste ne yapardı?|volleyball Top peşinde koşardı|sandwich Kantin kuyruğuna dalardı|messages-square Dedikodu masası kurardı|book Sınıfta kalırdı
+{ad:in} çocukluk çizimlerinde mutlaka ne olurdu?|sun Köşede gülen bir güneş|house Bacası tüten bir ev|cat Tuhaf bacaklı bir hayvan|rocket Bir uzay gemisi
+{ad} çocukken yazlıkta ya da köyde ne toplardı?|shell Deniz kabuğu ya da taş|cherry Ağaçtan meyve|bug Böcek|flower Kır çiçeği
+{ad} küçükken büyüklerin hangi lafına inanırdı?|eye "Yüzün öyle kalır"|tree-deciduous "Çekirdek yutarsan ağaç çıkar"|bird "Kuşlar söyledi"|tv "Televizyona yakın bakma, gözün bozulur"
+{ad} çocukken sınıf başkanı olsa ne yapardı?|list-checks Konuşanları yazardı|handshake Kimseyi yazmazdı|sun Teneffüsü uzatırdı|crown Kürsüden inmezdi
+{ad} çocukken hastayken en çok neyi severdi?|soup Anne çorbasını|tv Bütün gün çizgi film izlemeyi|backpack Okula gitmemeyi|toy-brick Gelen küçük hediyeleri
 `;

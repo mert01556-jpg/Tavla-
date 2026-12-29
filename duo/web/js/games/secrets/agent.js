@@ -14,12 +14,13 @@ export class Agent {
   stop() { this.off(); }
   pick(k) { const a = SAY[k] || SAY.d; return a[(this.L.idx * 7 + this.ctx.seed + (this.ctx.role === 'A' ? 0 : 1)) % a.length]; }
   tick() {
-    const L = this.L, st = L.stage(); if (st === 'wait' || st === 'end') return; const i = L.idx, me = L.rec(i, L.me), he = L.rec(i, L.pt), t = this.ctx.time(), c = L.card(i), key = [i, st, L.mine, me.sw, he.q, (he.du || '').length, (me.du || '').length, me.rd != null, he.rd != null, L.mine ? 0 : he.zd].join();
-    if (key !== this.key) { this.key = key; const q = this.o.quick; this.at = t + (q ? .45 + (i * 7 % 5) * .08 : st === 'answer' ? 3.6 : st === 'seal' || st === 'capsule' ? 4 : st === 'done' ? 14 : st === 'draw' ? 1.9 : 2.4); }
+    const L = this.L, st = L.stage(); if (st === 'wait' || st === 'end') return; const i = L.idx, me = L.rec(i, L.me), he = L.rec(i, L.pt), t = this.ctx.time(), c = L.card(i), key = [i, st, L.mine, me.sw, he.q, he.cy, (he.du || '').length, (me.du || '').length, me.rd != null, he.rd != null, L.mine ? 0 : he.zd].join();
+    if (key !== this.key) { this.key = key; const q = this.o.quick; this.at = t + (q ? .45 + (i * 7 % 5) * .08 : st === 'answer' ? 3.6 : st === 'seal' || st === 'capsule' ? 4 : st === 'done' ? 14 : st === 'draw' ? 1.9 : st === 'ceza' ? (L.mine ? 6.5 : 2) : 2.4); }
     if (c?.duel === 'tap' && st === 'duel') { const s = L.duelStart(i); if (s != null) { const k = t - s; if (k > 0 && k < 10) { if (this.o.tap) this.o.tap(); else { this.n = this.i === i ? this.n + (this.n < k * 5.6 ? 1 : 0) : 0; this.i = i; this.ctx.state('tc', { n: this.n }); } } else if (k >= 10 && !this.o.tap && me.du == null) L.duel(this.n); return; } }
     if (t < this.at) return; const cold = this.o.style === 'cold';
     if (st === 'draw') { if (L.mine) L.draw((i + this.ctx.seed) % 3 ? 'D' : 'C'); }
     else if (st === 'answer') { if (!L.mine) return; if (cold && L.passes()) return void L.pass(); if (i === 1 && L.swaps() === 2 && this.o.quick) return void L.swap(); L.answer(c.type === 'c' && i % 2 ? { m: 's' } : { m: 't', x: this.pick(c.type) }); }
+    else if (st === 'ceza') { if (!L.cezaDurdu(i)) return; if (L.mine) L.cezaYap(); else if (he.cy || t > he.pt + 12) L.cezaOnay((i + this.ctx.seed) % 4 ? 1 : 2); }
     else if (st === 'follow') { if (L.mine) L.answer({ m: 't', x: this.pick('f') }); }
     else if (st === 'rate') { if (L.mine) return; if (!cold && i % 5 === 1 && !me.q) return void L.ask(FQ[i % 3]); this.keep(i, me); L.rate(cold ? 1 : i % 3 === 1 ? 2 : 3); }
     else if (st === 'rate2') { if (!me.rate) { this.keep(i, me); L.rate(cold ? 1 : 3); } }

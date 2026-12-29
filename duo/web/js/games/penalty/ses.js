@@ -1,0 +1,11 @@
+// Stat sesleri: gerçek kalabalık kayıtları (CC BY) + kendi sentezimiz. Uğultu heyecana göre kabarır.
+const DIR = new URL('../../../assets/games/penalty/', import.meta.url).href, HEP = ['ag', 'alkis', 'cosku', 'direk', 'duduk', 'duduk3', 'dus', 'eldiven', 'fuze', 'gol', 'guc', 'islik', 'kucak', 'ooo', 'ruzgar', 'seke', 'vurus', 'vurus2', 'ugultu'];
+export function kurSes(audio) {
+  const buf = {}, son = {}; let dongu = null, acik = false, bitti = false; const cal = (n, { vol = 1, pitch = 1, pan = 0, ara = 40, gecik = 0 } = {}) => { const c = audio.ctx, b = buf[n]; if (!c || !b || c.state !== 'running' || bitti || !audio.sfxBus) return; const t = c.currentTime; if (t - (son[n] ?? -9) < ara / 1000) return; son[n] = t; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = pitch; g.gain.value = vol; s.connect(g); let u = g; if (pan) { u = c.createStereoPanner(); u.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(u); } u.connect(audio.sfxBus); s.onended = () => { g.disconnect(); u.disconnect(); }; s.start(t + gecik); };
+  const kur = () => { const c = audio.ctx; if (dongu || bitti || !c || !buf.ugultu || c.state !== 'running') return; const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); s.buffer = buf.ugultu; s.loop = true; s.loopStart = .02; s.loopEnd = s.buffer.duration - .02; f.type = 'lowpass'; f.frequency.value = 1800; g.gain.value = 0; s.connect(f).connect(g).connect(audio.sfxBus); s.start(); dongu = { s, g, f }; };
+  return { cal, async yukle() { await Promise.all(HEP.map(n => audio.loadBuffer(DIR + n + '.ogg').then(b => { buf[n] = b; }, e => console.warn('ses', n, e)))); },
+    muzik() { audio.music(DIR + 'ritim.ogg', { vol: .5, fade: 1.2, loopStart: .5, loopEnd: .5 + 17.7778 }); },
+    basla() { acik = true; kur(); }, dur() { acik = false; if (dongu) dongu.g.gain.setTargetAtTime(0, audio.ctx.currentTime, .25); },
+    /** h: 0 sakin … 1 kaynıyor */ heyecan(h) { if (!acik) return; kur(); if (!dongu) return; const t = audio.ctx.currentTime; dongu.g.gain.setTargetAtTime(.16 + h * .42, t, .5); dongu.f.frequency.setTargetAtTime(1300 + h * 3800, t, .5); },
+    yik() { bitti = true; acik = false; if (dongu) try { dongu.g.gain.setTargetAtTime(0, audio.ctx.currentTime, .06); dongu.s.stop(audio.ctx.currentTime + .4); } catch {} dongu = null; } };
+}
