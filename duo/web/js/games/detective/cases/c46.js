@@ -50,7 +50,7 @@ export default {
     d_para: { ad: 'Torbadaki para', img: 'kum_torbasi', tur: 'esya', kisi: 'hamdi', m: 'Arka odada, yedek lastiğin altında. İçinde on altı zarftan çıkmış para ve bir not: “Bir sonraki ölçü: han.”' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'depo', giris: 'Depo rutubetli. {A} balyaların arkasına, {B} rafın altına mor ışık tutsun.', karanlik: .2, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['fis', 'kimlik', 'kumas'],
+    { id: 's1', t: 'sahne', sahne: 'depo', ad: 'Kalaycı Hanı’nın deposu', giris: 'Depo rutubetli. {A} balyaların arkasına, {B} rafın altına mor ışık tutsun.', karanlik: .2, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['fis', 'kimlik', 'kumas'],
       esyalar: [{ i: 'kum_torbasi', delil: 'd_balya', ad: 'Devrilen balya' }, { i: 'zarf', delil: 'd_zarf', ad: 'Mühürlü zarf' }, { i: 'burusuk_not', delil: 'd_mektup', ad: 'Yarım mektup' }, { i: 'muhur', delil: 'd_mum', ad: 'Mühür ve mum', gor: 'A' }, { i: 'defter', delil: 'd_defter', ad: 'Kâğıtçı defteri' }, { i: 'anahtarlik', delil: 'd_anahtar', ad: 'Anahtar halkası' }, { i: 'gozluk', delil: 'd_gozluk', ad: 'Kalın gözlük' }],
       izler: [{ iz: 'surukleme', ad: 'Balyanın çekildiği iz' }, { iz: 'el', ad: 'Raftaki el izi' }] },
     { id: 'l1', t: 'lab', tip: 'otopsi', gerek: ['s1'], zor: 3, ad: 'Nizam Bey’in saati', ortam: 15, kalin: true, bulunma: '07.40', olum: '05.40', sonuc: { m: '05.40. Han yedide açılıyor. Yani kaza, han açılmadan iki saat önce “olmuş”.', delil: 'r_otopsi' } },

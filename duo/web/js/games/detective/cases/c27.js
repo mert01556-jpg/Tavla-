@@ -23,9 +23,9 @@ export default {
     { id: 'berfin', kisi: 'basortulu_genc', ad: 'Berfin Sarraf', yas: 28, is: 'Restorasyon mimarı', bag: 'Behçet’in kızı. Konağın her taşını ölçtü, otel fikrine karşı.', nitelik: { avluda: true, kiler: false },
       pano: { sebep: 1, arac: 0, firsat: 0 }, temize: ['d_toren'], neden: { sebep: 'Konağın otele dönmesini engellemek istiyordu.', arac: 'Kiler anahtarı ona hiç verilmedi.', firsat: 'Mühürlenirken avludaydı, fotoğrafı o çekti; aynada görünüyor.' } },
     { id: 'sait', kisi: 'avukat', ad: 'Sait Dinçer', yas: 38, is: 'Mahkemenin miras memuru', bag: 'Kapıyı o mühürledi. Her cümlesine “usulen” diye başlıyor.', nitelik: { avluda: true, kiler: false },
-      pano: { sebep: 0, arac: 1, firsat: 0 }, temize: ['d_toren', 'd_anahtar'], neden: { sebep: 'Sandıktan ona hiçbir şey düşmüyordu.', arac: 'Asıl mühür ondaydı.', firsat: 'Mührü avluda, herkesin önünde bastı. Kiler anahtarı da yoktu.' } },
+      pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_toren', 'd_anahtar'], neden: { sebep: 'Sandıktan ona hiçbir şey düşmüyordu.', arac: 'Kilerin iki anahtarından hiçbiri ona verilmemişti.', firsat: 'Mührü avluda, herkesin önünde, fotoğraf çekilirken bastı.' } },
     { id: 'yusuf', kisi: 'kuyumcu', ad: 'Yusuf Usta', yas: 57, is: 'Telkâri ustası', bag: 'İsa Usta’nın kırk yıllık komşusu, tavla ortağı ve rakibi.', nitelik: { avluda: false, kiler: false },
-      pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_anahtar'], neden: { sebep: 'İsa’yı kardeşi bilirdi.', arac: 'Kilerin iki anahtarından hiçbiri onda değildi.', firsat: 'Konağa yalnız perşembe akşamı bir paket bıraktı, içeri girmedi.' } },
+      pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_anahtar'], neden: { sebep: 'İsa’yı kardeşi bilirdi.', arac: 'Kilerin iki anahtarından hiçbiri onda değildi.', firsat: 'Perşembe akşamı broşu kapıda teslim etti, içeri girmedi.' } },
   ],
   deliller: {
     d_muhur: { ad: 'Kapıdaki mühür', img: 'muhur', tur: 'esya', m: 'Cuma sabahı sapasağlam bulundu. Ortasında terazi, altında dört küçük nokta var.', incele: { tip: 'yakin', noktalar: [{ x: .6, y: .74, m: 'terazi', not: 'Mahkemenin işareti' }, { x: .82, y: .8, m: 'dört nokta', not: 'Terazinin altında dört nokta' }] } },
@@ -45,7 +45,7 @@ export default {
     r_sifre: { ad: 'Sandığın yeri', img: 'harita', tur: 'lab', m: 'Kelime: ABBARA. Konağın altından geçen kemerli geçit. Sandık evden hiç uzaklaşmamış.' },
     d_nokta: { ad: 'Berfin’in saydığı noktalar', tur: 'ifade', kisi: 'berfin', m: 'Berfin perşembe sabahı mühürde dört nokta saymış. Pazartesi fotoğrafında üç var. Mühür arada değiştirilmiş.' },
     d_hanim: { ad: 'Siparişi veren', tur: 'ifade', kisi: 'yusuf', m: 'İsa Usta, Yusuf’a anlatmış: Kopya mührü konaktan bir hanım istemiş. “Düğün şakası” demiş, badem şekeri getirmiş.' },
-    d_teslim: { ad: 'Broşun teslim saati', tur: 'ifade', kisi: 'nesrin', m: 'Yusuf Usta papatya broşu onarıp perşembe 18.00’de Nesrin Hanım’a elden vermiş. O akşamdan önce kilerde düşmüş olamaz.' },
+    d_teslim: { ad: 'Broşun teslim saati', tur: 'ifade', kisi: 'nesrin', m: 'Yusuf Usta papatya broşu onarıp perşembe 18.00’de kapıda Nesrin Hanım’a vermiş, içeri girmemiş. Broş kilere ancak o akşam düşmüş olabilir.' },
     d_vasiyet: { ad: 'Sandıktaki vasiyet', img: 'vasiyet', tur: 'belge', kisi: 'nesrin', m: '“Konağı, onu yirmi beş yıl ayakta tutan gelinim Nesrin’e bırakıyorum. Kimse sesini çıkarmasın. Davut Sarraf.”' },
   },
   adimlar: [

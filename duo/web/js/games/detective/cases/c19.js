@@ -10,7 +10,7 @@ export default {
       { k: 'yonca', yuz: 'normal', m: 'Kesinti 21.58 ile 22.30 arasında. Beş kiracı var. Beşi de aynı şeyi söylüyor: “Karanlıktı, hiçbir şey görmedim.”' },
       { k: 'A', m: 'Üçüncü kattaki beyefendi de mi görmemiş?' },
       { k: 'yonca', yuz: 'saskin', m: 'O zaten görmüyor. Asım Kaptan, on iki yıldır. Bana “karanlıkmış, öyle mi? Vah vah, alışamadınız herhâlde” dedi.' },
-      { k: 'B', m: 'O apartmanda dün gece tek bir gören varmış {A}. Onu nazikçe dinleyelim.' },
+      { k: 'B', m: 'O apartmanda bu gece tek bir gören varmış {A}. Onu nazikçe dinleyelim.' },
     ],
     gorev: 'Karanlıkta herkes duymuştur. Sesleri sıraya dizin: terasta kim vardı?',
   },
@@ -52,7 +52,7 @@ export default {
       giris: 'Asım Kaptan gözünü size değil, sesinizin geldiği yere çevirdi. “İkiniz de yağmurdan geldiniz. Biriniz aç.”',
       profil: ['Acınmaktan nefret eder. Onunla herkesle konuştuğunuz gibi konuşun.', 'Birini koruyor. Adını sorarsanız susar, sesini sorarsanız anlatır.'],
       konular: [
-        { id: 'duydu', ad: 'Kesinti sırasında', yol: { nazik: { s: 'Dün gece kesintide neler duydunuz kaptanım?', c: '“Hiçbir şey görmedim. Uyuyordum, bir şey de duymadım.”', yuz: 'gergin', nabiz: 15, ifade: 'i_duymadim', iz: { yer: 'agiz', m: '“Görmedim” derken gülümsedi, “duymadım” derken gülmedi.' } }, sert: { s: 'Göremediğinizi biliyoruz. DUYDUNUZ MU?', c: '“Kör dedikse sağır demedik evladım, bağırma. Uyuyordum. Duymadım.”', yuz: 'kizgin', nabiz: 18, sabir: -2, ifade: 'i_duymadim' } } },
+        { id: 'duydu', ad: 'Kesinti sırasında', yol: { nazik: { s: 'Bu gece kesintide neler duydunuz kaptanım?', c: '“Hiçbir şey görmedim. Uyuyordum, bir şey de duymadım.”', yuz: 'gergin', nabiz: 15, ifade: 'i_duymadim', iz: { yer: 'agiz', m: '“Görmedim” derken gülümsedi, “duymadım” derken gülmedi.' } }, sert: { s: 'Göremediğinizi biliyoruz. DUYDUNUZ MU?', c: '“Kör dedikse sağır demedik evladım, bağırma. Uyuyordum. Duymadım.”', yuz: 'kizgin', nabiz: 18, sabir: -2, ifade: 'i_duymadim' } } },
         { id: 'haldun', ad: 'Ev sahibi', yol: { nazik: { s: 'Haldun Bey nasıl bir ev sahibiydi?', c: '“Anahtarlarını şıngırdatarak yürürdü. Kedi zil taksa fareler kaçar; o zil takmıştı, biz kaçamıyorduk.”', yuz: 'normal', nabiz: 4 }, blof: { s: 'Haldun Bey’i siz itmişsiniz.', c: '“Terasa çıksam kendim düşerdim. Bir katı dört dakikada çıkarım, kalçamda üç platin var.”', yuz: 'mutlu', nabiz: 6, sabir: -1 } } },
         { id: 'ses', ad: 'Merdivendeki sesler', kosul: { yalan: 'i_duymadim' }, yol: { nazik: { s: 'Merdivenden geçeni bize sesiyle anlatır mısınız?', c: ['“Bastonla çıktı. Baston sakat bacakla birlikte basar; bununki sağlam bacakla bastı. Topallamayı oynuyordu.”', '“Sonra gürültü. Sonra biri üçer üçer indi. Bana sorma kim diye. Sesini anlattım, adını sen bul.”'], yuz: 'uzgun', nabiz: 12, delil: ['d_ritim', 'd_kalca'] }, sert: { s: 'Kimdi kaptan? İsim istiyorum.', c: ['“İsim yok. Ses var: Yanlış topallayan bir baston. Sonra üçer üçer inen ayaklar. Üçer üçer inen ben değilim, kalçamda platin var.”', '“İsmi siz söyleyin ki ben söylememiş olayım.”'], yuz: 'uzgun', nabiz: 18, sabir: -2, delil: ['d_ritim', 'd_kalca'] } } },
       ],
@@ -83,7 +83,7 @@ export default {
       giris: 'Yiğit’in kapüşonu miyavladı. Herkes duymamış gibi yaptı.',
       profil: ['İyi niyetli, beş parasız, yakalanmaktan yorulmuş.', 'Korkutursanız kaçar. Kediyi sorarsanız kalır.'],
       konular: [
-        { id: 'saat', ad: 'Eve geliş saati', yol: { nazik: { s: 'Dün akşam eve kaçta geldin?', c: '“On birde. Kütüphanedeydim. Geldiğimde polis vardı.”', yuz: 'gergin', nabiz: 16, ifade: 'i_onbir', iz: { yer: 'goz', m: 'Kapüşonuna doğru “sus” diye baktı.' } }, sert: { s: 'Merdivenleri hep koşarak çıkarmışsın.', c: '“Koşarım çünkü yakalanmayayım diye! Dün on birde geldim ama. On birde.”', yuz: 'saskin', nabiz: 23, sabir: -2, ifade: 'i_onbir' } } },
+        { id: 'saat', ad: 'Eve geliş saati', yol: { nazik: { s: 'Bu gece eve kaçta geldin?', c: '“On birde. Kütüphanedeydim. Geldiğimde polis vardı.”', yuz: 'gergin', nabiz: 16, ifade: 'i_onbir', iz: { yer: 'goz', m: 'Kapüşonuna doğru “sus” diye baktı.' } }, sert: { s: 'Merdivenleri hep koşarak çıkarmışsın.', c: '“Koşarım çünkü yakalanmayayım diye! Bu gece on birde geldim ama. On birde.”', yuz: 'saskin', nabiz: 23, sabir: -2, ifade: 'i_onbir' } } },
         { id: 'kedi', ad: 'Kapüşondaki', yol: { nazik: { s: 'Adı ne?', c: '“Kimin? …Aidat. Feride Hanım’ın en sevdiği kelime diye. İşe yaramadı.”', yuz: 'mutlu', nabiz: -4 }, blof: { s: 'Kedini belediyeye bildirmek zorundayız.', c: '“Hayır! Adı Aidat, aşıları tam, benden temiz! Ne sorarsanız söyleyeceğim!”', yuz: 'uzgun', nabiz: 12, sabir: -2 } } },
         { id: 'mahsur', ad: 'Kesinti sırasında', kosul: { yalan: 'i_onbir' }, yol: { nazik: { s: 'Kesinti olduğunda neredeydin?', c: ['“Asansörde. Feride Hanım’la. Bir yıldır saklandığım kadınla yarım metrekarede otuz iki dakika.”', '“Önce ‘hanginiz kira ödüyor’ dedi. Sonra kediyi sevdi. Sonra ikimiz de ağladık biraz.”'], yuz: 'mutlu', nabiz: 4, delil: 'd_asansor' }, sert: { s: 'Terastan inen sendin.', c: '“Ben asansördeydim! Feride Hanım’a sorun! Otuz iki dakika! Bana su bile verdi!”', yuz: 'saskin', nabiz: 14, sabir: -1, delil: 'd_asansor' } } },
       ],

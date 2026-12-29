@@ -35,6 +35,8 @@ export function katman(ctx, cls = '') { const el = h('div.ykat', { class: cls })
 export function ucus(kok, x, y, txt, cls = '') { const e = h('span.yu', { class: cls, style: { left: x + 'px', top: y + 'px', '--dx': (Math.random() * 60 - 30).toFixed(0) + 'px' } }, txt); kok.append(e); setTimeout(() => e.remove(), 1400); }
 /** Kapalı sahne: listedekiler dışında dünyayı gizler. ac(tut) her karede çağrılır, kapat() geri getirir */
 export function perde(scene) { const giz = new Set(); return { ac(tut) { for (const o of scene.children) if (o.visible && !o.isLight && !tut.has(o)) { o.visible = false; giz.add(o); } }, kapat() { for (const o of giz) o.visible = true; giz.clear(); } }; }
+/** Yakın çekim kamerası için önü açık yön: a'nın çevresinde yaw'a en yakın, d metre boyunca yapıya ve ağaca girmeyen açı. Hiçbiri açık değilse en açığı, sığacak kadar yakın ve tepeden */
+export function acikYon(api, a, yaw, d) { let iyi = null; for (const k of [0, -1.5, .75, -.75, 1.5, 2.25, -2.25, 3.1]) { const w = yaw + k, s = Math.sin(w), c = Math.cos(w); let u = .9; while (u < d + .3 && (api.carp.bos(a.x + s * u, a.z + c * u, null, .3) || api.carp.zemin(a.x + s * u, a.z + c * u) == null)) u += .3; if (u >= d + .3) return { yaw: w, d, p: 0 }; if (!iyi || u > iyi.u) iyi = { u, yaw: w }; } return { yaw: iyi.yaw, d: Math.max(d * .6, Math.min(d, iyi.u - .5)), p: .55 }; }
 export const bekle = ms => new Promise(r => setTimeout(r, ms)); export const V3 = V; export const ad = id => ESYA[id]?.ad || id;
 /** Kilerdeki herhangi bir balık (en ucuzundan) */
 export const biriktir = (E, on) => Object.keys(ESYA).filter(k => k.startsWith(on) && E.kac(k) > 0 && k !== 'b.cizme' && k !== 'b.sise').sort((a, b) => ESYA[a].sat - ESYA[b].sat);

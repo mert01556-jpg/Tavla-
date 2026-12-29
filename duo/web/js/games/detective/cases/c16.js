@@ -44,7 +44,7 @@ export default {
     d_yayin: { ad: 'Canlı yayın kaydı', img: 'telefon', tur: 'belge', kisi: 'zeliha', m: 'Zeliha 21.50 ile 22.30 arası hiç durmadan paket yapıyor. 22.04’te arkasından Kâmil Usta geçiyor: palto, kasket, fener. 22.19’da dönüyor.', incele: { tip: 'ac', yazi: '21.50 Yayın başlıyor, Zeliha paket yapıyor.\n22.04 Arkadan biri geçiyor: palto, kasket, yanan bir fener.\n22.19 Aynı kişi dönüyor. Fener sönük.\n22.30 Yayın bitiyor. Zeliha hiç kalkmamış.' } },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'depo', giris: 'Yerde karabiber, havada karabiber. {A} feneri yukarı tutsun, {B} hapşırmamaya çalışsın.', karanlik: .12, dolgu: 7, kalabalik: 4, ozel: 3, olmasin: ['kum_torbasi', 'sekerlik', 'makas', 'fis'],
+    { id: 's1', t: 'sahne', sahne: 'depo', ad: 'Baharat deposu', giris: 'Yerde karabiber, havada karabiber. {A} feneri yukarı tutsun, {B} hapşırmamaya çalışsın.', karanlik: .12, dolgu: 7, kalabalik: 4, ozel: 3, olmasin: ['kum_torbasi', 'sekerlik', 'makas', 'fis'],
       esyalar: [{ i: 'mendil', delil: 'd_avuc', ad: 'Tozlu mendil' }, { i: 'halat', delil: 'd_halat', ad: 'Kesik halat' }, { i: 'sozlesme', delil: 'd_form', ad: 'Bakım formu' }, { i: 'banknot', delil: 'd_iade', ad: 'Bir deste para' }, { i: 'mektup', delil: 'd_mektup', gor: 'A' }],
       izler: [{ iz: 'surukleme', ad: 'Çuvalın çekildiği iz' }] },
     { id: 'l1', t: 'lab', tip: 'zehir', gerek: ['s1'], zor: 2, ad: 'Avuçtaki toz', maddeler: ['Safran', 'Aspir', 'Zerdeçal', 'Tarçın', 'Kakule', 'Yenibahar', 'Karabiber', 'Kimyon'], dogru: 'Aspir', sonuc: { m: 'Safran değil, aspir! Üstelik boyalı. Sumak ve mahleple birlikte: tek bir dükkânın karışımı bu.', delil: 'r_toz' } },

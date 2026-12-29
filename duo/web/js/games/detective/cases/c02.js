@@ -43,7 +43,7 @@ export default {
       esyalar: [{ i: 'kirik_telefon', delil: 'd_telefon' }, { i: 'caki', delil: 'd_caki', ad: 'Sedef saplı çakı' }, { i: 'fis', delil: 'd_fis', ad: 'Lokanta fişi' }, { i: 'sozlesme', delil: 'd_sozlesme', ad: 'Katlanmış sözleşme' }],
       izler: [{ iz: 'ayak', ad: 'Çamurlu taban izi', delil: 'd_iz' }, { iz: 'surukleme', ad: 'İtişme izi' }] },
     { id: 'l1', t: 'lab', tip: 'ses', gerek: ['s1'], zor: 1, ad: 'İhbar kaydı', kayit: '“İskelede kavga var. Hilmi Kaptan, Cemal Reis’i itti! Adımı veremem.”', soru: 'Arayanın arkasında ne duyuluyor?', secenek: ['Çay kaşığı ve semaver', 'Dalga ve martı', 'Tekne motoru', 'Vapur düdüğü'], dogru: 0, arka: 'cay', sonuc: { m: 'İskelede çay kaşığı olmaz. Arayan kişi kilitli çay ocağının içindeydi.', delil: 'r_ses' } },
-    { id: 'l2', t: 'lab', tip: 'ayakizi', gerek: ['s1'], zor: 1, ad: 'Taban izi', kisiler: ['umut', 'hilmi', 'rasim'], dogru: 'umut', sonuc: { m: 'İz Umut’un çizmesinden. Fakat çizmenin içindeki ayak ona küçük geliyor. Çizmeyi başkası giymiş olabilir.', delil: 'r_iz' } },
+    { id: 'l2', t: 'lab', tip: 'ayakizi', gerek: ['s1'], zor: 1, ad: 'Taban izi', kisiler: ['umut', 'hilmi', 'rasim'], dogru: 'umut', numara: { umut: 43, hilmi: 45, rasim: 41 }, desen: 0, sonuc: { m: 'İz Umut’un çizmesinden. Fakat çizmenin içindeki ayak ona küçük geliyor. Çizmeyi başkası giymiş olabilir.', delil: 'r_iz' } },
     { id: 'q1', t: 'sorgu', kisi: 'umut', gerek: ['l2'], sabir: 6, taban: 88, yuz: 'gergin',
       giris: 'Umut tepsisiz ne yapacağını bilmiyor. Ellerini üç kez masaya koyup çekti.',
       profil: ['Birini koruyor ve bunu kötü yapıyor.', 'Köşeye sıkışınca doğruyu söyleyecek kadar dürüst.'],

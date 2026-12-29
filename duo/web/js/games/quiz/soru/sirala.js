@@ -13,7 +13,7 @@ export default `
 2|Eskiden yeniye sırala (uzay)|Sputnik 1|Gagarin’in uçuşu|Ay’a ayak basılması|Hubble Teleskobu|1957, 1961, 1969, 1990
 2|Yavaştan hızlıya sırala|Kaplumbağa|İnsan|At|Çita
 2|Hafiften ağıra sırala|Kedi|İnsan|At|Fil
-2|Küçükten büyüğe sırala (hayvanlar)|Karınca|Fare|Kurt|Zürafa
+2|Küçükten büyüğe sırala (hayvanlar)|Karınca|Fare|Köpek|Zürafa
 3|Kısadan uzuna sırala (gebelik süresi)|Kedi|İnsan|At|Fil|Yaklaşık 2, 9, 11 ve 22 ay
 2|Yüz ölçümü küçükten büyüğe|Vatikan|Belçika|Türkiye|Rusya
 2|Yüz ölçümü büyükten küçüğe (kıtalar)|Asya|Afrika|Avrupa|Avustralya

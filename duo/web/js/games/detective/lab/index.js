@@ -59,9 +59,17 @@ export const LABS = {
   },
   ayakizi: {
     ad: 'Ayak izi', ic: 'footprints', gorev: { A: 'İz sende. Cetveli topuktan buruna uzat, boyu ve deseni söyle.', B: 'Ayakkabılar sende. Boy cetvelini oku, desene ve aşınmaya bak.' }, secim: 'İz hangi ayakkabıdan?',
-    gen(X, st) { const r = X.rng('lab' + st.id), z = st.zor || 1, C = adaylar(X, st, z > 1 ? 8 : 6, r), i0 = C.findIndex(c => c.id === st.dogru), D = r.shuffle([0, 1, 2, 3, 4]), B = r.shuffle([39, 40, 41, 42, 43, 44]).slice(0, 3), A = r.shuffle([0, 1, 2, 3]), t = { d: D[0], b: B[0], a: A[0] }, var2 = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [0, 1, 1], [1, 0, 1], [2, 0, 0], [0, 2, 0]]; let j = 0; C.forEach((c, i) => { const v = i === i0 ? [0, 0, 0] : var2[j++ % var2.length]; c.d = D[v[0]]; c.b = B[v[1]]; c.a = A[v[2]]; }); return { zor: z, C, i0, t, mm: t.b * 6.67 + 1 | 0, eg: (r() - .5) * .5 }; }, dogru: ayni,
+    // st.numara { kisi: no } ve st.desen (sıra no: ipucu listesi): rapor metninde geçen ölçüler çizimde de aynen çıksın diye; yazılmayanlar tohumdan gelir
+    gen(X, st) {
+      const r = X.rng('lab' + st.id), z = st.zor || 1, N = st.numara || {}, n0 = N[st.dogru], C = adaylar(X, st, z > 1 ? 8 : 6, r), i0 = C.findIndex(c => c.id === st.dogru), D = r.shuffle([0, 1, 2, 3, 4]), B = n0 ? [n0, ...r.shuffle([n0 - 2, n0 - 1, n0 + 1, n0 + 2]).slice(0, 2)] : r.shuffle([39, 40, 41, 42, 43, 44]).slice(0, 3), A = r.shuffle([0, 1, 2, 3]);
+      if (st.desen != null) D.unshift(...D.splice(D.indexOf(st.desen), 1)); const t = { d: D[0], b: B[0], a: A[0] }, var2 = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [0, 1, 1], [1, 0, 1], [2, 0, 0], [0, 2, 0]]; let j = 0;
+      C.forEach((c, i) => { const v = i === i0 ? [0, 0, 0] : var2[j++ % var2.length]; c.d = D[v[0]]; c.b = N[c.id] || B[v[1]]; c.a = A[v[2]]; if (i !== i0 && c.d === t.d && c.b === t.b && c.a === t.a) c.d = D[1]; });
+      const cet = [...new Set(C.map(c => c.b))]; for (let k = 1; cet.length < 6; k++) for (const b of n0 ? [n0 + k, n0 - k] : [38 + k]) if (cet.length < 6 && !cet.includes(b)) cet.push(b);
+      return { zor: z, C, i0, t, cet: cet.sort((a, b) => a - b), mm: t.b * 6.67 + 1 | 0, eg: (r() - .5) * .5 };
+    }, dogru: ayni,
     ipucu: (X, st, d) => [`İzin boyu ${d.mm} mm: bu, ${d.t.b} numaradır.`, `Taban deseni ${['zikzak', 'kareli', 'enine çizgili', 'petek', 'yuvarlak'][d.t.d]}, aşınma ${['topuğun solunda', 'topuğun sağında', 'burnun solunda', 'burnun sağında'][d.t.a]}.`, `Üçüne birden uyan ayakkabı: ${d.C[d.i0].ad}.`],
     oyna(X, st, d, rol, n) { if (n > 4) X.sec(st, d.i0); },
+    denet(st, e) { for (const [k, n] of Object.entries(st.numara || {})) if (!st.kisiler.includes(k) || !(n >= 35 && n <= 47)) e('numara kişisi kisiler içinde, değeri 35–47 olmalı: ' + k); if (st.numara && !st.numara[st.dogru]) e('numara verilirse doğru kişininki de yazılmalı'); if (st.desen != null && ![0, 1, 2, 3, 4].includes(st.desen)) e('desen 0–4'); },
   },
   kamera: {
     ad: 'Güvenlik kamerası', ic: 'camera', gorev: { A: 'Görüntü sende. {o.e} hangi düğmeyi ne yana çevireceğini söyle, plakayı oku.', B: 'Düğmeler ve araç kaydı sende. Görüntüyü yalnız {o} görüyor.' }, secim: 'Görüntüdeki araç hangisi?',

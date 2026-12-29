@@ -124,7 +124,7 @@ export default {
     { yuz: 'uzgun', m: '“Kardeşimin borcuyla başladı. Bir ampul, sonra bir tane daha. İnsan kendine ‘hemşireyim, iyiyim’ diyerek çok şey yapıyor.”' },
     { yuz: 'gergin', m: '“Kapıma bir kart bıraktılar. ‘Aynanın arkasındaki kâğıdı getir, fotoğraflar senin olsun.’ Uyutup alacaktım, o kadar.”' },
     { k: 'A', m: 'Listenin yarısı sizde kaldı. Nereye götürdünüz?' },
-    { yuz: 'uzgun', m: '“Parktaki çöp kutusuna, bir kesekâğıdıyla. Sabah gittim, almışlardı. Yerinde bir düğme vardı.”' },
+    { yuz: 'uzgun', m: '“Parktaki çöp kutusuna, bir kesekâğıdıyla. Yarım saat sonra döndüm, almışlardı. Yerinde bir düğme vardı.”' },
     { k: 'B', m: 'Levent sizi ihbar etmeyecekti. Size vakit ayırmıştı.' },
     { yuz: 'saskin', m: '“Çayı verirken ‘Eline sağlık’ dedi. Bunu her gece duyacağım, değil mi?”' },
   ],

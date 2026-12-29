@@ -55,7 +55,7 @@ export default {
     r_defne: { ad: 'Defne’nin mektubu', img: 'mektup', tur: 'lab', m: '“Babam öğretmen. Önlüğümün düğmelerini ben dikiyorum.” Altında: “Kitaplık kapısı akşamları kilitli. Ferhat Öğretmen’e söyledim, güldü.”', incele: { tip: 'cevir', yazi: 'Kapı akşamları kilitli.\nFerhat Öğretmen’e söyledim.\nDefne, 3-B' } },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'park', giris: 'Sis hâlâ kalkmadı. Bank boş, çevresinde herkesin ayak izi var. Birininki hariç.', karanlik: .08, dolgu: 7, kalabalik: 3, ozel: 3, olmasin: ['satranc', 'cay_bardagi', 'fular', 'gunluk'],
+    { id: 's1', t: 'sahne', sahne: 'park', ad: 'Okul bahçesi', giris: 'Sis hâlâ kalkmadı. Bank boş, çevresinde herkesin ayak izi var. Birininki hariç.', karanlik: .08, dolgu: 7, kalabalik: 3, ozel: 3, olmasin: ['satranc', 'cay_bardagi', 'fular', 'gunluk'],
       esyalar: [{ i: 'mektup', delil: 'd_veda', ad: 'Veda notu' }, { i: 'ayakkabi', delil: 'd_kuru', ad: 'Kuru ayakkabılar' }, { i: 'kitap', delil: 'd_kitap', ad: 'İmzalı kitap', gor: 'A' }, { i: 'lastik_izi', delil: 'd_teker', ad: 'İnce teker izi' }],
       izler: [{ iz: 'yazi', ad: 'Banktaki yazı', metin: 'OKUYAN OTURSUN' }] },
     { id: 'l1', t: 'lab', tip: 'otopsi', gerek: ['s1'], zor: 3, ad: 'Samiye Hoca’nın saati', ortam: 5, kalin: true, bulunma: '07.30', olum: '03.00', sonuc: { m: '03.00. Oraya 00.30’dan önce bırakılmıştı. Yani saatlerce orada, siste, tek başına uyumuş.', delil: 'r_olum' } },

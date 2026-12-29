@@ -2,7 +2,7 @@
 export default {
   v: 1, n: 4, title: 'Oda 312', tag: 'Uludağ’da karlı bir otel', yer: 'Karlıtepe Oteli, Uludağ', zaman: 'Yılbaşı gecesi, 21.10', sure: 23,
   ozet: 'Ihlamurun şekeri vardı, menajerin vicdanı yoktu.',
-  kurban: { kisi: 'sarkici', ad: 'Nilüfer Saz', yas: 46, is: 'Ünlü şarkıcı', not: 'Sahneye on dakika kala odasında bayıldı. Hastanede, uyuyor. Onu uyandıracak şey, içtiğinin adını bilmek.' },
+  kurban: { kisi: 'sarkici', ad: 'Nilüfer Saz', yas: 46, is: 'Ünlü şarkıcı', not: 'Sahneye on dakika kala odasında bayıldı. Otelin revirinde, uyuyor. Onu uyandıracak şey, içtiğinin adını bilmek.' },
   acilis: {
     hava: 'kar',
     sahne: 'otel_lobi',
@@ -34,7 +34,7 @@ export default {
     d_eldiven: { ad: 'Bahçe eldiveni', img: 'eldiven', tur: 'esya', kisi: 'cevdet', m: 'Parmak uçları özsuyla sertleşmiş. Astarında “C.A.” işli. Cahide Aksu da olabilir, Cevdet Arın da.', incele: { tip: 'cevir', yazi: 'C. A.\n(elde işlenmiş)' } },
     d_makas: { ad: 'Budama makası', img: 'makas', tur: 'esya', m: 'Taze zakkum kesmiş. Üç dal eksik. Kesik yerler eğri: bahçeden anlamayan bir el.' },
     d_haciz: { ad: 'Banka mektubu', img: 'zarf', tur: 'belge', kisi: 'cahide', m: '“Son ödeme günü 31 Aralık, 20.30.” Otel haciz eşiğinde. Bu geceki konser tek çareymiş.', incele: { tip: 'ac', yazi: 'Sayın Cahide Aksu,\nSon ödeme günü 31 Aralık, saat 20.30’dur.\nTelefonla görüşmenizi rica ederiz.' } },
-    r_zehir: { ad: 'Zehir raporu', img: 'zehir', tur: 'lab', m: 'Zakkum özü. Leyla panzehri hastaneye yetiştirdi. Zakkum bu dağda tek yerde yetişir: otelin serasında.' },
+    r_zehir: { ad: 'Zehir raporu', img: 'zehir', tur: 'lab', m: 'Zakkum özü. Leyla panzehri revire telefonla tarif etti. Zakkum bu dağda tek yerde yetişir: otelin serasında.' },
     r_parmak: { ad: 'Bardaktaki iz', img: 'parmak_izi', tur: 'lab', kisi: 'onur', m: 'İz Onur Kaya’nın sağ elinden. Tepsiyi o taşımış. Zehri de onun koyduğu anlamına gelmez.' },
     r_kamera: { ad: 'Otopark kaydı', img: 'kamera', tur: 'lab', kisi: 'cevdet', m: 'Saat 20.12. Plak şirketinin gri sedanı otele giriyor. Arabayı yalnız Cevdet ile Pelin kullanabiliyor.' },
     d_tepsi: { ad: 'Yalnız kalan tepsi', tur: 'ifade', kisi: 'onur', m: 'Onur tepsiyi 20.18’de koridordaki sehpaya bırakmış, Nilüfer 20.25’te almış. Zehir o yedi dakikada konmuş.' },
@@ -56,7 +56,7 @@ export default {
       araclar: [{ plaka: '34 PLK 18', renk: 'gri', tip: 'sedan', kim: 'Plak şirketi' }, { plaka: '34 PLS 16', renk: 'siyah', tip: 'sedan', kim: 'Radyo ekibi' }, { plaka: '16 KRT 01', renk: 'beyaz', tip: 'minibüs', kim: 'Otel servisi' }, { plaka: '34 PRK 18', renk: 'gri', tip: 'kamyonet', kim: 'Kar küreme' }, { plaka: '16 TUR 40', renk: 'mavi', tip: 'minibüs', kim: 'Tur grubu' }, { plaka: '34 PLK 78', renk: 'kirmizi', tip: 'sedan', kim: 'Ses teknisyeni' }], dogru: 0,
       sonuc: { m: 'Plak şirketinin gri sedanı 20.12’de otele girmiş. Oysa Cevdet Bey o saatte Bursa’daydı. Öyle demişti.', delil: 'r_kamera' } },
     { id: 'q1', t: 'sorgu', kisi: 'onur', gerek: ['l2'], sabir: 6, taban: 92, yuz: 'gergin',
-      giris: 'Onur’un yaka kartı ters takılı. Gözü durmadan telefona, hastaneden gelecek habere gidiyor.',
+      giris: 'Onur’un yaka kartı ters takılı. Gözü durmadan telefona, revirden gelecek habere gidiyor.',
       profil: ['Sakladığı şey suç değil, çok eski bir yara.', 'Mektuptan söz ederken yumuşak olun.'],
       konular: [
         { id: 'oda', ad: '312’ye çıkması', yol: { nazik: { s: 'Bu akşam 312 numaraya çıktınız mı Onur Bey?', c: '“Hayır. Odaya hiç çıkmadım. Resepsiyondaydım.”', yuz: 'gergin', nabiz: 14, ifade: 'i_cikmadim', iz: { yer: 'ter', m: 'Şakağında ince bir ter çizgisi.' } }, sert: { s: 'Bardaktaki iz kimin, siz söyleyin.', c: '“Bilmiyorum! Ben odaya hiç çıkmadım.”', yuz: 'saskin', nabiz: 18, sabir: -2, ifade: 'i_cikmadim' } } },

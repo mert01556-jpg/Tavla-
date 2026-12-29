@@ -50,7 +50,7 @@ export default {
     d_liste: { ad: 'Termosların listesi', tur: 'ifade', kisi: 'hilal', m: 'Yayınevi bu termostan iki kişiye vermiş: yazar Sadri Uygur ile kapak tasarımcısı Hilal Aslan. Sadri Bey’inki hâlâ evinde duruyor.' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'kosk_salon', giris: 'Deniz kapısı şöminenin arkasında kalıyor. {B} mor ışıkla oradaki tabureye baksın.', karanlik: .08, dolgu: 7, kalabalik: 4, ozel: 3, olmasin: ['termos', 'caydanlik', 'halat', 'terlik'],
+    { id: 's1', t: 'sahne', sahne: 'kosk_salon', ad: 'Yalının salonu', giris: 'Deniz kapısı şöminenin arkasında kalıyor. {B} mor ışıkla oradaki tabureye baksın.', karanlik: .08, dolgu: 7, kalabalik: 4, ozel: 3, olmasin: ['termos', 'caydanlik', 'halat', 'terlik'],
       esyalar: [{ i: 'kahve_fincani', delil: 'd_fincan', ad: 'Salep fincanı' }, { i: 'mendil', delil: 'd_surgu', ad: 'Yağlı bez' }, { i: 'ses_kayit', delil: 'd_cihaz', gor: 'A' }, { i: 'kartvizit', delil: 'd_kart', ad: 'Servis kartı' }],
       izler: [{ iz: 'ayak', ad: 'Taburedeki iz', delil: 'd_tabure' }, { iz: 'surukleme', ad: 'Taburenin çekildiği iz' }] },
     { id: 'l1', t: 'lab', tip: 'zehir', gerek: ['s1'], zor: 2, ad: 'Fincandaki salep', dogru: 'Yüksük otu', sonuc: { m: 'Yüksük otu. Yalının bahçesinde de var. Ama mutfaktaki cezve tertemiz: zehirli salep başka bir yerde pişmiş.', delil: 'r_zehir' } },
@@ -101,7 +101,7 @@ export default {
       ],
       ifadeler: { i36_bagli: { m: 'Evdeydim, kayık bütün gece bağlıydı.', yalan: { kanit: ['d_kayik'], neden: 'Kürekler ıslak, ip yabancı bir düğümle bağlanmış.', ipucu: 'İskeledeki ip kuru muydu?', kir: { c: '“Islak mı? Benim düğümüm değil mi? …O zaman pencereden bakmadığımı da anladınız.”', yuz: 'saskin' } } } },
       savunma: '“Bunu bana değil, balığa göster. O bile yutmaz.”', bitis: 'Kayığı o çekmemiş. O saatte bir mendili beş komşuyla paylaşıyordu.' },
-    { id: 's3', t: 'sahne', sahne: 'mutfak', gerek: ['q1', 'l1'], giris: 'Rukiye Hanım’ın mutfağı. Her şey pırıl pırıl. Fazla pırıl pırıl olan yerlere bakın.', dolgu: 8, kalabalik: 6, ozel: 3, olmasin: ['termos', 'zehir', 'kahve_fincani'],
+    { id: 's3', t: 'sahne', sahne: 'mutfak', gerek: ['q1', 'l1'], ad: 'Yalının mutfağı', giris: 'Rukiye Hanım’ın mutfağı. Her şey pırıl pırıl. Fazla pırıl pırıl olan yerlere bakın.', dolgu: 8, kalabalik: 6, ozel: 3, olmasin: ['termos', 'zehir', 'kahve_fincani'],
       esyalar: [{ i: 'caydanlik', delil: 'd_cezve', ad: 'Salep cezvesi' }, { i: 'fotograf', delil: 'd_foto', ad: 'Eski fotoğraf' }, { i: 'burusuk_not', delil: 'd_yirtik', ad: 'Yırtık kâğıt' }],
       izler: [{ iz: 'yazi', ad: 'Un tahtasındaki yazı', metin: 'BUGÜN OLSUN' }] },
     { id: 'l4', t: 'lab', tip: 'belge', gerek: ['s3'], zor: 2, ad: 'Un tenekesindeki kâğıt', metin: 'İFADE TUTANAĞI, 1998\nAdım İsmail Aslan, hademeyim.\nO gece okuldaydım.\nÖğretmen doğru söylüyor.\nÖteki beş kişi yalan söylüyor.\nYemin ederim.\nKenar notu, M. Erdemli:\n“Dosyaya konmayacak.”', sonuc: { m: 'Altıncı bir tanık varmış. Yargıç onu susturmuş, ama kâğıdı atmaya da kıyamamış.', delil: 'r_tutanak' } },

@@ -64,7 +64,7 @@ export default {
     { id: 'a1', t: 'ara', ad: 'Botçunun telesekreteri', ust: 'Memur Yonca, Göcek', gerek: ['q1'], sahne: 'iskele', satirlar: [
       { k: 'yonca', yuz: 'normal', m: 'Göcek’teki bütün bot kiralayanları dolaştım. Biri dün gece saat 00.45 için iş almış. “Koyda bir yüzücü bekleyecek.”' },
       { k: 'yonca', yuz: 'gergin', m: 'Ama 23.50’de telesekretere bir mesaj düşmüş. İptal etmişler. Kadın sesi, isim yok.' },
-      { k: 'B', m: 'Levent suya girmeden kırk dakika önce. O hâlâ güvertede saatine bakıyordu.' },
+      { k: 'B', m: 'Levent suya girmeden kırk dakika önce. O sırada aşağıda saatine bakıyordu.' },
       { k: 'yonca', yuz: 'uzgun', m: 'Botçu “Parayı da geri istemediler” dedi. Kaseti laboratuvara verdim. Arkada bir gürültü var, dinleyin.' } ] },
     { id: 'l3', t: 'lab', tip: 'ses', gerek: ['a1'], zor: 2, ad: '23.50’deki mesaj', kayit: '“Bu geceki bot işi iptal. Yüzücü vazgeçti. Parası sizde kalsın, iyi geceler.”', soru: 'Kadının arkasında ne duyuluyor?', secenek: ['Tekne makinesi', 'Dalga sesi', 'Piyano', 'Martılar'], dogru: 0, arka: 'motor', kadin: true, sonuc: { m: 'Makine sesi, hem de ayaklarının altından gelir gibi. Teknede o ses en çok nerede duyulur?', delil: 'r_ses' } },
     { id: 's2', t: 'sahne', sahne: 'iskele', ad: 'Göcek iskelesi', gerek: ['q1'], giris: 'Levent’in kaçış çantası iskeledeki emanet dolabındaymış. İçindekiler ortalığa saçıldı.', karanlik: .15, dolgu: 8, kalabalik: 5, ozel: 3, olmasin: ['can_yelegi', 'pasaport', 'kroki', 'asma_kilit', 'zarf', 'defter', 'gunluk'],

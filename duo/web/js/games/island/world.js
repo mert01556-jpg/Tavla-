@@ -109,8 +109,9 @@ export function createWorld(stage, { R: R0 = 9.2, low = false, genis = false } =
       const g = otGeo({ p, t: tt, ix }); g.setAttribute('aG', new THREE.Float32BufferAttribute(a, 4)); const I = new THREE.InstancedBufferAttribute(new Float32Array(144 * 4), 4); I.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', I); g.instanceCount = 0; g.userData.n = ix.length; return otAg(g, cimMat); });
   }
   /** Ot yamalarının görünürlüğü. Kare başına ~100 yama; dizi yeniden kullanılır */
-  const cX = new THREE.Vector3(), cY = new THREE.Vector3(), cZ = new THREE.Vector3(), cP = new THREE.Vector3(), sP = new THREE.Vector3(1e9, 0, 0), sZ = new THREE.Vector3(); let cim2on = false, dolu = null, sN = 0;
+  const cX = new THREE.Vector3(), cY = new THREE.Vector3(), cZ = new THREE.Vector3(), cP = new THREE.Vector3(), sP = new THREE.Vector3(1e9, 0, 0), sZ = new THREE.Vector3(); let cim2on = false, cimYok = false, dolu = null, sN = 0;
   function cimSec(cam) {
+    if (cimYok) { for (const m of [...(grass || []), ...(cim2 || [])]) m.visible = false; return; }
     const e = cam.matrixWorld.elements; cX.set(e[0], e[1], e[2]); cY.set(e[4], e[5], e[6]); cZ.set(-e[8], -e[9], -e[10]); cP.setFromMatrixPosition(cam.matrixWorld); const ty = Math.tan(cam.fov * Math.PI / 360), ax = Math.atan(ty * cam.aspect) + .06, ay = Math.atan(ty) + .06, sx = Math.sin(ax), kx = Math.cos(ax), sy = Math.sin(ay), ky = Math.cos(ay), D = det();
     const gor = (x, y, z, r) => { x -= cP.x; y -= cP.y; z -= cP.z; const d = x * cZ.x + y * cZ.y + z * cZ.z; if (d < -r || Math.abs(x * cX.x + y * cX.y + z * cX.z) * kx - d * sx > r || Math.abs(x * cY.x + y * cY.y + z * cY.z) * ky - d * sy > r) return -1; return Math.hypot(x, y, z); };
     // bahçe: kopyalama pahalı olduğundan yalnız kamera yeterince kıpırdayınca
@@ -215,7 +216,7 @@ export function createWorld(stage, { R: R0 = 9.2, low = false, genis = false } =
     setR(r) { if (r === R) return; R = r; buildTerrain(); buildGrass(); }, setLights, setGround, setSky, buildGrass, setFall, blocked,
     /** kind: '' | 'snow' | 'rain' | 'petal' | 'leaf' ; snow 0..1 yer örtüsü */
     weather({ fall = '', snow = 0, autumn = 0, cloud = 0, dim = 1, warm = [1, 1, 1] }) { setFall(fall); karV = snow; W.uSnow.value = icP ? 0 : snow; W.uAut.value = autumn; wx.cloud = cloud; wx.dim = dim; wx.yag = fall === 'rain' ? 1 : 0; W.uGrass.value.set(...warm, 1); if (cur) put(cur); },
-    /** Kareden önce: ot yamaları ve uzaktaki arazinin ayrıntısı */ sec(cam) { cimSec(cam); araziSec(cam); },
+    /** Kareden önce: ot yamaları ve uzaktaki arazinin ayrıntısı */ sec(cam) { cimSec(cam); araziSec(cam); }, /** Mutfak gibi kapalı sahnelerde ot tezgâhın içinden çıkmasın */ set cimsiz(b) { cimYok = b; },
     env() { env = stage.env({ top: '#8fa0dc', mid: '#f3b490', bottom: '#4a3a3c', intensity: .7, panels: [{ dir: [-.6, .8, .6], color: '#ffe6cc', size: .7, power: 3 }, { dir: [.3, .1, -1], color: '#ffb070', size: .6, power: 4 }] }); void env; },
     tick(dt) { if (k < 1) { k = Math.min(1, k + dt / 2.2); put(mix(from, tgt, sm(0, 1, k))); } else if ((T -= dt) < 0) { T = 20; if (mode === 'auto') put(mix(want(), want(), 0)); } W.uBackD.value.copy(view.copy(W.uBackD0.value).transformDirection(stage.camera.matrixWorldInverse)); if (sic) sic.position.set(odakli ? odak.x : 0, odakli ? odak.y : .3, odakli ? odak.z : 1); if (odakli) { fall?.position.set(odak.x, odak.y + 4, odak.z); flies.position.set(odak.x, odak.y + 1.2, odak.z); } else { flies.position.set(0, 1.2, 0); if (fall) { const c = stage.camera; fall.position.set(c.position.x * .5, 4, c.position.z * .5); } } },
     dispose() { for (const t of [lampT, gndT, lamp2T, gnd2T, alanT]) t.dispose(); lam.dispose(); gm.dispose(); cimMat?.dispose(); },

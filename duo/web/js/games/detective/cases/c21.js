@@ -48,7 +48,7 @@ export default {
     d_yaprak: { ad: 'Hatice’nin yaprakları', tur: 'ifade', kisi: 'hatice', m: 'Edip Usta perşembe ondan bir torba yaprak istemiş. “Suçlu ben değilim, cumartesi göreceksin” demiş. Hatice inanmamış.' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'atolye', giris: 'Usta tezgâhını da kendi yontmuş, yerde hâlâ talaş var. Eldivensiz hiçbir ipliğe dokunmayın.', dolgu: 6, kalabalik: 4, ozel: 3, olmasin: ['negatif', 'yirtik_foto', 'gunluk', 'ajanda', 'zehir', 'deney_tupu', 'kamera', 'kartvizit'],
+    { id: 's1', t: 'sahne', sahne: 'atolye', ad: 'Dokuma atölyesi', giris: 'Usta tezgâhını da kendi yontmuş, yerde hâlâ talaş var. Eldivensiz hiçbir ipliğe dokunmayın.', dolgu: 6, kalabalik: 4, ozel: 3, olmasin: ['negatif', 'yirtik_foto', 'gunluk', 'ajanda', 'zehir', 'deney_tupu', 'kamera', 'kartvizit'],
       esyalar: [{ i: 'kumas', delil: 'd_kumas', ad: 'Yarım kalan ipek' }, { i: 'harita', delil: 'd_kroki', ad: 'Desen taslağı' }, { i: 'fular', delil: 'd_makara', ad: 'Yeşil iplik çilesi', gor: 'A' }, { i: 'fis', delil: 'd_teslim', ad: 'Teslim fişi' }, { i: 'mektup', delil: 'd_mektup' }, { i: 'kartpostal', delil: 'd_brosur', ad: 'Turist broşürü' }],
       izler: [{ iz: 'leke', ad: 'Yeşil boya lekesi' }] },
     { id: 'l1', t: 'lab', tip: 'zehir', gerek: ['s1'], zor: 3, ad: 'Yeşil iplik', dogru: 'Arsenik', sonuc: { m: 'Arsenikli zümrüt boyası. Zehri ona kimse içirmemiş. İpliği her zamanki gibi dudağında ıslatmış.', delil: 'r_zehir' } },

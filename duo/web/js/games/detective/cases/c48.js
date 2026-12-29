@@ -49,7 +49,7 @@ export default {
     d_musteri: { ad: 'Adı olmayan müşteri', tur: 'ifade', kisi: 'vedat', m: 'Aracının defterinde tek bir müşteri adsız: “Yangın dosyası, üç sayfa, peşin.” Karşılığında alınan not kalın kâğıda yazılmış, kenarında çay lekesi var.' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'bodrum', giris: 'Kendi arşivimiz. {A} ciltçi tezgâhına, {B} ilaçlama dolabının sürgüsüne baksın.', karanlik: .24, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['mucevher_kutusu', 'kimlik', 'ajanda', 'kartpostal'],
+    { id: 's1', t: 'sahne', sahne: 'bodrum', ad: 'Bodrumdaki arşiv', giris: 'Kendi arşivimiz. {A} ciltçi tezgâhına, {B} ilaçlama dolabının sürgüsüne baksın.', karanlik: .24, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['mucevher_kutusu', 'kimlik', 'ajanda', 'kartpostal'],
       esyalar: [{ i: 'asma_kilit', delil: 'd_dolap', ad: 'Dolabın kilidi' }, { i: 'cay_bardagi', delil: 'd_bardak', ad: 'İki çay bardağı' }, { i: 'burusuk_not', delil: 'd_fis', ad: 'Yırtılmış fiş' }, { i: 'kumas', delil: 'd_iplik', ad: 'Yabancı makara', gor: 'A' }, { i: 'defter', delil: 'd_defter', ad: 'Giriş defteri' }, { i: 'telefon', delil: 'd_telefon', ad: 'Mediha’nın telefonu' }],
       izler: [{ iz: 'el', ad: 'Sürgüdeki el izi' }] },
     { id: 'l1', t: 'lab', tip: 'parmakizi', gerek: ['s1'], zor: 3, ad: 'Malzeme odasındaki valf', kisiler: ['vedat', 'nurettin', 'okan', 'pelin'], dogru: 'vedat', sonuc: { m: 'Gaz tüpünün valfini çeviren el aracının eli. O oda kilitli; anahtarı on bir yıldır onda.', delil: 'r_parmak' } },

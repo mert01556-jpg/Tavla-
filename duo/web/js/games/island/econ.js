@@ -9,7 +9,9 @@ for (const id in KOPRU) if (KOPRU[id].bagis) BAGIS['kopru/' + id] = { ad: KOPRU[
  * Anahtarlar: isl/n/<eşya> (giren), isl/u/<eşya> (çıkan), isl/gold + isl/goldspent, isl/tool/<alet> (max), isl/bg/<iş>/<eşya> (bağış), isl/or/<dilim>/<i> (teslim), isl/prod/<gün> (siparişten gelen sevgi)
  */
 export function createEcon(S, ctx) {
-  const BAS = 150, kac = id => Math.max(0, S.count('isl/n/' + id) - S.count('isl/u/' + id)), dinle = new Set();
+  // Hoş geldin kiti sayaca yazılmaz: iki telefon adayı çevrimdışıyken ayrı ayrı açsa da kit bir kez sayılır. Eski kayıtta (isl/kitv) sayaçtadır
+  const KIT = { 'tohum.havuc': 6, 'tohum.marul': 4, 'tohum.domates': 4, odun: 6, tas: 4 }, kit = id => KIT[id] && S.get('isl/kit', 0) === 2 && !S.getMax('isl/kitv', 0) ? KIT[id] : 0;
+  const BAS = 150, kac = id => Math.max(0, kit(id) + S.count('isl/n/' + id) - S.count('isl/u/' + id)), dinle = new Set();
   const E = {
     kac, get altin() { return Math.max(0, BAS + S.count('isl/gold') - S.count('isl/goldspent')); }, get sevgi() { return S.hearts; }, get lv() { return S.level.level; },
     /** Bir eşya kazan: uçan yazı için dinleyicilere haber verir */ onKazan(f) { dinle.add(f); return () => dinle.delete(f); },
@@ -32,6 +34,6 @@ export function createEcon(S, ctx) {
     /** Ürünün her kalitesinden say (önce sıradanı verilir) */ kacHer: k => kac(k) + (ESYA[k]?.tur === 'urun' ? kac(k + '.2') + kac(k + '.3') : 0), sipYeter: s => Object.entries(s.es).every(([k, n]) => E.kacHer(k) >= n),
     teslim(s) { if (S.get('isl/or/' + s.id, 0) || !E.sipYeter(s)) return null; let ek = 0; for (const k in s.es) { let n = s.es[k]; for (const [q, b] of [['', 0], ['.2', .5], ['.3', 1.2]]) { const c = Math.min(n, kac(k + q)); if (c) { S.inc('isl/u/' + k + q, c); n -= c; ek += c * ESYA[k].sat * b; } } } S.set('isl/or/' + s.id, ctx.role); const g = 'isl/prod/' + dayKey(), kal = Math.max(0, 150 - S.count(g)), sv = Math.min(kal, s.sevgi), al = Math.round(s.altin + ek); E.altinVer(al); if (sv) { S.inc(g, sv); S.earn(sv); } S.inc('isl/teslim'); return { altin: al, sevgi: sv }; },
     // yapı kiti: baştan gelen hoş geldin sandığı (bir kez, kim önce girerse)
-    baslangic() { if (S.get('isl/kit', 0)) return false; S.set('isl/kit', 1); S.max('isl/kitv', 1); for (const [k, n] of [['tohum.havuc', 6], ['tohum.marul', 4], ['tohum.domates', 4], ['odun', 6], ['tas', 4]]) S.inc('isl/n/' + k, n); return true; }, TARIF, PARCA,
+    baslangic() { if (S.get('isl/kit', 0)) return false; S.set('isl/kit', 2); return true; }, TARIF, PARCA,
   }; return E;
 }

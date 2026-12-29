@@ -51,7 +51,7 @@ export default {
     r_mektup: { ad: 'Birleşen mektup', img: 'mektup', tur: 'lab', kisi: 'ilker', m: 'Remzi Usta yazmış: “Evladım, o adamın başı senin başın. Parayı geri ver, kimseye söylemem.” Mektubun üstünde ad yok, ama gerek de yok.' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'depo', giris: 'Kaçak kiracının deposu. Bir adamın bütün hayatı burada, ama tek bir çorabı bile yok.', karanlik: .18, dolgu: 7, kalabalik: 4, ozel: 3, olmasin: ['defter', 'yuzuk', 'zarf', 'gozluk'],
+    { id: 's1', t: 'sahne', sahne: 'depo', ad: 'Handaki depo', giris: 'Kaçak kiracının deposu. Bir adamın bütün hayatı burada, ama tek bir çorabı bile yok.', karanlik: .18, dolgu: 7, kalabalik: 4, ozel: 3, olmasin: ['defter', 'yuzuk', 'zarf', 'gozluk'],
       esyalar: [{ i: 'tornavida', delil: 'd_vida', ad: 'Vidalar, tornavida' }, { i: 'kimlik', delil: 'd_kimlik', ad: 'Kimlik kartı' }, { i: 'fotr', delil: 'd_sapka', ad: 'Fötr şapka' }, { i: 'sozlesme', delil: 'd_liste', ad: 'Kapora listesi' }, { i: 'mektup', delil: 'd_zarf', ad: 'Açılmış mektup', gor: 'A' }],
       izler: [{ iz: 'ayak', ad: 'Asma kata çıkan iz' }] },
     { id: 's2', t: 'sahne', sahne: 'sokak', ad: 'Berber dükkânının önü', gerek: ['s1'], giris: 'Dükkânın eşyaları temizlik için kaldırıma çıkarılmış. Bir berberin bütün sırları süpürgenin ucunda.', karanlik: .1, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['kimlik', 'fotr', 'mektup'],

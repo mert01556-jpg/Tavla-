@@ -55,7 +55,7 @@ export default {
     d_imza: { ad: 'İmza denemeleri', img: 'burusuk_not', tur: 'belge', kisi: 'nehir', m: 'Kayaların arasında, ıslanmış bir kâğıt. “Şevket Oral” imzası yirmi iki kez denenmiş; kurşun kalem akmamış. Yirmi ikincisi, vekâlettekinin aynısı.' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'baraka', giris: 'Müştemilat küçük, deniz sesi içeride. {A} komodine, {B} yatağın altına baksın.', karanlik: .14, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['lateks', 'telefon', 'toka', 'kumas'],
+    { id: 's1', t: 'sahne', sahne: 'baraka', ad: 'Pansiyonun müştemilatı', giris: 'Müştemilat küçük, deniz sesi içeride. {A} komodine, {B} yatağın altına baksın.', karanlik: .14, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['lateks', 'telefon', 'toka', 'kumas'],
       esyalar: [{ i: 'cay_bardagi', delil: 'd_bardak', ad: 'Devrilmiş bardak' }, { i: 'hap', delil: 'd_kutu', ad: 'İlaç kutusu' }, { i: 'sozlesme', delil: 'd_dosya', ad: 'Yırtılmış kâğıt' }, { i: 'fis', delil: 'd_dekont', ad: 'Banka dekontları', gor: 'A' }, { i: 'kartvizit', delil: 'd_mektup', ad: 'Noter kartı' }, { i: 'termos', delil: 'd_termos', ad: 'Mutfak termosu' }],
       izler: [{ iz: 'ayak', ad: 'Odadaki ayak izi', delil: 'd_iz' }] },
     { id: 'l1', t: 'lab', tip: 'zehir', gerek: ['s1'], zor: 3, ad: 'Bardağın dibi', dogru: 'Uyku ilacı', sonuc: { m: 'Dokuz tablet uyku ilacı. Termos tertemiz. Yani ilaç mutfakta değil, odada bardağa konmuş.', delil: 'r_zehir' } },
