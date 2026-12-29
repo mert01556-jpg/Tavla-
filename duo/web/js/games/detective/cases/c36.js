@@ -28,7 +28,7 @@ export default {
   ],
   deliller: {
     d_fincan: { ad: 'Yarım salep', img: 'kahve_fincani', tur: 'esya', m: 'Yargıcın dizinin dibinde. Üstünde tarçın yok. Rukiye Hanım’a göre bu evde salep tarçınsız içilmezmiş.' },
-    d_surgu: { ad: 'Yağlı bez', img: 'mendil', tur: 'esya', m: 'Deniz kapısının dibinde. Sürgü iki metre yukarıda ve taze yağlanmış, gıcırdamasın diye. Bu sürgü yalnız içeriden çekilir.', incele: { tip: 'yakin', noktalar: [{ x: .4, y: .42, m: 'zeytinyağı', not: 'Makine yağı değil, mutfak yağı' }, { x: .64, y: .6, m: 'pas', not: 'Sürgünün pası beze geçmiş' }] } },
+    d_surgu: { ad: 'Yağlı bez', img: 'mendil', tur: 'esya', m: 'Deniz kapısının dibinde. Sürgü iki metre yukarıda ve taze yağlanmış, gıcırdamasın diye. Bu sürgü yalnız içeriden çekilir.', incele: { tip: 'yakin', noktalar: [{ x: .4, y: .42, m: 'zeytinyağı', not: 'Makine yağı değil, mutfak yağı' }, { x: .58, y: .53, m: 'pas', not: 'Sürgünün pası beze geçmiş' }] } },
     d_cihaz: { ad: 'Ses kayıt cihazı', img: 'ses_kayit', tur: 'esya', kisi: 'sadri', m: 'Sehpanın altına bantlanmış, bütün gece kayıtta kalmış. İnsan unuttuğu şeyi bantlamaz.', incele: { tip: 'cevir', yazi: 'S. Uygur ·\nBölüm 9: “1998”' } },
     d_kart: { ad: 'Asansör servisi kartı', img: 'kartvizit', tur: 'belge', kisi: 'alp', m: '“Yük asansörleri, 24 saat arıza.” Arkasında bugünün servis fişi: Arayan Alp Bey, arama saati 23.05, kurtarma 00.20.', incele: { tip: 'cevir', yazi: 'Arayan: Alp Bey ·\nArama 23.05 ·\nKurtarma 00.20' } },
     d_tabure: { ad: 'Taburedeki iz', img: 'ayak_izi', tur: 'iz', m: 'Deniz kapısının yanındaki alçak taburede unlu bir taban izi. Biri sürgüye uzanmak için üstüne çıkmış.' },
@@ -43,7 +43,7 @@ export default {
     d_dizi: { ad: 'Beş komşunun sözü', tur: 'ifade', kisi: 'kadir', m: 'Beş komşu kadın doğruladı: Kadir Reis 22.00 ile 00.15 arası onlarla dizi finali izlemiş. En çok o ağlamış.' },
     d_kurek: { ad: 'Kürek dersi', tur: 'ifade', kisi: 'hilal', m: 'Kadir Reis: “O kayığın huyunu iki kişi bilir. Biri ben, öteki Hilal. Altı yaşında oturttum küreğe. Düğümü bir türlü öğrenemedi.”' },
     d_cezve: { ad: 'Mutfaktaki cezve', img: 'caydanlik', tur: 'esya', kisi: 'rukiye', m: 'Ocağın üstünde, dibinde bol tarçınlı salep. Rukiye Hanım 22.30’da götürmüş, yargıç içmeyince geri getirmiş.' },
-    d_foto: { ad: 'Kayıktaki aile', img: 'fotograf', tur: 'belge', m: 'Un çuvalının arkasında. Arkasında iki satır yazı: “İsmail ile Hilal, ilk kürek.” Köşesine siyah kurdele iliştirilmiş.', incele: { tip: 'cevir', yazi: 'İsmail ile Hilal ·\nİlk kürek' } },
+    d_foto: { ad: 'Kayıktaki aile', img: 'fotograf', foto: { sahne: 'iskele', kes: [.25, .1, .55], kisi: ['ogrenci', 'basortulu_genc'] }, tur: 'belge', m: 'Un çuvalının arkasında. Arkasında iki satır yazı: “İsmail ile Hilal, ilk kürek.” Köşesine siyah kurdele iliştirilmiş.', incele: { tip: 'cevir', yazi: 'İsmail ile Hilal ·\nİlk kürek' } },
     d_yirtik: { ad: 'Dörde yırtılmış kâğıt', img: 'burusuk_not', tur: 'belge', m: 'Un tenekesinin dibinde, naylona sarılı. Yırtan başkası, saklayan başkası: Parçalar tek tek ütülenmiş.' },
     r_tutanak: { ad: 'İsmail’in ifadesi', img: 'gunluk', tur: 'lab', m: 'Okulun hademesi İsmail Aslan, 1998’de öğretmenin doğru söylediğine tanıklık etmiş. Yargıç kâğıdı dosyaya koymamış, saklamış.' },
     d_kapi: { ad: 'Sokak kapısı kaydı', tur: 'ifade', kisi: 'hilal', m: 'Hilal 21.10’da, Sadri Bey 22.05’te çıkmış. Sokak kapısından sabaha dek başka giren çıkan yok. İçeride Rukiye Hanım ile Alp kalmış.' },

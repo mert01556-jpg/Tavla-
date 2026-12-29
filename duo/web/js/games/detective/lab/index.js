@@ -30,7 +30,7 @@ export const LABS = {
   },
   belge: {
     ad: 'Yırtık belge', ic: 'puzzle', gorev: { A: 'Parçaların yarısı sende. Kenar yazılarını {o.e} oku, yerini bulun.', B: 'Parçaların yarısı sende. Kenar yazılarını {o.e} oku, yerini bulun.' },
-    gen(X, st) { const r = X.rng('lab' + st.id), z = st.zor || 1, cols = 3, rows = z > 2 ? 5 : z > 1 ? 4 : 3, n = cols * rows, own = r.shuffle(Array.from({ length: n }, (_, i) => i % 2 ? 'A' : 'B')), yer = r.shuffle(Array.from({ length: n }, (_, i) => i)); return { zor: z, cols, rows, n, s: r.int(1, 1e6), P: own.map((o, i) => ({ i, o, x: (yer[i] % 5 + .5) / 5 + (r() - .5) * .06, y: Math.floor(yer[i] / 5) / Math.ceil(n / 5), r: z > 1 ? r.int(0, 3) : 0 })) }; }, dogru: () => false,
+    gen(X, st) { const r = X.rng('lab' + st.id), z = st.zor || 1, cols = 3, rows = z > 2 ? 5 : z > 1 ? 4 : 3, n = cols * rows, own = r.shuffle(Array.from({ length: n }, (_, i) => i % 2 ? 'A' : 'B')), yer = r.shuffle(Array.from({ length: n }, (_, i) => i)); return { zor: z, cols, rows, n, s: r.int(1, 1e6), P: own.map((o, i) => ({ i, o, t: yer[i], x: (yer[i] % 5 + .5) / 5 + (r() - .5) * .06, y: Math.floor(yer[i] / 5) / Math.ceil(n / 5), r: z > 1 ? r.int(0, 3) : 0 })) }; }, dogru: () => false,
     hakem: (X, st, d) => d.P.every(p => X.lget(st, 'k.' + p.i)?.[3]), ipucu: () => ['Önce köşeleri ve üst satırı bulun: büyük harfle başlayan parça sol üsttedir.', 'Yarım kalan kelimeyi yüksek sesle okuyun; devamı ortağınızın parçalarından birinde.', 'Parçaların kenar kıvrımı komşusuna tam oturur. Yerine yaklaşan parça kendiliğinden kilitlenir.'],
     oyna(X, st, d, rol, n) { const p = d.P.find(q => (q.o === rol || (X.solo && !X.ctx.isBot)) && !X.lget(st, 'k.' + q.i)?.[3]); if (p && n > 1) X.lset(st, 'k.' + p.i, [0, 0, 0, 1]); },
   },

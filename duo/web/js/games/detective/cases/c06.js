@@ -25,7 +25,7 @@ export default {
       pano: { sebep: 1, arac: 0, firsat: 0 }, temize: ['d_asansor'], neden: { sebep: 'Annesinin kayıp kaydı için Usta’yla tartışmıştı.', arac: 'Fişi prize takmayı bile şoföründen ister.', firsat: '20.50 ile 21.40 arası bir pasaj asansöründe mahsurdu.' } },
   ],
   deliller: {
-    d_kablo: { ad: 'Kesik toprak hattı', img: 'kablo', tur: 'esya', m: 'Amfinin koruyucu toprak teli. Eskiyip kopmamış, tek hamlede kesilmiş. Bunu yapan, telin ne işe yaradığını biliyordu.', incele: { tip: 'yakin', noktalar: [{ x: .3, y: .5, m: 'temiz kesik', not: 'Uçta yıpranma yok, bir seferde kesilmiş' }, { x: .7, y: .5, m: 'yapışkan', not: 'Telin üstünde eski bant izi var' }] } },
+    d_kablo: { ad: 'Kesik toprak hattı', img: 'kablo', tur: 'esya', m: 'Amfinin koruyucu toprak teli. Eskiyip kopmamış, tek hamlede kesilmiş. Bunu yapan, telin ne işe yaradığını biliyordu.', incele: { tip: 'yakin', noktalar: [{ x: .13, y: .3, m: 'temiz kesik', not: 'Uçta yıpranma yok, bir seferde kesilmiş' }, { x: .7, y: .5, m: 'yapışkan', not: 'Telin üstünde eski bant izi var' }] } },
     d_plak: { ad: 'Etiketsiz plak', img: 'plak', tur: 'esya', m: 'Pikapta dönüyordu. Usta bunu kendi kesme makinesinde kazımış. Son şarkı bitince iğne durmuyor; altta bir uğultu var.', incele: { tip: 'cevir', yazi: 'Son şarkıdan sonra\nsabredin.\nZ. A.' } },
     d_bant: { ad: 'Sökülmüş yalıtım bandı', img: 'koli_bandi', tur: 'esya', m: 'Yerde, buruşuk. Bir haftalık. Yapışkan yüzünde net bir parmak izi duruyor.' },
     d_yirtik: { ad: 'Yırtık mektup', img: 'burusuk_not', tur: 'belge', m: 'Pikabın altına saklanmış, sonra biri bulup yırtmış. Usta’nın titrek yazısı. Parçaları birleştirmek gerek.' },

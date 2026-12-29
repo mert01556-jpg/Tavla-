@@ -2,7 +2,8 @@
 import { THREE, sprite } from '../../shared/gfx3d.js';
 import { rng, clamp } from '../../core/util.js';
 import { itemById } from '../../shared/items.js';
-import { mergeGeo, geoOf } from './pack.js';
+import { geoOf } from './pack.js';
+import { demet } from './demet.js';
 import { TREE, stageOf } from './world.js';
 
 const V = THREE.Vector3, Y = new V(0, 1, 0), v = new V(), q = new THREE.Quaternion(), mI = new THREE.Matrix4(); export const DECK_Y = .165, SWING = new V(0, .72, -1.05);
@@ -47,16 +48,16 @@ export function createBuilder(stage, world, P, M, { low }) {
     const S = [], L = [], T = [mat4(TREE.x, -.02, TREE.z, 0, 1), new THREE.Matrix4().makeScale(1, 1, .68)]; baseL = []; baseG = [{ x: TREE.x, z: TREE.z, r: 1, soil: .75, ao: .8, aoGrow: 3 }, { x: 0, z: 0, bx: 3.02, bz: 2.05, rot: 0, oval: 1, ao: .6 }]; S.push({ g: P.tree.s, m: T[0] }, { g: P.deck.s, m: T[1] }); L.push({ g: P.tree.l, m: T[0] }); lightsOf(P.tree, T[0], 1, baseL);
     for (const [m, x, z, r, k] of decor(lv, visits)) { const p = P[m], M4 = mat4(x, world.height(x, z) - (m === 'tasdemet' ? .03 : .01), z, r, k); if (p.s) S.push({ g: p.s, m: M4 }); if (p.l) L.push({ g: p.l, m: M4 }); baseG.push({ x, z, r: (p.r || .3) * k * .8, ao: m[0] === 'k' ? .15 : .5, grass: m === 'tasdemet' ? undefined : false }); }
     for (const e of extra) { const M4 = mat4(...e.at); if (e.p.s) S.push({ g: e.p.s, m: M4, part: 0 }); if (e.p.l) L.push({ g: e.p.l, m: M4 }); lightsOf(e.p, M4, e.at[4], baseL); if (e.g !== false) baseG.push({ x: e.at[0], z: e.at[2], r: (e.p.r || .4) * e.at[4] * .9, ao: .5 }); }
-    base = swap(base, [mesh(mergeGeo(S), M.solid), mesh(mergeGeo(L), M.leaf, M.leafDepth)]); scene.add(...base);
+    base = swap(base, [demet(S, M.solid), demet(L, M.leaf, M.leafDepth)]); scene.add(...base);
   }
   let gT = 0; const light = () => { const li = [...baseL], gr = [...baseG]; for (const o of items.values()) if (!held.has(o.id) && o.d.cat !== 'dost') footprint(o, li, gr); world.setLights(li); world.setGround(gr); };
   const footprint = (o, li, gr) => { lightsOf(o.p, o.m, o.k, li); const b = o.p.bx; gr.push({ x: o.x, z: o.z, r: (o.p.r || .4) * o.k * .92, bx: b && b[0] * o.k * 1.02, bz: b && b[1] * o.k * 1.02, rot: o.r, oval: !['yol', 'yapi'].includes(o.d.cat) && !!b, ao: o.y === DECK_Y ? 0 : o.d.flat ? .25 : .55, grass: o.y === DECK_Y || (o.d.walk && !o.d.flat) ? false : undefined }); };
   /** Eşya ele alınınca birleşik ağı baştan kurmak yerine yalnız onun üçgenlerini kapat: takılma olmaz */
-  function lift(id) { for (const m of live) { const i = m.userData.ids.indexOf(id); if (i < 0) continue; const [a, n] = m.geometry.userData.rg[i], ix = m.geometry.index; ix.array.fill(0, a, a + n); ix.addUpdateRange(a, n); ix.needsUpdate = true; } clearTimeout(gT); gT = setTimeout(light, 240); }
+  function lift(id) { for (const m of live) m.show(id, false); clearTimeout(gT); gT = setTimeout(light, 240); }
   function buildItems() {
     clearTimeout(gT); const S = [], L = [], li = [...baseL], gr = [...baseG];
     for (const o of items.values()) { if (held.has(o.id) || o.d.cat === 'dost') continue; if (o.p.s) S.push({ g: o.p.s, m: o.m, part: 0, id: o.id }); if (o.p.l) L.push({ g: o.p.l, m: o.m, id: o.id }); footprint(o, li, gr); }
-    live = swap(live, [[S, M.solid], [L, M.leaf, M.leafDepth]].filter(q => q[0].length).map(([q, a, b]) => { const o = mesh(mergeGeo(q), a, b); o.userData.ids = q.map(e => e.id); return o; })); if (live.length) scene.add(...live); world.setLights(li); world.setGround(gr);
+    live = swap(live, [[S, M.solid], [L, M.leaf, M.leafDepth]].filter(q => q[0].length).map(([q, a, b]) => demet(q, a, b))); if (live.length) scene.add(...live); world.setLights(li); world.setGround(gr);
   }
   // ── hareketli parçalar ──
   function makeDyn(o) {

@@ -1,0 +1,4 @@
+import * as Z from '../../../web/js/games/tavla/motor.js'; import * as N from '../../../web/js/games/tavla/zeka.js'; import fs from 'fs';
+const ld=f=>{const b=fs.readFileSync(f);return N.agAc(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))};
+async function mac(V,z1,z2,G){const ag=ld('web/assets/games/tavla/zeka-'+(V?'hapis':'klasik')+'.bin');let w=0,p=0,tur=0,mars=0;for(let g=0;g<G;g++){let s=Z.baslangic(V),side=g&1;for(let k=0;k<900;k++){const d=[1+Math.random()*6|0,1+Math.random()*6|0];const m=await N.karar(ag,s,side,d,side?z2:z1);s=Z.uygula(s,side,d,m,V);if(!s)throw'illegal';tur++;const e=Z.sonuc(s,side,V);if(e){if(e.w===0){w++;p+=e.p}else if(e.w===1)p-=e.p;if(e.mars)mars++;break;}side=1-side;}}console.log(V?'hapis':'klasik',z1,'-',z2,G,'oyun: kazanma',(w/G).toFixed(2),'sayı/oyun',(p/G).toFixed(2),'tur',(tur/G).toFixed(0),'mars',(mars/G).toFixed(2));}
+const [,,v,a,b,g]=process.argv; await mac(+v,a,b,+g);

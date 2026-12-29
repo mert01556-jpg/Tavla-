@@ -33,7 +33,7 @@ export const DOST = {
   tekir: { t: 'kedi', m: 'ked_tekir', ad: 'Tekir', k: 1.2, pal: [['#e8a04c', '#b86a28', '#fff0dc'], ['#9a8e88', '#5a5056', '#f0e8e4']], d: 'Mahallenin gerçek muhtarı.' }, van: { t: 'kedi', m: 'ked_van', ad: 'Van kedisi', k: 1.2, pal: [['#f4ece4', '#e8a458', '#fff6ea'], ['#f4ece4', '#6a5a5a', '#fff6ea']], d: 'Yüzmeyi sever, ıslatılmayı sevmez. Aradaki farkı o bilir.' }, siyam: { t: 'kedi', m: 'ked_siyam', ad: 'Siyam', k: 1.2, pal: [['#f4e4cc', '#5a4238', '#fbf2e2'], ['#f0e8e4', '#6a6878', '#fbf6f2']], d: 'Asil duruş, bitmeyen şikâyet.' },
 };
 /** Numaralar: hal = canlandırma, n = öğrenme eşiği */
-export const NUMARA = { otur: { ad: 'Otur', hal: 'otur', n: 4 }, pati: { ad: 'Pati ver', hal: 'pati', n: 5 }, yat: { ad: 'Yat', hal: 'yat', n: 5 }, zipla: { ad: 'Zıpla', hal: 'zipla', n: 6 }, gobek: { ad: 'Bayıl', hal: 'gobek', n: 7 }, don: { ad: 'Ayağa kalk', hal: 'don', n: 8 } };
+export const NUMARA = { otur: { ad: 'Otur', hal: 'otur', n: 6 }, pati: { ad: 'Pati ver', hal: 'pati', n: 8 }, yat: { ad: 'Yat', hal: 'yat', n: 8 }, zipla: { ad: 'Zıpla', hal: 'zipla', n: 10 }, gobek: { ad: 'Bayıl', hal: 'gobek', n: 10 }, don: { ad: 'Ayağa kalk', hal: 'don', n: 12 } };
 
 // ── balıklar ── yer: deniz|iskele|golet|kayalik; ev: mevsimler; sa: saat aralığı; z: güçlük 1–5; kg: [en az, en çok]; n: nadirlik ağırlığı
 const HEP = 'ilkbahar yaz sonbahar kis'; const B = (ad, yer, ev, sa, z, kg, n, sat, d, dev) => ({ ad, yer, ev, sa, z, kg, n, sat, d, dev });

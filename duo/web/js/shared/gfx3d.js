@@ -33,33 +33,51 @@ const TIERS = [
   { name: 'ultra', px: 2, msaa: 4, bloom: 5, shadow: 2048, every: 1, detail: 1 },
 ];
 
-/** Kare süresini izler, kademeyi yavaşça indirir/çıkarır. */
-class Quality {
+/** Kare süresini izler, kademeyi yavaşça indirir/çıkarır. Süre, çizilen karenin ekranda ne kadar kaldığıdır (rAF → sonraki rAF): yalnız bir şey değişince çizen oyunların boş kareleri “yavaş telefon” sayılmaz. */
+const HAF = { ceil: 4, until: 0, pen: 0, kilit: 0, sure: 0 }; // denenmiş ama kaldırılamamış kademe, uygulama açık kaldıkça bütün oyunlarda hatırlanır
+export class Quality {
   constructor(gl, apply) {
     this.apply = apply; this.setting = local.get('quality', 'auto'); this.soft = isSoftware(gl);
     this.tier = this.setting === 'dusuk' ? 1 : this.setting === 'yuksek' ? 3 : this.soft ? 3 : clamp(local.get('gfxTier', guessTier()), 0, 4);
-    this.ceil = 4; this.n = 0; this.sum = 0; this.good = 0; this.last = 0; this.wait = 40; this.hist = []; this.ceilUntil = 0; this.fps = 60;
+    this.buf = []; this.good = 0; this.wait = 40; this.hist = []; this.fps = 60; this.run = 0; this.at = this.son = -1;
   }
   get cfg() { return TIERS[this.tier]; }
   get name() { return this.cfg.name; }
   /** 0..1: parçacık/nesne yoğunluğu için çarpan (sahne kurarken oku) */
   get detail() { return this.cfg.detail; }
   get low() { return this.tier <= 1; }
-  frame(t) {
-    const d = t - this.last; this.last = t; if (d <= 0 || d > 250) return; this.fps += (1000 / d - this.fps) * .05;
-    if (this.setting !== 'auto' || this.soft || this.locked > t) return; if (this.wait > 0) { this.wait--; return; }
-    this.sum += d; if (++this.n < 50) return; const ms = this.sum / this.n; this.n = this.sum = 0;
+  /** Sahne çizildi (her stage.render'da) */
+  frame() { const t = document.timeline?.currentTime ?? performance.now(); this.at = t; if (!this.raf && !this.off) this._arm(t); }
+  _arm(t0) {
+    this.run = Math.abs(t0 - this.son) < 1 ? this.run + 1 : 0; // art arda çizilen kaçıncı kare
+    this.raf = requestAnimationFrame(t => { this.raf = 0; this.son = t; if (this.off) return; if (this.run > 1) this.sample(t - t0, t); if (Math.abs(this.at - t) < 1) this._arm(t); });
+  }
+  /** Bir karenin süresi (ms) */
+  sample(d, t) {
+    if (d <= 0 || d > 250) return; this.fps += (1000 / d - this.fps) * .05;
+    if (this.setting !== 'auto' || this.soft || HAF.kilit > t) return; if (this.wait > 0) { this.wait--; return; }
+    if (this.buf.push(d) < 50) return; const ms = this.buf.sort((a, b) => a - b).slice(0, 45).reduce((a, b) => a + b) / 45; this.buf.length = 0; // en kötü 5 kare (yükleme, gölgelendirici derleme) sayılmaz
     if (ms > 20.5) { this.good = 0;
       const p = this.hist.at(-1); // iki kademe indik, hiç hızlanmadıysa sorun çözünürlük değil (pil tasarrufu 30 fps vb.) → geri dön
-      if (this.hist.length >= 2 && ms > this.hist[0].ms * .93) { const back = this.hist[0].tier; this.hist.length = 0; this.locked = t + 120000; return this.set(back); }
-      if (this.tier > 0) { this.hist.push({ tier: this.tier, ms }); if (p && ms < p.ms * .93) this.hist = this.hist.slice(-1); this.ceil = this.tier - 1; this.ceilUntil = t + (this.pen = Math.min(12e5, (this.pen || 45000) * 2)); this.set(ms > 34 ? Math.max(0, this.tier - 2) : this.tier - 1, true); }
-    } else { this.hist.length = 0; if (t > this.ceilUntil) this.ceil = 4; if (ms < 17.6 && ++this.good >= 8 && this.tier < this.ceil) { this.good = 0; this.set(this.tier + 1, true); } }
+      if (this.hist.length >= 2 && ms > this.hist[0].ms * .93) { const back = this.hist[0].tier; this.hist.length = 0; HAF.kilit = t + (HAF.sure = Math.min(18e5, (HAF.sure || 75000) * 2)); return this.set(back, true); }
+      if (this.tier > 0) { this.hist.push({ tier: this.tier, ms }); if (p && ms < p.ms * .93) this.hist = this.hist.slice(-1); HAF.ceil = this.tier - 1; HAF.until = t + (HAF.pen = Math.min(12e5, (HAF.pen || 45000) * 2)); this.set(ms > 34 ? Math.max(0, this.tier - 2) : this.tier - 1, true); }
+    } else { this.hist.length = 0; if (t > HAF.until) HAF.ceil = 4; if (ms < 17.6 && ++this.good >= 8 && this.tier < HAF.ceil) { this.good = 0; this.set(this.tier + 1, true); } }
   }
-  set(t, save) { if (t === this.tier) return; this.tier = t; this.wait = 30; this.n = this.sum = 0; if (save) local.set('gfxTier', t); this.apply(this.cfg); }
-  change(v) { this.setting = v; this.hist.length = 0; this.locked = 0; this.set(v === 'dusuk' ? 1 : v === 'yuksek' ? 3 : this.soft ? 3 : local.get('gfxTier', 2)); }
+  set(t, save) { if (t === this.tier) return; this.tier = t; this.wait = 30; this.buf.length = 0; if (save) local.set('gfxTier', t); this.apply(this.cfg); }
+  stop() { this.off = true; cancelAnimationFrame(this.raf); this.raf = 0; }
+  change(v) { this.setting = v; this.hist.length = 0; HAF.kilit = 0; HAF.ceil = 4; this.set(v === 'dusuk' ? 1 : v === 'yuksek' ? 3 : this.soft ? 3 : local.get('gfxTier', 2)); }
 }
 function guessTier() { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4; return m <= 2 || c <= 4 ? 1 : m >= 8 ? 3 : 2; }
 function isSoftware(gl) { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software/i.test(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return false; } }
+
+// GLSL'de pow(eksi, y) tanımsızdır: masaüstü çoğu zaman idare eder, telefon GPU'ları NaN üretir (bloom onu mor/siyah lekeye çevirir). Birim vektörlerin çarpımı 1'i kıl payı aşınca bile olur.
+// Bütün oyunların gölgelendiricileri derlenirken burada güvenceye alınır: pow(a,2.) → ((a)*(a)),  pow(a,b) → pow(max(a,0.),b)
+export function guvenliPow(src) {
+  let out = '', i = 0; const re = /\bpow\s*\(/g; for (let m; (re.lastIndex = i, m = re.exec(src));) {
+    let p = re.lastIndex, d = 1, v = -1; for (; p < src.length && d; p++) { const c = src[p]; if (c === '(' || c === '[') d++; else if (c === ')' || c === ']') d--; else if (c === ',' && d === 1 && v < 0) v = p; }
+    if (d || v < 0) return src; const a = guvenliPow(src.slice(re.lastIndex, v)).trim(), b = guvenliPow(src.slice(v + 1, p - 1)).trim(); out += src.slice(i, m.index) + (/^2\.0*$/.test(b) ? `((${a})*(${a}))` : `pow(max(${a},0.),${b})`); i = p;
+  } return out + src.slice(i);
+}
 
 // ───────────────────────── Son işlem (bloom + ton eşleme) ─────────────────────────
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -126,6 +144,7 @@ class Pipeline {
 export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov = 42, hfov = 0, exposure = 1, tone = 'soft', alpha = false, maxDpr = 2, near = .1, far = 200, vignette, saturation, contrast, background, className = '' } = {}) {
   const root = ctx.root || ctx, canvas = document.createElement('canvas'); canvas.className = 'gfx ' + className; Object.assign(canvas.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }); root.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha, premultipliedAlpha: true, stencil: false, depth: false, powerPreference: 'high-performance' });
+  { const gl = renderer.getContext(), ss = gl.shaderSource; gl.shaderSource = (sh, src) => ss.call(gl, sh, guvenliPow(src)); }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // sRGB dönüşümü son geçişte
   renderer.toneMappingExposure = exposure; renderer.setClearColor(0x000000, alpha ? 0 : 1); renderer.debug.checkShaderErrors = !!globalThis.__duo?.dev || location.search.includes('dev');
   const scene = new THREE.Scene(); if (background) scene.background = col(background);
@@ -148,7 +167,7 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
     onTick(f) { ticks.add(f); return () => ticks.delete(f); }, onRestore(f) { restores.add(f); return () => restores.delete(f); },
     /** Görüş açısını değiştir (hız hissi vb.) */ setFov(f) { if (Math.abs(f - camera.fov) < .01) return; camera.fov = f; camera.updateProjectionMatrix(); u.px.value = comp.h / (2 * Math.tan(THREE.MathUtils.degToRad(f) / 2)); },
     render(dt) {
-      if (dead || lost) return; const now = performance.now(); if (dt === undefined) dt = Math.min(.1, (now - lastT) / 1000 || .016); dt = Math.max(0, dt); lastT = now; quality.frame(now); if (!W || frame % 30 === 0) resize(); if (!W) return; time += dt; u.time.value = time % 3600; frame++;
+      if (dead || lost) return; const now = performance.now(); if (dt === undefined) dt = Math.min(.1, (now - lastT) / 1000 || .016); dt = Math.max(0, dt); lastT = now; quality.frame(); if (!W || frame % 30 === 0) resize(); if (!W) return; time += dt; u.time.value = time % 3600; frame++;
       for (const f of ticks) f(dt, time); rig?.(dt); keep.copy(camera.position); keepQ.copy(camera.quaternion);
       if (trauma > 0) { const s = trauma * trauma; camera.position.x += Math.sin(time * 61) * s * .16; camera.position.y += Math.sin(time * 73 + 1) * s * .16; camera.rotateZ(Math.sin(time * 53 + 2) * s * .025); trauma = Math.max(0, trauma - dt * decay); }
       if (shadowsOn && quality.cfg.every > 1 && frame % quality.cfg.every === 0) renderer.shadowMap.needsUpdate = true;
@@ -188,7 +207,7 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
     /** Son kareyi dataURL olarak al (albüm anıları için) */ snapshot(w = 720, type = 'image/webp', q = .86) { stage.render(0); const c = document.createElement('canvas'), s = w / W; c.width = w; c.height = Math.round(H * s); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL(type, q); },
     /** Shader'ları önceden derle (preload sonunda çağır; ilk karede takılmayı önler) */ async warm() { resize(); const tm = renderer.toneMapping; try { await renderer.compileAsync(scene, camera); } catch {} renderer.toneMapping = tm; stage.render(0); },
     dispose() {
-      if (dead) return; dead = true; canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); removeEventListener('resize', resize); ro?.disconnect(); offQ(); subs.forEach(f => f()); ticks.clear(); sizes.clear(); labels.clear(); restores.clear(); rig = null; disposeTree(scene); comp.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); purge();
+      if (dead) return; dead = true; quality.stop(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); removeEventListener('resize', resize); ro?.disconnect(); offQ(); subs.forEach(f => f()); ticks.clear(); sizes.clear(); labels.clear(); restores.clear(); rig = null; disposeTree(scene); comp.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); purge();
     },
   };
   const onLost = e => { e.preventDefault(); lost = true; }, onBack = () => { lost = false; comp.key = ''; resize(true); for (const f of restores) f(); renderer.shadowMap.needsUpdate = true; stage.render(0); };
@@ -314,7 +333,7 @@ export function createBond(stage, { width = .5, amp = .16, sag = .25, twist = 2.
       float h(float n){ return fract(sin(n)*43758.5453); } float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(i),h(i+1.),f); }
       void main(){ float u=v.x,y=abs(v.y); float ed=min(u,1.-u)*2.; float halo=step(w,.5); float g=gd*smoothstep(.06,.62,ed*(.55+.45*gd)); vec3 c=mix(ca,cb,smoothstep(.3,.7,u)); c=mix(c,cg,clamp(g*1.15,0.,1.));
         float dir=u<.5?u:1.-u; float fl=n1(dir*26.-t*5.+w*7.)*.6+n1(dir*61.-t*11.)*.4; float core=exp(-y*y*26.),aura=pow(max(0.,1.-y),2.2);
-        float a=mix(core*(.75+fl*1.1)+aura*.35,aura*aura*(.42+fl*.25),halo); float p=exp(-pow((ed-pu)*7.,2.))*2.2; a*=1.+p; vec3 sc=c*c*(1.25-.25*c); vec3 o=mix(sc,c,.25)*a+mix(c,vec3(1.),.55)*core*core*(1.-halo)*(.12+.3*fl+p*.4);
+        float a=mix(core*(.75+fl*1.1)+aura*.35,aura*aura*(.42+fl*.25),halo); float pd=(ed-pu)*7.,p=exp(-pd*pd)*2.2; a*=1.+p; vec3 sc=c*c*(1.25-.25*c); vec3 o=mix(sc,c,.25)*a+mix(c,vec3(1.),.55)*core*core*(1.-halo)*(.12+.3*fl+p*.4);
         float fr=mix(step(1.-e*1.04,n1(u*19.+t*9.)*.6+n1(u*47.-t*13.)*.4),1.,smoothstep(.25,.6,e)); float al=(.35+.65*e)*fr*smoothstep(0.,.02,e); gl_FragColor=vec4(o*k*al*smoothstep(0.,.02,ed),1.); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 18; stage.scene.add(o); o.energy = 1; o.gold = .5; let pt = 9; const off = stage.onTick(dt => { U.t.value += dt * speed * (1 + U.gd.value * .5); U.e.value = damp(U.e.value, o.energy, 9, dt); U.gd.value = damp(U.gd.value, o.gold, 6, dt); pt += dt * 1.9; U.pu.value = pt; });
   o.set = (a, b) => { U.A.value.copy(a); U.B.value.copy(b); return o; }; o.pulse = () => { pt = -.2; }; o.sag = x => { U.q.value.z = x; }; o.width = x => { U.q.value.x = x; }; o.snap = () => { U.e.value = o.energy; U.gd.value = o.gold; }; o.remove = () => { off(); o.removeFromParent(); g.dispose(); m.dispose(); }; return o;
@@ -324,7 +343,8 @@ export function createTrail(stage, { length = 40, width = .2, color = COLORS.cya
   const n = length, p = new Float32Array(n * 6), d = new Float32Array(n * 6), a = new Float32Array(n * 4), ix = []; for (let i = 0; i < n; i++) { a.set([i / (n - 1), -1, i / (n - 1), 1], i * 4); if (i < n - 1) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
   const g = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage), D = new THREE.BufferAttribute(d, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', P); g.setAttribute('d', D); g.setAttribute('a', new THREE.BufferAttribute(a, 2)); g.setIndex(ix);
   const U = { w: { value: width }, c: { value: col(color).clone() }, ce: { value: col(colorEnd || color).clone() }, k: { value: intensity }, o: { value: 1 }, up: { value: up === 'view' ? new THREE.Vector4(0, 0, 0, 0) : new THREE.Vector4(...up, 1) } };
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: U, vertexShader: 'attribute vec3 d; attribute vec2 a; uniform float w; uniform vec4 up; varying vec2 v; void main(){ v=a; vec4 q=viewMatrix*vec4(position,1.); vec3 t=(viewMatrix*vec4(d,0.)).xyz; vec3 s=up.w>.5?(viewMatrix*vec4(up.xyz,0.)).xyz:cross(t+vec3(1e-6),normalize(q.xyz)); s=normalize(s+vec3(1e-7)); q.xyz+=s*a.y*w*.5*(1.-a.x*.8); gl_Position=projectionMatrix*q; }', fragmentShader: 'varying vec2 v; uniform vec3 c,ce; uniform float k,o; void main(){ float y=1.-abs(v.y); float f=pow(1.-v.x,1.6)*(y*y*.8+smoothstep(.55,1.,y)*.9); vec3 q=mix(c,ce,v.x); gl_FragColor=vec4(mix(q*q,q,.3+.5*y)*f*k,o*f); }' });
+  // v kenetlenir: sıfır uzunluktaki izde kenar yumuşatma onu 0..1 dışına taşırır → NaN → bloom'da mor leke
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: U, vertexShader: 'attribute vec3 d; attribute vec2 a; uniform float w; uniform vec4 up; varying vec2 v; void main(){ v=a; vec4 q=viewMatrix*vec4(position,1.); vec3 t=(viewMatrix*vec4(d,0.)).xyz; vec3 s=up.w>.5?(viewMatrix*vec4(up.xyz,0.)).xyz:cross(t+vec3(1e-6),normalize(q.xyz)); s=normalize(s+vec3(1e-7)); q.xyz+=s*a.y*w*.5*(1.-a.x*.8); gl_Position=projectionMatrix*q; }', fragmentShader: 'varying vec2 v; uniform vec3 c,ce; uniform float k,o; void main(){ float y=1.-min(abs(v.y),1.),x=clamp(v.x,0.,1.); float f=pow(1.-x,1.6)*(y*y*.8+smoothstep(.55,1.,y)*.9); vec3 q=mix(c,ce,x); gl_FragColor=vec4(mix(q*q,q,.3+.5*y)*f*k,o*f); }' });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 17; stage.scene.add(o); let init = false; const L = new THREE.Vector3(), q = new THREE.Vector3();
   const put = i => { p.set([q.x, q.y, q.z, q.x, q.y, q.z], i * 6); }; o.reset = v => { init = true; q.copy(v); L.copy(v); for (let i = 0; i < n; i++) put(i); d.fill(0); P.needsUpdate = D.needsUpdate = true; };
   o.push = v => { if (!init) return o.reset(v); q.copy(v); if (q.distanceTo(L) >= minStep) { p.copyWithin(6, 0, (n - 1) * 6); d.copyWithin(6, 0, (n - 1) * 6); L.copy(q); } put(0); const x = p[0] - p[12], y = p[1] - p[13], z = p[2] - p[14]; d.set([x, y, z, x, y, z], 0); P.needsUpdate = D.needsUpdate = true; }; Object.defineProperty(o, 'opacity', { get: () => U.o.value, set: x => U.o.value = x }); o.color = c => U.c.value.set(c); return o;

@@ -4,6 +4,7 @@ export default {
   ozet: 'Kapıyı içeriden kimse sürgülemedi. Gece sürgüledi.',
   kurban: { kisi: 'hanimefendi', ad: 'Perihan Soydan', yas: 66, is: 'Köşkün sahibi, orkide yetiştiricisi', not: 'Yılda bir gece açan siyah orkidesinin başında, koltuğunda uyur gibi bulundu. Kapı içeriden sürgülüydü.' },
   acilis: {
+    hava: 'kar',
     sahne: 'sera',
     ihbar: [
       { k: 'telsiz', m: 'Bursa, Soydan Köşkü. Perihan Soydan serada ölü bulundu. Kapı içeriden sürgülü, camlar buzla kaplı. Kar yirmi santim.' },
@@ -27,7 +28,7 @@ export default {
       pano: { sebep: 1, arac: 0, firsat: 0 }, temize: ['d_yemek'], neden: { sebep: 'Emine’nin kızı o; annesinin adı bu köşkte kirlenmişti.', arac: 'Kazan anahtarı yok; şırınganın yerini de bilmiyordu.', firsat: '20.40’ta sofradaydı, Perihan Hanım’ın portresini çiziyordu.' } },
   ],
   deliller: {
-    d_siringa: { ad: 'Çatlak şırınga', img: 'siringa', tur: 'esya', m: 'Orkide beslemekte kullanılıyor. Sürgünün tam arkasında, boydan boya çatlak. İçinde yeşil besinli bir damla su kalmış; pistonu sonuna kadar itilmiş.', incele: { tip: 'yakin', noktalar: [{ x: .42, y: .5, m: 'çatlak', not: 'Dıştan değil, içten zorlanmış' }, { x: .7, y: .42, m: 'piston', not: 'Sonuna kadar itilmiş, sürgüye değiyor' }] } },
+    d_siringa: { ad: 'Çatlak şırınga', img: 'siringa', tur: 'esya', m: 'Orkide beslemekte kullanılıyor. Sürgünün tam arkasında, boydan boya çatlak. İçinde yeşil besinli bir damla su kalmış; pistonu sonuna kadar itilmiş.', incele: { tip: 'yakin', noktalar: [{ x: .42, y: .5, m: 'çatlak', not: 'Dıştan değil, içten zorlanmış' }, { x: .14, y: .4, m: 'piston', not: 'Sonuna kadar itilmiş, sürgüye değiyor' }] } },
     d_su: { ad: 'Kapı dibindeki su', img: 'kan_lekesi', tur: 'iz', m: 'Sürgünün altında küçük bir su izi. Güneş vurunca erimiş bir şeyden damlamış. Serada başka hiçbir yer ıslak değil.' },
     d_isi: { ad: 'Isı kaydı', img: 'termometre', tur: 'belge', m: 'Kalorifer 20.40’ta kesilmiş, sabaha kadar yanmamış. Kapı aralığı gece yarısı eksi altı, sabah eksi dokuz. Kar 22.00’de başlamış.' },
     d_bez: { ad: 'Bacadaki bez', img: 'kumas', tur: 'esya', m: 'Yeşil çizgili gölgelik bezi. Sobanın bacasına dışarıdan tıkılmış. Üstünde kar yok: kar başlamadan önce konmuş.' },

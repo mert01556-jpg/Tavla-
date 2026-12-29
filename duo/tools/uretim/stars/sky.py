@@ -1,6 +1,6 @@
 import numpy as np, cv2, sys
 from scipy.ndimage import gaussian_filter as gf
-cv2.setNumThreads(2); W,H=1080,1680; O='/home/user/Tavla-/duo/web/assets/games/stars/'
+cv2.setNumThreads(2); W,H=1080,1680; O='web/assets/games/stars/'
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
 def noise(n,seed,asp=H/W):
     r=np.random.RandomState(seed); g=r.rand(int(n*asp)+3,n+3).astype(np.float32); return cv2.resize(g,(W,H),interpolation=cv2.INTER_CUBIC)

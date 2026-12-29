@@ -1,7 +1,8 @@
 // Bölgelerin içeriği: ağaçlar, kayalar, köy, maden, plaj… Yerleşim tohumla üretilir (iki telefonda aynı). Yakındaki bölge ayrıntılı, uzaktaki sade çizilir.
 import { THREE } from '../../shared/gfx3d.js';
 import { rng, clamp } from '../../core/util.js';
-import { mergeGeo, thin } from './pack.js';
+import { mergeGeo } from './pack.js';
+import { demet, ince, kaba } from './demet.js';
 import { BOLGE, BIDS, EVX, EVZ, EV_ROT, KOPRU, OTLAK, kopruY, heightB, inlandB } from './geo.js';
 import { KAYNAK } from './data.js';
 
@@ -57,11 +58,10 @@ export function createBolgeler(stage, world, P, P2, M, carp, { low, S, eklenti }
     eklenti?.cagir('bolge', { id, put, node, sac, yer, reg, h }); if (id === 'otlak') { sac(7, (x, z) => node('cicek', x, z), { ara: .4 }); sac(5, (x, z) => node('lif', x, z), { ara: .5 }); sac(3, (x, z) => node('agac', x, z, .85 + r() * .2), { ara: .9, r0: 8 }); sac(26, (x, z) => put(r.pick(['kir1', 'kir2', 'kir3', 'kir1']), x, z, r() * 6.28, { carp: false, k: .9 + r() * .4 }), { ara: .2 }); } for (const n of reg.nd) { const p = mod(n.m); for (const l of p.lights) { v.set(l[0], l[1], l[2]).applyMatrix4(mat(n.x, n.y, n.z, n.r, n.k)); reg.isik.push({ p: [v.x, v.y, v.z], i: l[3], size: l[4], color: l[5], g: n.y, nd: n.id }); } }
   }
   // ── ağ kurma ──
-  const thinC = new Map(), ince = g => thinC.get(g) || thinC.set(g, thin(g, g.nv > 300 ? 3 : 2, g.nv > 300 ? 1.62 : 1.35)).get(g);
   function ciz(reg, uzak) {
-    const A = [], L = []; for (const e of reg.st) { if (uzak && !e.uz) continue; if (e.p.s) A.push({ g: e.p.s, m: e.m, part: !uzak && canliKur && (e.p.spin || e.p.bob) ? 0 : undefined }); if (e.p.l) L.push({ g: uzak ? ince(e.p.l) : e.p.l, m: e.m }); }
-    for (const n of reg.nd) { const p = mod(n.m), d = n.d, m = mat(n.x, n.y, n.z, n.r, n.k); if (uzak && !d.r) continue; if (uzak && d.r && n.t !== 'agac' && n.t !== 'kristal') continue; if (d.p != null) { if (p.s) { A.push({ g: p.s, m, part: d.p, id: n.id }); } if (p.l) L.push({ g: p.l, m }); continue; } if (p.s) A.push({ g: p.s, m, id: n.id, tint: d.tint }); if (p.l) L.push({ g: uzak ? ince(p.l) : p.l, m, id: n.id }); if (d.kal && !uzak) { const k = mod(d.kal); if (k.s) A.push({ g: k.s, m, id: n.id + '#' }); if (k.l) L.push({ g: k.l, m, id: n.id + '#' }); } }
-    const out = [A.length && batch(A, uzak ? M.solid : M.kesik), L.length && batch(L, M.leaf, M.leafDepth)].filter(Boolean); if (uzak) for (const m of out) m.castShadow = false; for (const n of reg.nd) { const o = n.var; for (const m of out) { if (!o) m.show(n.id, false); if (n.d.kal) m.show(n.id + '#', !o); } } return out;
+    const A = [], L = []; for (const e of reg.st) { if (uzak && !e.uz) continue; if (e.p.s) A.push({ g: uzak ? kaba(e.p.s) : e.p.s, m: e.m, part: !uzak && canliKur && (e.p.spin || e.p.bob) ? 0 : undefined }); if (e.p.l) L.push({ g: uzak ? ince(e.p.l, 2) : e.p.l, m: e.m }); }
+    for (const n of reg.nd) { const p = mod(n.m), d = n.d, m = mat(n.x, n.y, n.z, n.r, n.k); if (uzak && !d.r) continue; if (uzak && d.r && n.t !== 'agac' && n.t !== 'kristal') continue; if (d.p != null) { if (p.s) { A.push({ g: p.s, m, part: d.p, id: n.id }); } if (p.l) L.push({ g: p.l, m }); continue; } if (p.s) A.push({ g: uzak ? kaba(p.s) : p.s, m, id: n.id, tint: d.tint }); if (p.l) L.push({ g: uzak ? ince(p.l, 2) : p.l, m, id: n.id }); if (d.kal && !uzak) { const k = mod(d.kal); if (k.s) A.push({ g: k.s, m, id: n.id + '#' }); if (k.l) L.push({ g: k.l, m, id: n.id + '#' }); } }
+    const B = uzak ? batch : demet, out = [A.length && B(A, uzak ? M.solid : M.kesik), L.length && B(L, M.leaf, M.leafDepth)].filter(Boolean); if (uzak) for (const m of out) m.castShadow = false; for (const n of reg.nd) { const o = n.var; for (const m of out) { if (!o) m.show(n.id, false); if (n.d.kal) m.show(n.id + '#', !o); } } return out;
   }
   const at = l => { for (const m of l || []) { scene.remove(m); m.geometry.dispose(); } }, hal = (reg, s) => { if (reg.hal === s) return; const k = s === 'yakin' ? 'm' : 'uzak'; if (!reg[k]) { reg[k] = ciz(reg, s !== 'yakin'); for (const m of reg[k]) scene.add(m); } for (const m of reg.m || []) m.visible = s === 'yakin'; for (const m of reg.uzak || []) m.visible = s !== 'yakin'; reg.hal = s; if (s === 'yakin' && canliKur && !reg.dyn) { reg.dyn = reg.st.filter(e => e.p.spin || e.p.bob || e.p.fire || e.p.water || e.p.jets || e.p.fall || e.p.portal || e.p.beam).map(canliKur).filter(Boolean); for (const n of reg.dyn) dyn.add(n.g); } for (const n of reg.dyn || []) n.g.visible = s === 'yakin'; };
   const goster = (n, on) => { if (n.var === on) return; n.var = on; if (n.c) n.c.off = !on; for (const m of [...(n.reg.m || []), ...(n.reg.uzak || [])]) { m.show(n.id, on); if (n.d.kal) m.show(n.id + '#', !on); } };
@@ -71,14 +71,14 @@ export function createBolgeler(stage, world, P, P2, M, carp, { low, S, eklenti }
       const k = carp.kopru[id], ok = carp.acik(id), isk = id === 'iskele', md = isk ? P2.iskele : P2.kopru, bs = P2.koprubas, st = isk ? 1.25 : 1, n = Math.ceil(k.len / st); for (let i = 0; i <= n; i++) { const t = i * k.len / n; if (!ok && t > k.len * .16 && t < k.len * .84) continue; const y = kopruY(k, t), eg = (kopruY(k, Math.min(k.len, t + .3)) - kopruY(k, Math.max(0, t - .3))) / .6, m = mat(k.a[0] + k.ux * t, y, k.a[1] + k.uz * t, k.yaw); m.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(eg) + (!ok && Math.abs(t / k.len - .5) < .36 ? .22 : 0))); m.scale(new V(1, 1, k.len / n / st)); A.push({ g: md.s, m }); }
       if (!isk) for (const t of [-.25, k.len + .25]) { const x = k.a[0] + k.ux * t, z = k.a[1] + k.uz * t, m = mat(x, kopruY(k, t), z, k.yaw); A.push({ g: bs.s, m }); for (const l of bs.lights) { v.set(l[0], l[1], l[2]).applyMatrix4(m); isik.push({ p: [v.x, v.y, v.z], i: l[3], size: l[4], color: l[5], g: 0, kop: 1 }); } for (const s of [-1, 1]) cp.push({ x: x + Math.cos(k.yaw) * s * .95, z: z - Math.sin(k.yaw) * s * .95, r: .2 }); }
     }
-    kop = [batch(A, M.solid)]; scene.add(...kop); carp.koy('kopru', cp);
+    kop = [demet(A, M.solid)]; scene.add(...kop); carp.koy('kopru', cp);
   }
   const bagliKopru = id => KOPRU[id].bagli || id;
   // ── ev ──
   let evM = []; function evCiz(asama) {
     if (asama === ev) return; ev = asama; at(evM); evM = []; const e = all.ev.evYer, y = heightB('ev', e.x, e.z, world.R) - .02, L = [], A = [], cp = []; isik = isik.filter(l => !l.ev); const ekle = (n, x, z, r, k = 1) => { const p = mod(n), m = mat(x, y, z, r, k); if (p.s) A.push({ g: p.s, m }); if (p.l) L.push({ g: p.l, m }); for (const l of p.lights) { v.set(l[0], l[1], l[2]).applyMatrix4(m); isik.push({ p: [v.x, v.y, v.z], i: l[3], size: l[4] * k, color: l[5], g: y, ev: 1 }); } };
     if (asama) { const p = P2['ev' + asama]; ekle('ev' + asama, e.x, e.z, e.rot); cp.push({ x: e.x, z: e.z, bx: p.bx[0], bz: p.bx[1], rot: e.rot }); api.duman = p.smoke ? v.set(...p.smoke).applyMatrix4(mat(e.x, y, e.z, e.rot)).toArray() : null; } else { ekle('cadir', e.x, e.z, e.rot, 1.15); ekle('ates', e.x - 2.3, e.z - .9, 0, .9); ekle('sandik', e.x + 1.9, e.z - 1.6, e.rot, .8); for (const [dx, dz, r] of [[2.2, .6, .4], [2.4, 1.3, .8]]) ekle('n_dal', e.x + dx, e.z + dz, r); cp.push({ x: e.x, z: e.z, r: 1.3 }, { x: e.x - 2.3, z: e.z - .9, r: .4 }); api.duman = null; }
-    for (const n of evDyn) dyn.remove(n.g); evDyn = canliKur && !asama ? [canliKur({ p: mod('ates'), x: e.x - 2.3, y, z: e.z - .9, rot: 0, k: .9 })].filter(Boolean) : []; for (const n of evDyn) dyn.add(n.g); evM = [batch(A, M.kesik), L.length && batch(L, M.leaf, M.leafDepth)].filter(Boolean); scene.add(...evM); carp.koy('ev', cp); isikYaz();
+    for (const n of evDyn) dyn.remove(n.g); evDyn = canliKur && !asama ? [canliKur({ p: mod('ates'), x: e.x - 2.3, y, z: e.z - .9, rot: 0, k: .9 })].filter(Boolean) : []; for (const n of evDyn) dyn.add(n.g); evM = [demet(A, M.kesik), L.length && demet(L, M.leaf, M.leafDepth)].filter(Boolean); scene.add(...evM); carp.koy('ev', cp); isikYaz();
   }
   // ── ışık + zemin ──
   let it = 0; const isikYaz = () => { clearTimeout(it); it = setTimeout(() => { const l = [...isik, ...(api.ekIsik?.() || [])]; for (const id of BIDS) for (const q of all[id].isik) if (!q.nd || all[id].node.get(q.nd).var) l.push(q); world.setLights2(l); }, 60); };

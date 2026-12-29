@@ -14,9 +14,9 @@ export const HEDEF = [
   { id: 'kal', ad: 'Bir kusursuz ürün yetiştir', d: 'Can suyunu ikiniz de verin, bir de gübre atın.', ic: 'sparkles', n: 1, yer: 'tarla', say: (E, S) => +(S.list('isl/ilkk/').length > 0), al: 90, sev: 40 },
   { id: 'plan', ad: 'Hazır plandan bir yapı kur', d: 'Kümes, sera ya da çardak: malzemeyi toplayın, gerisi kendiliğinden yükselir.', ic: 'scroll-text', n: 1, say: (E, S) => S.count('isl/plan'), al: 120, sev: 50 },
   { id: 'gez', ad: 'Sekiz bölgenin hepsini gör', d: 'Yıkık köprüleri onardıkça yeni kıyılar açılır.', ic: 'compass', n: 8, say: (E, S) => Math.max(1, S.list('isl/gez/').length), al: 150, sev: 60 },
-  { id: 'ev2', ad: 'Evinizi verandalı eve büyütün', d: 'Tuğla ve cam, üretim tezgâhında yapılır.', ic: 'house', n: 1, yer: 'ev', say: E => +(E.bitti('ev/1') && E.bitti('ev/2')), al: 200, sev: 120 },
+  { id: 'ev2', ad: 'Evinizi verandalı eve büyütün', d: 'Birlikte 4. seviyede başlar. Tuğla ve cam, üretim tezgâhında yapılır.', ic: 'house', n: 1, yer: 'ev', say: E => +(E.bitti('ev/1') && E.bitti('ev/2')), al: 200, sev: 120 },
   { id: 'cesit', ad: '10 farklı ürün hasat et', d: 'Seviyeniz yükseldikçe pazara yeni tohumlar gelir.', ic: 'wheat', n: 10, yer: 'tarla', say: (E, S) => Object.keys(EKIN).filter(k => S.count('isl/hs/' + k) > 0).length, al: 240, sev: 100 },
-  { id: 'ev3', ad: 'Rüya Konağı’nı tamamlayın', d: 'Balkonunda sabah kahvesi içmelik, iki katlı konak.', ic: 'house', n: 1, yer: 'ev', say: E => +(E.evAsama > 2), al: 500, sev: 300 },
+  { id: 'ev3', ad: 'Rüya Konağı’nı tamamlayın', d: 'Birlikte 9. seviyede başlar. Balkonu sabah kahvesi için, ikinci katı hayal kurmak için.', ic: 'house', n: 1, yer: 'ev', say: E => +(E.evAsama > 2), al: 500, sev: 300 },
 ];
 export const hedefEkle = h => { HEDEF.push(h); };
 export const hedefler = (E, S, farm, yapi) => HEDEF.map(q => { const s = Math.min(q.n, q.say(E, S, farm, yapi)); return { ...q, s, bitti: s >= q.n, alindi: !!S.get('isl/hd/' + q.id, 0) }; });

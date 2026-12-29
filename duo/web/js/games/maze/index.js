@@ -70,7 +70,7 @@ export default {
     let seenC = -1, seenT = 0; const seen = c => { seenC = c; seenT = 2.4; }; // iz bırakılınca kamera kısa süre oraya bakar
 
     // ───────── bitiş ─────────
-    function finale(v) { if (fin) return; fin = v; finT = 0; core.stop(); whole = hinting = false; hud.hintMode(false); nameEl.hidden = pullB.hidden = meEl.hidden = true; hud.finale(); sfx('win'); hap([30, 50, 30, 50, 80]); W.pt.success(W.pos(L.m, 1.5), 1.2); }
+    function finale(v) { if (fin) return; fin = { ...v }; finT = 0; core.stop(); whole = hinting = false; hud.hintMode(false); nameEl.hidden = pullB.hidden = meEl.hidden = true; hud.finale(); sfx('win'); hap([30, 50, 30, 50, 80]); W.pt.success(W.pos(L.m, 1.5), 1.2); }
     function result() { if (over || !isRef) return; over = true; const pen = core.penalty(), t = Math.round((fin?.t ?? now()) + pen.t), c = combo(), stars = t <= G.t3 ? 3 : t <= G.t2 ? 2 : 1, sync = clamp(Math.round(100 - c.slow * 30 - (pen.dc + pen.gh) * 4 - pen.gd * 3), 40, 100); const tatli = tatliHesap(), go = () => ctx.finish({ win: true, stars, score: c.score + stars * 200 + Math.max(0, Math.round((limit - t) * 3)), sync, stats: [{ label: `Hedef ${fmtT(G.t3)}`, value: fmtT(t) }, { label: 'En iyi kombo', value: 'x' + c.best }, tatli.hiz], title: word.w, text: word.clue.replace(/\.$/, '') + '. ' + tatli.soz });
       if (G.info.i === G.info.ch.levels.length && !ctx.solo) { let image; try { image = stage.snapshot(720); } catch {} ctx.memory({ key: 'b' + G.n, title: `${G.info.ch.title}: “${word.w}”`, text: `${ad.A} ve ${ad.B} bu biyomun son kelimesini birlikte tamamladı.`, image }).then(go, go); } else go(); }
     /** İş birliği sonucuna iki tatlı satır: en çok kim koşturdu, kim daha az tökezledi */

@@ -7,6 +7,7 @@ import { haptic, keepAwake } from './native.js';
 import { gameById, keyOf } from '../games/registry.js';
 import { toast, floatEmoji, closeSheets, confirmBox } from './ui.js';
 import { onGameResult, series } from './progress.js';
+import { surumUyari } from './surum.js';
 
 /** Oyuna özel ortak sözlük (LWW, lamport saatli). İki telefonda da aynı içerik; kopma/yeniden açılmada geri yüklenir. */
 class Shared extends Emitter {
@@ -33,11 +34,13 @@ export const runtime = new (class extends Emitter {
   /** Oyun başlat. params: oyuna özel düz JSON. {solo:true} botla; {role:'B'} soloda rol seçimi */
   async play(game, level, params = {}, { solo = !session.online, role = 'A', seed } = {}) {
     if (this.cur && this.phase !== 'result') return; if (gameById(game)?.hub && game !== '_test') return this._enter({ id: 'hub:' + game, game, level, params, seed: 1, solo: false, hub: true, role: session.side });
-    const d = { id: uid(6), game, level, params, seed: seed ?? hash(uid(8)), solo, role: solo ? role : session.side };
+    if (!solo && surumUyari()) return; const d = { id: uid(6), game, level, params, seed: seed ?? hash(uid(8)), solo, role: solo ? role : session.side };
     if (!solo) session.send('g:invite', { id: d.id, game, level, params, seed: d.seed }); await this._enter(d);
   }
+  /** İki telefon da kapanıp açıldıktan sonra yarım kalan karşılaşmaya dön (yarim.js). İki tarafta da çağrılır. */
+  devam(d, resume) { return this._enter({ ...d, solo: false, role: session.side }, resume); }
   async _enter(d, resume) {
-    this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo || !!d.hub }; d.loaded = { me: false, peer: !!d.solo || !!d.hub }; d.gt = 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
+    this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo || !!d.hub }; d.loaded = { me: false, peer: !!d.solo || !!d.hub }; d.gt = resume?.gt || 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
     try { d.mod = (await import(`../games/${d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); if (this.cur !== d) return; toast('Oyun açılamadı. Bir daha dener misin?', { ic: 'triangle-alert' }); this.leave(); return; }
     if (this.cur !== d) return; d.loaded.me = true; if (d.hub) this._hubHello(); else if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume }); this.emit('loaded', d); this._maybeStart();
   }
@@ -89,7 +92,8 @@ export const runtime = new (class extends Emitter {
     };
     return ctx;
   }
-  _tickTimers(d, dtms) { for (const c of [d.ctx, d.botCtx]) if (c) for (const t of [...c._timers]) { t.left -= dtms; if (t.left <= 0) { if (t.ms) t.left += t.ms; else c._timers.delete(t); try { t.fn(); } catch (e) { console.error(e); } if (this.cur !== d) return; } } }
+  /** Sayfa takılsa da süreler gerçek zamanla ilerler (uyku gibi uzun boşlukta en çok 3 sn). Geç kalanlar vadesi sırasıyla çalışır; every() kaçırdığı turları en çok 400 ms geriye dek telafi eder. */
+  _tickTimers(d, dtms) { for (const c of [d.ctx, d.botCtx]) if (c) { const due = []; for (const t of c._timers) if ((t.left -= dtms) <= 0) due.push(t); if (due.length > 1) due.sort((a, b) => a.left - b.left); for (const t of due) { if (!c._timers.has(t)) continue; if (t.ms) t.left = Math.max(-400, t.left) + t.ms; else c._timers.delete(t); try { t.fn(); } catch (e) { console.error(e); } if (this.cur !== d) return; } } }
 
   // ---------- hazır / başlangıç ----------
   setReady(v = true) { const d = this.cur; if (!d || this.phase !== 'ready' || !d.loaded.me) return; d.ready.me = v; if (!d.solo) session.send('g:ready', { id: d.id, v }); this.emit('ready', d); this._maybeStart(); }
@@ -103,7 +107,7 @@ export const runtime = new (class extends Emitter {
   _go(gt, wait) { const d = this.cur, at = d.ctx.now() + wait; if (!d.solo) session.send('g:start', { id: d.id, at, gt }); this._start(d, at, gt); }
   _start(d, at, gt) {
     if (this.phase === 'count' && Math.abs((d.at || 0) - at) < 1) return; d.at = at; d.gt = gt; d.t0 = at - gt * 1000; this._ph('count'); this.emit('count', d, at); keepAwake(true); clearInterval(d.iv);
-    d.iv = setInterval(() => { if (this.cur !== d) return clearInterval(d.iv); const n = d.ctx.now(); if (this.phase === 'count' && n >= at) { const first = !d.started; d.started = true; this._ph('play'); d.lastT = performance.now(); if (first) { d.view.start?.(d.resume ? { resumed: true } : {}); d.bot?.start?.(); } else { d.view.resume?.(); d.bot?.resume?.(); } } if (this.phase === 'play') { const t = performance.now(); this._tickTimers(d, Math.min(400, t - d.lastT)); d.lastT = t; } }, 16);
+    d.iv = setInterval(() => { if (this.cur !== d) return clearInterval(d.iv); const n = d.ctx.now(); if (this.phase === 'count' && n >= at && d.loaded.me) { const first = !d.started; d.started = true; this._ph('play'); d.lastT = performance.now(); if (first) { d.view.start?.(d.resume ? { resumed: true } : {}); d.bot?.start?.(); } else { d.view.resume?.(); d.bot?.resume?.(); } } if (this.phase === 'play') { const t = performance.now(); this._tickTimers(d, Math.min(3000, t - d.lastT)); d.lastT = t; } }, 16);
   }
   gameTime() { const d = this.cur; if (!d) return 0; return this.phase === 'play' ? Math.max(0, (d.ctx.now() - d.t0) / 1000) : d.gt; }
 
@@ -130,17 +134,18 @@ export const runtime = new (class extends Emitter {
   async memory(d, { title, text, image, kind = 'oyun', key }) { const id = d.game + '.' + (key || hash(d.id + '|' + title + '|' + (text || '')).toString(36)); if (store.get('album/' + id)) return; let photo; if (image) { photo = 'p' + id; await blobs.put(photo, image); } store.set('album/' + id, { title, text, photo, kind, game: d.game, day: dayKey(), at: Date.now() }); toast('Anı albüme eklendi', { ic: 'images' }); }
 
   // ---------- merkez (ada): davet/hazır/duraklatma yok; iki telefon bağımsız girip çıkar ----------
-  _hubHello(reply) { const d = this.cur; if (d?.hub && d.ep && session.online) session.send('g:hub', { game: d.game, here: 1, reply: reply ? 1 : 0, shared: d.ep.shared.d }); }
+  _hubHello(reply) { const d = this.cur; if (d?.hub && d.ep && session.online && session.uyumlu) session.send('g:hub', { game: d.game, here: 1, reply: reply ? 1 : 0, shared: d.ep.shared.d }); }
   _hubHere(v) { const d = this.cur; if (!d?.hub || !!d.here === v) return; d.here = v; d.ep?.rx('m', v ? '#here' : '#left', null); this.emit('hub', v, d.game); }
   _rejoin(d) { session.send('g:rejoin', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed, gt: d.gt, shared: d.ep?.shared.d, side: session.side }); }
   /** Botla oynarken partner çağırırsa önce sor */
   async _mayJoin(x, m) { if (!this.cur?.solo || !['play', 'count', 'pause'].includes(this.phase)) return true; if (this.phase !== 'pause') this.pause(); this._ask = x.id; const yes = await confirmBox(`${session.partner?.name || 'Partnerin'} seni çağırıyor`, `${m.title} oynamak istiyor. Bu oyunu bırakıp katılmak ister misin?`, { yes: 'Katıl', no: 'Sonra' }); if (this._ask !== x.id) return false; this._ask = null; if (!yes) { this._left.add(x.id); session.send('g:quit', { id: x.id }); } return yes; }
   _net() {
-    session.onMsg('g:hub', x => { const d = this.cur; this.partnerHub = x?.here ? x.game : null; if (d?.hub && d.game === x.game && d.ep) { if (x.here) { d.ep.shared.merge(x.shared); this._hubHere(true); if (!x.reply) this._hubHello(true); } else this._hubHere(false); } else if (!x.reply) this.emit('hub', !!x.here, x.game); });
+    session.on('surum', () => { if (session.uyumlu) this._hubHello(); else { this.partnerHub = null; this._hubHere(false); } });
+    session.onMsg('g:hub', x => { if (!session.uyumlu) return; const d = this.cur; this.partnerHub = x?.here ? x.game : null; if (d?.hub && d.game === x.game && d.ep) { if (x.here) { d.ep.shared.merge(x.shared); this._hubHere(true); if (!x.reply) this._hubHello(true); } else this._hubHere(false); } else if (!x.reply) this.emit('hub', !!x.here, x.game); });
     const mine = f => (x, ...r) => { if (this.cur && x && this.cur.id === (Array.isArray(x) ? x[0] : x.id) && !this.cur.solo) f(x, this.cur, ...r); };
     session.onMsg('g:invite', async x => {
       const m = gameById(x?.game), c = this.cur; if (!m || (c && c.id === x.id)) return; // aynı davet (yeniden bağlanma) → zaten içerideyiz
-      if (this._left.has(x.id)) return session.send('g:quit', { id: x.id }); // çıktığımız oyuna geri çekilme
+      if (surumUyari()) return session.send('g:quit', { id: x.id }); if (this._left.has(x.id)) return session.send('g:quit', { id: x.id }); // çıktığımız oyuna geri çekilme
       if (c && !c.solo && !c.hub && ['play', 'count', 'pause'].includes(this.phase)) return session.send('g:quit', { id: x.id });
       if (c && !c.solo && !c.hub && this.phase === 'ready' && c.id > x.id) return; // aynı anda davet: küçük kimlik kazanır
       if (!await this._mayJoin(x, m)) return;
@@ -159,14 +164,17 @@ export const runtime = new (class extends Emitter {
     session.on('offline', () => { const d = this.cur; this.partnerHub = null; if (d?.hub) this._hubHere(false); else if (d && !d.solo) { if (this.phase === 'ready') { d.ready.peer = d.loaded.peer = false; this.emit('ready', d); } else this._freeze('net'); this.emit('net', false); } });
     session.on('online', () => { const d = this.cur; if (!d || d.solo) return; if (d.hub) return this._hubHello(); this.emit('net', true);
       // Oyundayken yeniden bağlandık: partner uygulamayı yeniden açmış olabilir → durumu yolla
-      if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
+      if (this.phase === 'ready' && d.resume) { this._rejoin(d); if (d.loaded.me) session.send('g:loaded', { id: d.id, resume: true }); }
+      else if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
       else if (['play', 'count', 'pause'].includes(this.phase)) { this._freeze('net'); this._rejoin(d); } });
+    // Uygulama arkaya düşerse (telefon, ekran kapanması) oyun iki tarafta da dursun: partner boşluğa oynamasın
+    let arka; document.addEventListener('visibilitychange', () => { clearTimeout(arka); if (document.hidden) arka = setTimeout(() => { const d = this.cur; if (document.hidden && d && !d.hub && this.phase === 'play') this.pause(); }, 900); });
     // Tek mesaj kaybolursa oyun askıda kalmasın: kopma duraklaması sürdükçe yeniden iste
     setInterval(() => { const d = this.cur; if (d && !d.solo && !d.hub && !d.done && this.phase === 'pause' && this.why === 'net' && session.online) this._rejoin(d); }, 3000);
-    session.onMsg('g:rejoin', async x => { const d = this.cur, m = gameById(x?.game); if (!m) return; if (d && d.id === x.id) { if (d.done) return session.send('g:end', { id: d.id, r: d.result }); d.ep?.shared.merge(x.shared); d.loaded.peer = true; if (session.isHost) { d.gt = Math.max(d.gt, x.gt || 0); clearTimeout(d.rj); d.rj = setTimeout(() => { if (this.cur !== d || d.done || !session.online) return; this._freeze('net'); if (this.phase === 'pause') this._go(d.gt, 3000); }, 400); }
+    session.onMsg('g:rejoin', async x => { const d = this.cur, m = gameById(x?.game); if (!m) return; if (d && d.id === x.id) { if (d.done) return session.send('g:end', { id: d.id, r: d.result }); d.ep?.shared.merge(x.shared); if (this.phase === 'ready') { d.gt = Math.max(d.gt, x.gt || 0); if (d.resume) d.resume.gt = d.gt; return; } d.loaded.peer = true; if (session.isHost) { d.gt = Math.max(d.gt, x.gt || 0); clearTimeout(d.rj); d.rj = setTimeout(() => { if (this.cur !== d || d.done || !session.online) return; this._freeze('net'); if (this.phase === 'pause') this._go(d.gt, 3000); }, 400); }
         else if (this._freeze('net')) session.send('g:resume', { id: d.id, gt: d.gt, shared: d.ep?.shared.d }); // kopmayı yalnızca kurucu fark etmiş
         return; }
-      if (this._left.has(x.id)) return session.send('g:quit', { id: x.id });
+      if (this._left.has(x.id) || surumUyari()) return session.send('g:quit', { id: x.id });
       if (d && !d.solo && !d.hub && this.phase !== 'result' && this.phase !== 'idle') return; if (this._ask === x.id || !await this._mayJoin(x, m)) return; this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side }, { gt: x.gt, shared: x.shared }).then(() => { const c = this.cur; if (c?.id === x.id) { c.loaded.peer = true; this._maybeStart(); } }); });
   }
 })();

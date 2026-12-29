@@ -27,7 +27,8 @@ svg.ic{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:2;s
 /* telefon çerçevesi: geniş ekranda ortalanır */
 #app{position:fixed;inset:0;margin:auto;max-width:520px;overflow:hidden;background:var(--deep);isolation:isolate}
 .screen{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column}
-@supports(overflow:clip){.screen{overflow:clip}}
+/* kenardan giren parçalar kabı yana kaydıramasın (overflow:hidden odaklanınca kayabilir, clip kaymaz) */
+@supports(overflow:clip){#app,.screen{overflow:clip}}
 .screen.enter{animation:scr .38s var(--out) both}@keyframes scr{from{opacity:0;transform:translateY(14px) scale(.985)}}
 .scroll{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y}.scroll::-webkit-scrollbar{display:none}
 .fill{position:absolute;inset:0}.row{display:flex;align-items:center;gap:10px}.col{display:flex;flex-direction:column;gap:10px}.grow{flex:1}.center{text-align:center;align-items:center;justify-content:center}

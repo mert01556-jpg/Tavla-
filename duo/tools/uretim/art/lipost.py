@@ -1,6 +1,6 @@
 import cv2,numpy as np
 from post import grade,S
-O='/home/user/Tavla-/duo/web/assets/art'
+O='web/assets/art'
 def pre(g): p=g.copy(); p[...,:3]*=p[...,3:]; return p
 def un(p): p=p.copy(); p[...,:3]/=np.maximum(p[...,3:],1e-4); return np.clip(p,0,1)
 def shadowglow(g,c,rad,amt,dy=0):   # coloured glow behind

@@ -1,0 +1,13 @@
+import { sozluk, upper, lower, letters, baslik } from '../../../../web/js/shared/sozluk.js';
+let t=performance.now(); await sozluk.load(); console.log('load',performance.now()-t);
+console.log(upper('ısırgan iğde'),lower('IŞIK İĞNE'),letters('Kâğıt çiğ'),baslik('ısırgan ışık'));
+for(const w of ['KİTAPLAR','kitabım','GELİYORUM','ağlıyor','burnu','hakkı','diyor','gidecek','bana','evlerinden','kedi','bok','xyz','kâğıt','söylüyorsun','yaptığım','gözlerime','sevdim','rengi','affediyor','yemek','aldım','kadını','çocuğun','masada','suya','okuyup','atı','alın','açar']) console.log(w,JSON.stringify(sozluk.info(w)),sozluk.common(w).toFixed(2));
+t=performance.now(); let r=sozluk.anagram('KTİAPEL'); console.log(r.length,performance.now()-t,r.slice(0,12).join(' '));
+t=performance.now(); r=sozluk.anagram('KTİAPE?',{common:.5}); console.log(r.length,performance.now()-t,r.slice(0,12).join(' '));
+t=performance.now(); r=sozluk.anagram('ktiape?',{pattern:'..a..',temel:true,sirala:'yaygin'}); console.log(r.length,performance.now()-t,r.slice(0,12).join(' '));
+const sat=Array(15).fill(''); sat[7]='k';sat[8]='a';sat[9]='r'; const capa=sat.map((c,i)=>i>=6&&i<=10);
+t=performance.now(); r=sozluk.yerlestir(sat,'elmtiş?',{capa}); console.log('yerlestir',r.length,performance.now()-t,r.sort((a,b)=>b.kelime.length-a.kelime.length).slice(0,8).map(x=>x.bas+x.kelime).join(' '));
+for (const [k,m,h] of [['hayvan','Kedi','K'],['hayvan','kediler','K'],['hayvan','kopek','K'],['hayvan','seker','Ş'],['hayvan','sahin','Ş'],['hayvan','horon','H'],['hayvan','kaplumbaga','K'],['hayvan','kaplunbağa','K'],['hayvan','ayı','K'],['isim','Elif','E'],['isim','jhon','J'],['sehir','Istanbul','İ'],['sehir','bodrum','B'],['sehir','munih','M'],['sehir','fethiye','F'],['ulke','almanya','A'],['yemek','karnıyarık','K'],['yemek','mercimek çorbası','M'],['yemek','kabak çorbasi','K'],['meslek','ogretmen','Ö'],['meslek','pilavcı','P'],['esya','buzdolabi','B'],['esya','asdfgh','A'],['bitki','papatya','P'],['unlu','Einstein','E'],['unlu','barış manço','B'],['film','hababam sınıfı','H'],['film','aşkı memnu','A'],['hayvan','van kaplan kuşu','V'],['hayvan','','V'],['sehir','ığdır','I'],['sehir','iğdır','I']]) console.log(k,m,h,JSON.stringify(sozluk.check(k,m,h)));
+console.log(sozluk.harfler().join(''), sozluk.harfler(sozluk.kategoriler.map(k=>k.id),5).join(''));
+for(const z of['kolay','orta','zor']) for(const h of 'KBAİV') console.log(z,h,sozluk.kategoriler.map(k=>sozluk.ornek(k.id,h,{zorluk:z})).join(' | '));
+t=performance.now(); for(let i=0;i<200;i++) sozluk.check('isim','xernuzat'+i%7,'X'); console.log('check ms',(performance.now()-t)/200);

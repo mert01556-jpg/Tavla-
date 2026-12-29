@@ -4,6 +4,7 @@ export default {
   ozet: 'Karda tek sıra iz var. Giden belli, dönen yok.',
   kurban: { kisi: 'is_adami', ad: 'Vedat Alkan', yas: 54, is: 'Ünlü dağcı, “Zirvede Tek Başıma”nın yazarı', not: 'Göl kıyısındaki kayıkhanede bulundu. Kitabı baharda filme çekilecekti. İmza kalemi hâlâ göğüs cebinde.' },
   acilis: {
+    hava: 'kar',
     sahne: 'dag_evi',
     ihbar: [
       { k: 'telsiz', m: 'Buzul Göl Dağ Evi. Dağcı Vedat Alkan, altmış metre ilerideki kayıkhanede ölü bulundu. Yol kapalı, evde beş kişi var.' },
@@ -36,7 +37,7 @@ export default {
     d_kayit: { ad: 'Gizli ses kaydı', img: 'ses_kayit', tur: 'belge', kisi: 'nazim', m: '20.15 – 21.20. Halil Dede ocak başında ayı masalı anlatıyor, Nazım her on dakikada bir “Vay be” diyor. İkisi de evdeymiş.', incele: { tip: 'cevir', yazi: '20.15 – 21.20\nAyı masalı, 3. deneme' } },
     d_musvedde: { ad: 'Kitabın müsveddesi', img: 'defter', tur: 'belge', kisi: 'nazim', m: '“Zirvede Tek Başıma”, on ikinci sayfa. Kenarında Nazım’ın el yazısı: “YALAN. Yanında biri vardı.”', incele: { tip: 'cevir', yazi: 'Sayfa 12: YALAN.\nYanında biri vardı.' } },
     d_veda: { ad: 'Kapı altından atılan not', img: 'mektup', tur: 'belge', kisi: 'selin', m: 'Selin’in yazısı: “Yol açılınca iniyorum. Bu kez geri dönmemek üzere.” Vedat’ın kapısının altında, açılmamış.', incele: { tip: 'ac', yazi: 'Vedat,\nYol açılınca iniyorum. Bu kez geri dönmemek üzere.\nFilmde beni başkası oynasın.\nSelin' } },
-    d_foto: { ad: '1998 zirve fotoğrafı', img: 'fotograf', tur: 'belge', m: 'Zirvede iki adam var. Biri genç Vedat. Ötekinin yüzü kazınmış. Arkasında “Ağustos 1998, V. ve C.” yazıyor.', incele: { tip: 'cevir', yazi: 'Ağustos 1998\nV. ve C.' } },
+    d_foto: { ad: '1998 zirve fotoğrafı', img: 'fotograf', foto: { fon: 'dag', kisi: ['is_adami', 'dede'], kazi: 1 }, tur: 'belge', m: 'Zirvede iki adam var. Biri genç Vedat. Ötekinin yüzü kazınmış. Arkasında “Ağustos 1998, V. ve C.” yazıyor.', incele: { tip: 'cevir', yazi: 'Ağustos 1998\nV. ve C.' } },
     d_ziyaret: { ad: 'Ziyaretçi defteri sayfası', img: 'gunluk', tur: 'belge', kisi: 'halil', m: 'Ağustos 1998: “Halil Usta’nın kuymağıyla çıkıyoruz. Vedat ve Cevat.” Demek ki Halil Dede ikisini de ağırlamış.', incele: { tip: 'ac', yazi: 'Ağustos 1998\nHalil Usta’nın kuymağıyla çıkıyoruz.\nİki kişi gidiyoruz, iki kişi döneceğiz.\nVedat ve Cevat' } },
     d_liste: { ad: 'Telsiz çizelgesi', img: 'ajanda', tur: 'belge', m: 'Duvardan düşmüş. 1: Vedat Bey. 2: Rehber. 3: Mutfak. 4: Halil Dede. Selin ile Nazım’a telsiz verilmemiş.', incele: { tip: 'cevir', yazi: '1 Vedat Bey, 2 Rehber\n3 Mutfak, 4 Halil Dede' } },
     r_otopsi: { ad: 'Ölüm saati raporu', img: 'termometre', tur: 'lab', m: 'Vedat Bey 20.30’da ölmüş. Kar 22.00’ye kadar yağdı. Yani karın üstündeki izler onun olamaz.' },

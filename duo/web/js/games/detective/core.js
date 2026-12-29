@@ -5,6 +5,8 @@ import { LABS } from './lab/index.js';
 
 export const GUVEN = 5, YONTEM = { nazik: { ad: 'Nazik', ic: 'heart' }, sert: { ad: 'Sert', ic: 'flame' }, blof: { ad: 'Blöf', ic: 'dices' }, tek: { ad: 'Sor', ic: 'message-circle' } };
 export const other = r => r === 'A' ? 'B' : 'A';
+/** Fotoğraf altı ve pano için tek kelimelik ad: unvan atlanır */
+export const adKisa = ad => { const w = String(ad).replace(/\u00a0/g, ' ').split(' ').filter(Boolean); return w.find(x => !/\.$/.test(x) && !/^(Kaptan|Usta|Doktor|Profesör|Avukat|Komiser)$/.test(x)) || w[0] || ''; };
 export const kisa = n => n.length > 9 && n.trim().includes(' ') ? n.trim().split(/\s+/)[0] : n;
 const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
 
@@ -17,13 +19,13 @@ export function yerlestir(K, st, M, seed) {
     for (const a of pool) { if (!ok(a) || (want && a.tag !== want)) continue; const d = out.length ? Math.min(...out.map(o => near(o, a))) : 1, s = Math.min(d, .5) + (a.tag === 'duvar' && !tags.includes('belge') ? -1 : 0) + r() * .12; if (s > bs) { bs = s; best = a; } }
     return best || pool.find(a => !used.has(a.i)) || null;
   };
-  const put = (o, want) => { let a = o.a != null ? an[o.a] : o.x != null ? { x: o.x, y: o.y, s: o.s ?? .5, rot: o.rot ?? 0, z: 0, i: -1 } : pick(o.i, want); if (!a) return null; used.add(a.i); const m = M.items[o.i] || {}; out.push({ ...o, x: a.x, y: a.y, s: o.s ?? a.s, rot: o.rot ?? a.rot, z: a.z || 0, c: a.c, dik: m.tags?.[0] === 'dik', w: m.w || 200, h: m.h || 200, ad: o.ad || m.name || o.i }); return out[out.length - 1]; };
+  const put = (o, want) => { let a = o.a != null ? an[o.a] : o.x != null ? { x: o.x, y: o.y, s: o.s ?? .5, rot: o.rot ?? 0, z: 0, i: -1 } : pick(o.i, want); if (!a) return null; used.add(a.i); const m = M.items[o.i] || {}; out.push({ ...o, x: a.x, y: a.y, s: o.s ?? (o.iz ? Math.max(.62, a.s) : a.s), rot: o.rot ?? a.rot, z: a.z || 0, c: a.c, dik: m.tags?.[0] === 'dik', w: m.w || 200, h: m.h || 200, ad: o.ad || m.name || o.i }); return out[out.length - 1]; };
   const listed = (st.esyalar || []).map(o => put({ ...o, list: true }, o.yer)), izler = (st.izler || []).map(o => put({ ...o, i: null, list: true, gor: 'B', w: 200, h: 150 }, o.yer || 'zemin'));
   const adlar = new Set(listed.filter(Boolean).map(o => o.ad)), idler = new Set((st.esyalar || []).map(o => o.i)), yasak = new Set([...(st.olmasin || []), 'kan_lekesi', 'parmak_izi', 'ayak_izi', 'lastik_izi']), bos = r.shuffle(Object.keys(M.items).filter(i => !idler.has(i) && !yasak.has(i) && !adlar.has(M.items[i].name)));
   const dolgu = Array.isArray(st.dolgu) ? st.dolgu.slice() : bos.splice(0, st.dolgu ?? 6), gn = st.ozel ?? 2; // ozel: dolgu eşyalarından kaçı yalnız A'nın fenerinde görünür
   const dl = dolgu.map((i, j) => put({ i, list: true, gor: j < gn ? 'A' : undefined })).filter(Boolean), kal = Array.isArray(st.kalabalik) ? st.kalabalik : bos.splice(0, st.kalabalik ?? 6), kl = kal.map(i => put({ i })).filter(Boolean);
   const list = [...listed, ...izler].filter(Boolean); // delil ve dolgu karışık sırada aransın
-  const L = r.shuffle([...list, ...dl]); L.forEach((o, k) => { o.k = k; }); return { L, kal: kl, sc };
+  const L = r.shuffle([...list, ...dl]); ['A', 'B'].forEach((q, n) => { const i = L.findIndex(o => o.gor === q), h = 1 + n * 2; if (i > 5) [L[h], L[i]] = [L[i], L[h]]; }); L.forEach((o, k) => { o.k = k; }); /* ilk altıda her ışıktan bir eşya: konuşma hemen başlasın */ return { L, kal: kl, sc };
 }
 
 export function makeCore(ctx, K, M) {
@@ -59,14 +61,15 @@ export function makeCore(ctx, K, M) {
     kosul(st, c) { if (!c) return true; const Q = X.sorguHam(st); return arr(c.delil).every(d => X.deliller().has(d)) && arr(c.konu).every(k => Q.biten.has(k)) && arr(c.yalan).every(X.yakalandi) && arr(c.ifade).every(i => X.ifadeler().has(i)); },
     sorguHam(st) { const biten = new Set(), den = {}; let cost = 0, nab = 0, son = null; for (const e of X.log(st)) { const k = st.konular.find(q => q.id === e.k), y = k?.yol[e.y]; if (!y) continue; (den[e.k] ||= []).push(e.y); if (y.olur !== false) biten.add(e.k); cost += -(y.sabir || 0); nab += y.nabiz || 0; son = { konu: k, yol: y, e }; } return { biten, den, cost, nab, son }; },
     sorgu(st) {
-      const Q = X.sorguHam(st), av = S.get(`q.${st.id}.av`, 0), w = S.get(`q.${st.id}.w`, 0), max = st.sabir || 6, sabir = max - Q.cost - w + av * Math.ceil(max * .6);
+      const Q = X.sorguHam(st), av = S.get(`q.${st.id}.av`, 0), w = S.get(`q.${st.id}.w`, 0), max = st.sabir || 6, sabir = max - Q.cost - w + av * Math.ceil(max * .6) + Math.min(X.yakalanan(st), Q.cost + w);
       const konular = st.konular.map(k => { const den = Q.den[k.id] || [], bitti = Q.biten.has(k.id), ac = X.kosul(st, k.kosul); return { k, bitti, acik: ac && !bitti, gizli: !ac && !bitti, den, yollar: Object.keys(k.yol).filter(y => !den.includes(y)) }; });
       const ifs = X.ifadeListe(st), yl = Object.entries(st.ifadeler || {}).filter(([, i]) => i.yalan && i.yalan.sart !== false).map(([id]) => id), eksikKonu = st.konular.filter(k => k.sart !== false && !Q.biten.has(k.id)), eksikYalan = yl.filter(i => !X.yakalandi(i));
       return { ...Q, konular, ifadeler: ifs, sabir: clamp(sabir, 0, max), ham: sabir, max, av, w, eksikKonu, eksikYalan, tamam: !eksikKonu.length && !eksikYalan.length, nabiz: (st.taban || 74) + clamp(Q.nab, -14, 46) + (Q.son?.yol.ifade && IF[Q.son.yol.ifade]?.yalan && !X.yakalandi(Q.son.yol.ifade) ? 14 : 0) };
     },
     ifadeListe(st) { const seen = new Set(), o = []; for (const e of X.log(st)) { const y = st.konular.find(q => q.id === e.k)?.yol[e.y]; for (const i of arr(y?.ifade)) if (!seen.has(i)) { seen.add(i); o.push(IF[i]); } } return o; },
     ifadeler() { const s = new Set(); for (const q of sorgular) for (const i of X.ifadeListe(q)) s.add(i.id); return s; },
-    isaret: (i, r) => S.get(`iz.${i}.${r || ctx.role}`), isaretle(i) { S.set(`iz.${i}.${ctx.role}`, 1); },
+    /** Yakalanan her işaret şüpheliyi biraz çözer: harcanan sabırdan bir puan geri gelir */
+    yakalanan: st => Object.keys(st.ifadeler || {}).filter(i => S.get(`iz.${i}.A`) || S.get(`iz.${i}.B`)).length, isaret: (i, r) => S.get(`iz.${i}.${r || ctx.role}`), isaretle(i) { S.set(`iz.${i}.${ctx.role}`, 1); },
     // ---------- yüzleştirme: "Yalan!" ----------
     get yuz() { const y = S.get('y'); return y && !y.bitti ? y : null; }, bagir(i) { if (X.yuz || X.yakalandi(i)) return false; S.set('y', { i, by: ctx.role, n: Math.round(X.now() * 100) }); return true; }, vazgec() { const y = X.yuz; if (y) S.set('y', { ...y, bitti: 'iptal' }); },
     goster(d) { const y = X.yuz; if (y) S.set('y.' + ctx.role, [y.n, d]); }, gosterilen(r) { const y = X.yuz, p = S.get('y.' + r); return y && p && p[0] === y.n ? p[1] : null; },
@@ -79,14 +82,18 @@ export function makeCore(ctx, K, M) {
         else if (s.t === 'sorgu') { for (const e of X.log(s)) add(s.konular.find(q => q.id === e.k)?.yol[e.y]?.delil, s); for (const i in s.ifadeler || {}) if (X.yakalandi(i)) add(s.ifadeler[i].yalan?.kir?.delil, s); }
       } return o;
     },
+    // ---------- ilk his: gizli tahmin, kapanışta açılır ----------
+    his: r => S.get('his.' + r), setHis(id) { S.set('his.' + ctx.role, id); }, get hisAcik() { return X.sorgular.some(s => X.bitti(s.id)) && !S.get('p.ok') && !X.tamam; }, hisDogru: r => X.katiller.includes(X.his(r)),
     // ---------- pano ----------
     hucre: (k, s) => S.get(`p.${k}.${s}`, 0), setHucre(k, s, v) { S.set(`p.${k}.${s}`, v); }, ip: k => S.get('p.ip.' + k), setIp(k, d) { S.set('p.ip.' + k, d); }, get masum() { return K.supheliler.filter(s => !arr(K.cozum.katil).includes(s.id)); }, get katiller() { return arr(K.cozum.katil); },
-    panoYanlis() { let c = 0; for (const s of K.supheliler) for (const k of ['sebep', 'arac', 'firsat']) if (X.hucre(s.id, k) !== (s.pano[k] ? 1 : 2)) c++; let i = 0; for (const s of X.masum) if (!arr(s.temize).includes(X.ip(s.id))) i++; return { c, i }; }, panoDolu: () => K.supheliler.every(s => ['sebep', 'arac', 'firsat'].every(k => X.hucre(s.id, k))) && X.masum.every(s => X.ip(s.id)),
+    panoYanlis() { let c = 0; for (const s of K.supheliler) for (const k of ['sebep', 'arac', 'firsat']) if (X.hucre(s.id, k) !== (s.pano[k] ? 1 : 2)) c++; let i = 0; for (const s of X.masum) if (!arr(s.temize).includes(X.ip(s.id))) i++; return { c, i }; }, /** Son denetimde bütünüyle doğru çıkan satırlar kilitlenir */
+    satirTamam: s => ['sebep', 'arac', 'firsat'].every(k => X.hucre(s.id, k) === (s.pano[k] ? 1 : 2)) && (arr(K.cozum.katil).includes(s.id) || arr(s.temize).includes(X.ip(s.id))), oturdu: id => (S.get('p.k') || []).includes(id),
+    panoDolu: () => K.supheliler.every(s => ['sebep', 'arac', 'firsat'].every(k => X.hucre(s.id, k))) && X.masum.every(s => X.ip(s.id)),
     // ---------- suçlama ----------
     secenekler: () => K.supheliler, suc: r => { const v = S.get('s.' + r); return v && v.n === S.get('s.n', 0) ? v : null; }, setSuc(v) { S.set('s.' + ctx.role, { ...v, n: S.get('s.n', 0) }); },
     sucAyni() { const a = X.suc('A'), b = X.suc('B'); if (!a?.ok || !b?.ok) return null; const f = v => [...v.kisi].sort().join() + '|' + v.sebep + '|' + v.delil; return f(a) === f(b); }, sucDogru(v) { const k = X.katiller; return v.kisi.length === k.length && k.every(x => v.kisi.includes(x)) ? (v.sebep === K.cozum.motif.dogru ? (K.cozum.kilit.includes(v.delil) ? 'ok' : 'delil') : 'sebep') : 'kisi'; },
     // ---------- sonuç ----------
-    ozet() { const t = X.now(), par = (K.sure || 14) * 60, ip = X.ipucuSay(), gk = S.get('gk', 0), ys = S.get('s.yan', 0), ult = S.get('ult', 0), pts = (gk <= 1 ? 2 : gk <= 3 ? 1 : 0) + (ip <= 2 ? 2 : ip <= 5 ? 1 : 0) + (t <= par ? 2 : t <= par * 1.6 ? 1 : 0); let sp = 0; for (const s of K.adimlar) if (s.t === 'sahne') sp += X.puan(s).p; return { t, par, ip, gk, ys, stars: ult ? 1 : pts >= 5 && !ys ? 3 : pts >= 3 && ys < 2 ? 2 : 1, score: Math.max(300, Math.round(sp + 3000 - gk * 220 - ip * 120 - ys * 400 + Math.max(0, par - t) * 2)) }; },
+    ozet() { const t = X.now(), par = (K.sure || 14) * 60, ip = X.ipucuSay(), gk = S.get('gk', 0), ys = S.get('s.yan', 0), ult = S.get('ult', 0), pts = (gk <= 1 ? 2 : gk <= 3 ? 1 : 0) + (ip <= 2 ? 2 : ip <= 5 ? 1 : 0) + (t <= par ? 2 : t <= par * 1.6 ? 1 : 0); let sp = 0; for (const s of K.adimlar) if (s.t === 'sahne') sp += X.puan(s).p; return { t, par, ip, gk, ys, stars: ult ? 1 : pts >= 5 && !ys ? 3 : pts >= 3 && ys < 2 ? 2 : 1, score: Math.max(300, Math.round(sp + 3000 - gk * 220 - ip * 120 - ys * 400 + (X.hisDogru('A') ? 150 : 0) + (X.hisDogru('B') ? 150 : 0) + Math.max(0, par - t) * 2)) }; },
     note(m, o) { X.onnote?.(m, o); },
   };
   return X;
@@ -114,7 +121,7 @@ export function hakem(X) {
     const yz = X.yuz; if (yz) { const a = X.gosterilen('A'), b = X.gosterilen('B'); if (a && a === b) { if (!bekle('yuz', 800)) return; const I = X.IF[yz.i], ok = !!I.yalan && arr(I.yalan.kanit).includes(a); S.set('y', { ...yz, bitti: ok ? 'ok' : 'yok', d: a }); if (ok) S.set('c.' + yz.i, Math.round(t)); else { S.set(`q.${st.id}.w`, S.get(`q.${st.id}.w`, 0) + 1); X.kir(1, I.yalan ? 'Yanlış delille yüklendiniz' : 'Doğru söyleyeni yalancı çıkardınız'); } } else sil('yuz'); }
     if (Q.tamam && !X.yuz && X.ikisi('bit.' + st.id)) kapa();
   } else if (st.t === 'pano') {
-    if (X.ikisi('pano')) { const p = X.panoYanlis(), n = S.get('p.n', 0) + 1; S.set('ok.pano.A', 0); S.set('ok.pano.B', 0); S.set('p.n', n); S.set('p.r', { ...p, n, t }); if (!p.c && !p.i) S.set('p.ok', t); else if (n % 2 === 0) X.kir(1, 'Pano iki kez tutmadı'); }
+    if (X.ikisi('pano')) { const p = X.panoYanlis(), n = S.get('p.n', 0) + 1; S.set('ok.pano.A', 0); S.set('ok.pano.B', 0); S.set('p.n', n); S.set('p.k', K.supheliler.filter(X.satirTamam).map(s => s.id)); S.set('p.r', { ...p, n, t }); if (!p.c && !p.i) S.set('p.ok', t); else if (n % 2 === 0) X.kir(1, 'Pano iki kez tutmadı'); }
     if (S.get('p.ok') && X.ikisi('bit.' + st.id)) kapa();
   }
 }

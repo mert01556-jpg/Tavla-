@@ -1,5 +1,5 @@
 import cv2,numpy as np,os,sys
-S='/tmp/claude-0/s/958485513561/scratchpad'; W=S+'/art/av'; os.makedirs(W,exist_ok=True)
+S='/tmp/duo-uretim'; W=S+'/art/av'; os.makedirs(W,exist_ok=True)
 im=cv2.imread(S+'/ref/baglan.jpg'); K=4
 def cut(name,c,r,fgpts,bgpolys,fgpoly):
     x0,y0=c[0]-r,c[1]-r

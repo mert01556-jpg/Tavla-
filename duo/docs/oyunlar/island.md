@@ -18,7 +18,7 @@ Bahçeden köprülerle açılan **sekiz bölgelik bir takımada** vardır: Ev ve
 | `island/index.js` | Kurulum, kameralar, dokunma, düzenleme, döngü |
 | `island/world.js` | Arazi, deniz, gök, çimen, ışık, hava |
 | `island/builder.js` | Eşyaların çizimi, yer kuralları, seçme, oturma yerleri |
-| `island/actors.js`, `island/path.js` | İki karakter: yol bulma, yürüme, oturma, sarılma, dans |
+| `island/actors.js` | İki karakter: yol bulma, yürüme, oturma, sarılma, dans |
 | `island/pets.js`, `island/life.js` | Dostlar; sandık, dilek fenerleri, sinema, araba |
 | `island/special.js` | Mevsim, hava, özel gün süsleri |
 | `island/hud.js`, `island/style.css` | Arayüz |
@@ -34,10 +34,14 @@ Bahçeden köprülerle açılan **sekiz bölgelik bir takımada** vardır: Ev ve
 | `island/sozler.js`, `island/simge.js` | Atışma sözleri; eşya resimleri |
 | `island/eklenti.js`, `island/eklentiler.js` | Eklenti kaydı ve eklenti listesi |
 | `island/yasamveri.js`, `island/ortak.js` | Yaşam tabloları (hayvan, balık, yemek, mobilya…); eklentilerin ortak yardımcıları (`sevgi`, `say`, `katman`, `perde`, `model`) |
+| `island/demet.js` | Birleşik ağ: tek çağrıda çizilir; her karede görünmeyen eşya elenir, uzaktaki sade hâline geçer, gölgeye yalnız yakındakiler girer |
+| `island/ayrinti.js`, `island/meshopt_simplifier.js` | Karakter, hayvan ve araba için ayrıntı basamakları (meshoptimizer, MIT) |
 | `island/varlik.js`, `island/bakim.js` | Canlıların iskeleti ve duruşları; bakım kartı ve ad sorma |
 | `island/hayvanlar.js`, `island/dostlar.js` | Otlak hayvanları, binek; köpek ve kediler, sahiplenme, okşama, numara, top |
+| `island/egitim.js` | Altı numaranın altı ayrı eğitim oyunu, köpek ve kedi için farklı; cins yetenekleri |
 | `island/balik.js`, `island/mutfak.js` | Olta ve iki kişilik dev balık; yemek defteri ve mutfak oyunları |
 | `island/adalilar.js`, `island/sozler2.js` | Adalılar, dostluk, hediye, köy pazarı (çarşamba ve pazar); sözleri |
+| `island/sohbet.js`, `island/konular.js` | Adalıların hafızası: seçimli sohbet, verilen söz, hatıralar; metinleri |
 | `island/defter.js` | Yol, günlük ve haftalık çift görevleri, rozetler, müze, “Sen yokken” |
 | `island/evici.js` | Evin üç odası, döşeme düzenleyicisi, uyku, müzik |
 | `island/sosyal.js`, `island/ezgi.js` | El ele, piknik, kamp ateşi, takımyıldız, mektup, “Birlikte” menüsü; kamu malı ezgiler |
@@ -45,7 +49,7 @@ Bahçeden köprülerle açılan **sekiz bölgelik bir takımada** vardır: Ev ve
 | `island/iz.js` | Yol gösterici: defterdeki sıradaki adımın yönü ve uzaklığı; köprüleri bilir (`YER`, `DUGUM`, `yeri()`), hedefi bilinmeyen adımda görünmez |
 | `island/sesler.js` | Yere, saate ve havaya göre üretilen ortam sesi |
 | `js/screens/shop.js` | Mağaza |
-| `assets/games/island/` | `ada.bin`, `ada2.bin` (modeller), dokular, eşya, vitrin ve araba atlasları, pazar resmi; `hayvan.bin`, `mobilya.bin`, `yasam.bin`, `yasam.webp` (canlılar, mobilya, yemek, balık). Toplam 5,5 MB. Kaynaklar `CREDITS.json` içinde |
+| `assets/games/island/` | `ada.bin`, `ada2.bin` (modeller), dokular, eşya, vitrin ve araba atlasları, pazar resmi; `hayvan.bin`, `mobilya.bin`, `yasam.bin`, `yasam.webp` (canlılar, mobilya, yemek, balık). Toplam 3,45 MB. Kaynaklar `CREDITS.json` içinde |
 
 ## Ağ ve senkron veri modeli
 
@@ -87,6 +91,9 @@ Yaşam anahtarları:
 | `isl/bal/r/<balık>`, `isl/bal/n/<balık>` | Rekor `{kg, r}` ve tutulan sayısı |
 | `isl/ym/<yemek>`, `isl/ym/n/<yemek>`, `isl/etki/<rol>` | En iyi yıldız, pişirme sayısı, süren yemek etkisi |
 | `isl/kisi/<adalı>`, `isl/kion/…`, `isl/kihe/…`, `isl/kiod/…` | Dostluk puanı, günün sohbeti, hediyesi, alınan ödül |
+| `isl/soh/<adalı>/<soru>/<rol>`, `isl/sohg/…`, `isl/huy/<rol>/<ton>` | Verilen cevap `{c, t, s}`, günün sorusu soruldu mu, cevapların tonu (n neşeli, d dürüst, r yürekten) |
+| `isl/soz/<adalı>` | Açık söz `{kim, t}`; kapandıysa ya da reddedildiyse `{b}` bekleme başlangıcı |
+| `isl/ani/<tür>[.<adalı>]/<rol>`, `isl/anis/…` | Son hatıra `{t, x, y}`; hangi adalı kime söyledi |
 | `isl/gl/<gün>`, `isl/gg/<gün>/<i>`, `isl/hg/<hafta>/<i>`, `isl/uz/<rozet>/<basamak>` | Günlük, haftalık görev ve rozet ödülleri |
 | `isl/mz/<parça>`, `isl/mzo/<raf>` | Müzeye konan parça, tamamlanan raf |
 | `isl/ic/<kimlik>`, `isl/oda/<i>`, `isl/odas/…` | Ev eşyası `{t, r, x, z, q, w?, p?}`, odanın kâğıdı ve zemini, alınmış döşemeler |
@@ -194,7 +201,11 @@ Kendi kamerası ya da paneli olan sahneler `api.ozelAc({cam, bas, kay, kaldir, g
 
 - **Balık:** Gücü ayarla, şamandıra batınca çek, gerilimi yeşilde tut, balığın tersine yaslan. Kırmızıda çok kısa bir pay vardır. Üç dev balık (Yayın, Kılıç, Orkinos) tek kişiyle çekilemez; partner çağrılır (kendi oltası sudayken de çağrı görür), ritimle asılır. Üç vuruş üst üste tutarsa büyük asılış olur, kaçan vuruş misinayı gerer. Çağrıdan sonra 16 sn, yardım gelince 2,6 sn misina kopmaz.
 - **Mutfak:** Adımlar ikiye bölünür, herkes kendi tezgâhında çalışır; yıldız ortak ortalamadan çıkar.
-- **Yarışlar:** Kaçan Tavuklar ve Fırtına Hasadı. İki telefon aynı tohumdan aynı sahneyi kurar, aynı ortak saatle başlar; ikisi aynı anda dokunursa kurucunun kaydı geçerlidir. Partner ancak “Koş!” derse yarış iki kişilik sayılır (`yo`), geç katılana önceki kapışlar bildirilir (`als`). Süre bitince 1,3 sn yoldaki kapışlar beklenir, sonucu kurucu yollar (`bit`); iki telefon hep aynı skoru görür. Altın tavuk ve altın sepet 3 puandır.
+- **Yarışlar:** Kaçan Tavuklar ve Fırtına Hasadı. İki telefon aynı tohumdan, davetle gelen aynı yerlerle, aynı ortak saatle kurulur. Her kapış `ctx.now()` damgası taşır: erken olan kazanır, eşitlikte kurucu. Kapışlar iki saniyede bir ve bitişte yeniden yollanır, bu yüzden canlı skor iki ekranda aynıdır; kapışı kaybeden “Kıl payı!” görür. Partner ancak “Koş!” derse yarış iki kişilik sayılır (`yo`), geç katılana önceki kapışlar bildirilir (`als`). Sonucu kurucu yollar (`bit`).
+- **Eğitim:** Ders dört turdur. Otur: ödülü yavaşça kaldır. Pati ver: uzanan patiyi yakala (kedi blöf yapar). Yat: basılı tut, kalkarken aşağı kaydır (kedide kıpırdama). Zıpla: üç vuruş say, yukarı kaydır. Bayıl: göbeğinde daire çiz, kedinin kuyruğu kırbaçlarsa çek. Ayağa kalk: dengede tut. Duruş partnere `ds {d, h}` ile gider.
+- **Adalı sohbeti:** Günde bir soru sorulur; üç cevabın karşılığı, puanı ve ertesi günlerdeki devamı farklıdır. Partner aynı soruyu cevapladıysa adalı ikisini karşılaştırır. Birinci dostluk basamağından sonra söz istenir (aynı anda en çok iki söz, üç gün); sözü ikisinden biri tutabilir, unutulursa adalı bunu söyler. Rekor balık, öğrenilen numara, yarış, yemek, yavru, hediye beş gün hatırlanır. Üç cevaptan sonra ağır basan ton adada huy olarak konuşulur. Yeni soru `konular.js` içindeki `KONU` listesinin **sonuna** eklenir; sıra kimliktir.
+- **Uyku:** Eşi sonra yatsa da ikisi beş saniye yan yana kalınca birlikte sayılır. Yorgan yatanlara göre kabarır, düğme “Kalk” olur.
+- **Yağmur:** Damlalar, yerde halkalar, soğuk griye çekilen gök ve deniz (`world.js` içindeki `gri`).
 - **Mutfak daveti:** 45 sn geçerlidir, kendiliğinden başlamaz. Biri çıkarsa kalan kişi yemeği tek başına bitirir ve tabak kilere girer.
 - **Marşmelov:** İki yüzü ayrı kızarır, “Çevir” ile döner; alev harlayınca 2,7 kat hızlı pişer. Oturma yönünü `atYon()` iki telefonda aynı hesaplar, kamerayı ağaçtan uzak tutar.
 - **Kış:** Uğur böceği her mevsim çıkar; aralık, ocak ve şubatta böcek görevi ve böcek yarışı seçilmez.
@@ -204,10 +215,22 @@ Kendi kamerası ya da paneli olan sahneler `api.ozelAc({cam, bas, kay, kaldir, g
 
 ## Başarım
 
-Yaşam eklendikten sonra 390×844 ölçümü (çağrı / üçgen): Ev 63 / 597 bin, Otlak (sekiz türle) 79 / 436 bin, Köy 66 / 565 bin, Orman 55 / 502 bin, Plaj 43 / 350 bin, Tarla 49 / 439 bin, Tepe 50 / 366 bin. Otlakta bir karenin betik süresi 0,5 ms. Eklentisiz ilk ölçüm aşağıdadır.
+390×844, yüksek basamak, gezinti görünümü (çağrı / bin üçgen; gölge geçişi ayrı):
 
+| Bölge | Sahne | Gölge | Toplam üçgen | Önceki toplam |
+|---|---|---|---|---|
+| Ev | 39 / 69 | 26 / 53 | 122 | 594 |
+| Tarla | 31 / 52 | 10 / 18 | 69 | 390 |
+| Orman | 38 / 62 | 13 / 32 | 94 | 488 |
+| Köy | 42 / 67 | 23 / 37 | 105 | 510 |
+| Otlak | 33 / 54 | 21 / 20 | 73 | 382 |
+| Plaj | 28 / 41 | 7 / 17 | 58 | 350 |
+| Maden | 26 / 60 | 6 / 39 | 99 | 500 |
+| Tepe | 31 / 49 | 8 / 19 | 68 | 364 |
 
-390×844, gezinti görünümünden ölçülen çizim çağrısı / üçgen: Ev 40 / 380 bin, Tarla 34 / 233 bin, Orman 34 / 279 bin, Köy 37 / 239 bin, Plaj 33 / 209 bin, Maden 32 / 286 bin, Tepe 35 / 217 bin. Otuz altı ekinli tarla 40, dört yapılı tarla 51 çağrıdır. Her bölge tek birleşik ağdır; uzaktaki bölge sade ağına geçer. Ölçümler yazılımla çizen tarayıcıda alındı; gerçek telefonda kare hızı ölçülmedi.
+Betik süresi kare başına 0,1–0,6 ms mantık, 0,04–0,3 ms seçim (masaüstü işlemci). Ayrıntı eşikleri `stage.quality.detail` ile ölçeklenir. Gerçek telefonda ölçülmedi. `renderer.info` gölge geçişini saymaz; ölçüm `renderBufferDirect` sarılarak yapıldı. Her çizimden önce `sec()` çalışmalıdır: `demet` ve çim, seçilmeden görünmez.
+
+**Model paketi:** `.bin` başlığı düzlem uzunluklarını (`_`) taşır, dizinler MeshoptDecoder ile açılır, her parçanın sade basamakları `lod: [{ix, e}]` içindedir. Üretim: `HAM=1 node tools/uretim/island/sade.mjs <kaynak> <çıkış>`, sonra `sikistir.py <çıkış> <dokular> <assets>`. İkincisi bir buçuk dakikayı aşabilir.
 
 ## Etkileşimler
 

@@ -2,13 +2,14 @@
 import { THREE } from '../../shared/gfx3d.js';
 import { rng, damp } from '../../core/util.js';
 import { geoOf } from './pack.js';
+import { diz, bagla } from './ayrinti.js';
 
 const KIND = { kedi: 'cat', kedi2: 'cat', kopek: 'dog', kopek2: 'dog', tavsan: 'bun', kus: 'bird', kus2: 'bird', ordek: 'duck', kaplumbaga: 'turt' };
 const SPEED = { cat: .75, dog: 1.35, bun: 1.0, bird: 1.7, duck: .42, turt: .16 }, SIZE = { cat: 1, dog: 1.05, bun: 1, bird: 1.35, duck: 1.05, turt: 1.05 };
 export function createPet(o, P, M, env) { // env: {groundY, inland, obstacles(), players(), fx(kind, pos), sound(kind)}
   const p = P[o.d.m], k = KIND[o.d.m], geo = geoOf(p.s), n = p.s.nv, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = p.s.part[i]; sw[i * 4] = 255; } geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
   const bones = [], piv = []; for (let i = 0; i < 9; i++) { const b = new THREE.Bone(); const q = p.bones?.[i] || [0, 0, 0]; b.position.set(...q); piv.push(q); bones.push(b); if (i) bones[0].add(b); } bones[0].position.set(0, 0, 0);
-  const g = new THREE.Group(), m = new THREE.SkinnedMesh(geo, M.solid); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(bones[0], m); m.bind(new THREE.Skeleton(bones, piv.map(q => new THREE.Matrix4().makeTranslation(-q[0], -q[1], -q[2]))), new THREE.Matrix4()); g.scale.setScalar(SIZE[k]);
+  const g = new THREE.Group(), m = new THREE.SkinnedMesh(geo, M.solid); diz(geo, p.s.ix, p.s.lod); bagla(m); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .3, 0), .9); g.add(bones[0], m); m.bind(new THREE.Skeleton(bones, piv.map(q => new THREE.Matrix4().makeTranslation(-q[0], -q[1], -q[2]))), new THREE.Matrix4()); g.scale.setScalar(SIZE[k]);
   const [B, H, T, FL, FR, BL, BR, E1, E2] = bones, r = rng(o.id), off = r() * 9; let x = o.x, z = o.z, y = env.groundY(x, z), yaw = o.r, tx = x, tz = z, seg = -1, mode = 'idle', gait = 0, sit = 0, sleep = 0, joy = 0, fly = 0, t = r() * 50, near = 0, lookY = 0, chirp = 4 + r() * 20;
   const ok = (a, b) => env.inland(a, b) > .9 && !env.obstacles().some(q => q[3] !== o.id && Math.hypot(q[0] - a, q[1] - b) < q[2] + .22);
   function think(s) {

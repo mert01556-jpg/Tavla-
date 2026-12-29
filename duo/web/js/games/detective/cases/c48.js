@@ -25,7 +25,7 @@ export default {
       pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_pano'], neden: { sebep: 'Mediha Hanım’ı o gece ilk kez gördü.', arac: 'Anahtar kutusunda malzeme odası yok; oraya refakatsiz giremez.', firsat: 'Tesisatçı: Kâğıt, tutkal, dikiş… Hiçbiri onun işi değil.' } },
   ],
   deliller: {
-    d_dolap: { ad: 'İlaçlama dolabı', img: 'asma_kilit', tur: 'esya', m: 'Dosyalardaki böceği öldüren gaz dolabı. Kapısı dışarıdan sürgülenir, içeriden açılmaz. Gazı yandaki malzeme odasındaki tüpten gelir.', incele: { tip: 'yakin', noktalar: [{ x: .36, y: .44, m: 'sürgü', not: 'Dışarıdan itilmiş, çizik taze' }, { x: .62, y: .56, m: 'hortum', not: 'Hortum takılı; valf malzeme odasında' }] } },
+    d_dolap: { ad: 'Dolabın kilidi', img: 'asma_kilit', tur: 'esya', m: 'Dosyalardaki böceği öldüren ilaçlama dolabının kilidi. Kapı dışarıdan sürgülenir, içeriden açılmaz. Gazı yandaki malzeme odasındaki tüpten gelir.', incele: { tip: 'yakin', noktalar: [{ x: .36, y: .44, m: 'sürgü', not: 'Dışarıdan itilmiş, çizik taze' }, { x: .62, y: .56, m: 'taze yağ', not: 'Yeni yağlanmış, bu gece ses çıkmamış' }] } },
     d_bardak: { ad: 'İki çay bardağı', img: 'cay_bardagi', tur: 'esya', m: 'Ciltçi tezgâhında. İkisi de yarım, ikisinin de dibinde kuru çay lekesi. Mediha Hanım gece birileriyle çay içmiş.' },
     d_fis: { ad: 'Yırtılmış istek fişi', img: 'burusuk_not', tur: 'belge', m: 'Tezgâhın altına düşmüş. Arşivden “geçici çıkış” fişi. Dosya numarası okunuyor, imza okunmuyor. Parçaları birleştirmek gerek.' },
     d_iplik: { ad: 'Yabancı iplik makarası', img: 'kumas', tur: 'esya', m: 'Tezgâhta iki makara var. Biri arşivin kalın beyaz ipi, öteki ince, mumlu, kırmızıya çalan bir iplik. İkincisinin etiketi yok.' },
@@ -50,7 +50,7 @@ export default {
   },
   adimlar: [
     { id: 's1', t: 'sahne', sahne: 'bodrum', giris: 'Kendi arşivimiz. {A} ciltçi tezgâhına, {B} ilaçlama dolabının sürgüsüne baksın.', karanlik: .24, dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['mucevher_kutusu', 'kimlik', 'ajanda', 'kartpostal'],
-      esyalar: [{ i: 'asma_kilit', delil: 'd_dolap', ad: 'İlaçlama dolabı' }, { i: 'cay_bardagi', delil: 'd_bardak', ad: 'İki çay bardağı' }, { i: 'burusuk_not', delil: 'd_fis', ad: 'Yırtılmış fiş' }, { i: 'kumas', delil: 'd_iplik', ad: 'Yabancı makara', gor: 'A' }, { i: 'defter', delil: 'd_defter', ad: 'Giriş defteri' }, { i: 'telefon', delil: 'd_telefon', ad: 'Mediha’nın telefonu' }],
+      esyalar: [{ i: 'asma_kilit', delil: 'd_dolap', ad: 'Dolabın kilidi' }, { i: 'cay_bardagi', delil: 'd_bardak', ad: 'İki çay bardağı' }, { i: 'burusuk_not', delil: 'd_fis', ad: 'Yırtılmış fiş' }, { i: 'kumas', delil: 'd_iplik', ad: 'Yabancı makara', gor: 'A' }, { i: 'defter', delil: 'd_defter', ad: 'Giriş defteri' }, { i: 'telefon', delil: 'd_telefon', ad: 'Mediha’nın telefonu' }],
       izler: [{ iz: 'el', ad: 'Sürgüdeki el izi' }] },
     { id: 'l1', t: 'lab', tip: 'parmakizi', gerek: ['s1'], zor: 3, ad: 'Malzeme odasındaki valf', kisiler: ['vedat', 'nurettin', 'okan', 'pelin'], dogru: 'vedat', sonuc: { m: 'Gaz tüpünün valfini çeviren el aracının eli. O oda kilitli; anahtarı on bir yıldır onda.', delil: 'r_parmak' } },
     { id: 'l2', t: 'lab', tip: 'belge', gerek: ['s1'], zor: 3, ad: 'Yırtılan istek fişi', metin: 'GEÇİCİ ÇIKIŞ FİŞİ\nDosya: 1998/215 yan\nÇıkan sayfa: 3\nSebep: cilt onarımı\nTeslim alan: arşiv\nİmza: (okunmuyor)\nNot: iade edilmedi\nFiş tarihi: 11 gün önce', sonuc: { m: 'Üç sayfa “cilt onarımı” için çıkmış, dönmemiş. İmza sahte: O memur üç yıl önce emekli.', delil: 'r_fis' } },

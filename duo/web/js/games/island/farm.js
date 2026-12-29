@@ -1,7 +1,8 @@
 // Bereket Tarlası: çapalama, ekim, sulama, gübre, gerçek zamanlı büyüme, hasat, meyve ağaçları. Büyüme saklanmaz; ekim ve bakım zamanlarından hesaplanır, telefon kapalıyken de sürer.
 import { THREE } from '../../shared/gfx3d.js';
 import { rng, clamp, hash } from '../../core/util.js';
-import { batch, mat } from './bolge.js';
+import { mat } from './bolge.js';
+import { demet } from './demet.js';
 import { U, BOLGE, EVX, EVZ } from './geo.js';
 import { EKIN, AGAC, DK } from './data.js';
 import { season } from './world.js';
@@ -37,7 +38,7 @@ export function createFarm(ctx, stage, world, P2, M, S, E, carp, bolge, { yapi, 
     const A = [], K = [], L = [], F = [], arks = []; let s = ''; for (const v of T.values()) { const x = orta(v.i), z = orta(v.j), y = yk(v.i, v.j), r = hash(v.key) % 628 / 100, d = durum(v.key); s += v.key + v.k + (v.c || '') + (d ? d.ev + (d.nem ? 'n' : 'k') + (d.agac ? 'a' : '') : '') + '|'; if (v.k === 's') { arks.push(v); [[0, -1, 0], [-1, 0, Math.PI / 2], [0, 1, Math.PI], [1, 0, -Math.PI / 2]].forEach(([di, dj, ry]) => { if (T.get(kk(v.i + di, v.j + dj))?.k !== 's') A.push({ g: kiyi, m: mat(x, y, z, ry), id: v.key }); }); continue; } const nem = d ? d.nem : v.fis || yagmurlar(now() - DK, now()).length > 0; if (!d?.agac) A.push({ g: yatak, m: mat(x, y, z, 0), tint: nem ? [.60, .56, .58] : [1.12, 1.06, 1], id: v.key }); if (!d) continue;
       if (d.agac) { const m = mat(x, y, z, r, 1), p = P2[d.ev === 0 ? 'm_fidan' : d.ev === 1 ? 'm_genc' : 'm_agac']; K.push({ g: p.s, m, id: v.key }); L.push({ g: p.l, m, id: v.key }); if (d.ev === 4) { const c = new THREE.Color(AGAC[v.c].renk).convertLinearToSRGB(); F.push({ g: P2.m_meyve.s, m, tint: [c.r, c.g, c.b], id: v.key }); } else if (d.ev === 3 && d.o < .5 && P2.m_cicek.l) F.push({ g: P2.m_cicek.l, m, id: v.key, l: 1 }); continue; }
       const p = P2[d.ev === 0 ? 'k_tohum' : d.ev === 1 ? 'k_filiz' : `k_${v.c}${d.ev - 1}`], buyu = d.ev === 2 ? .82 + (d.o - .28) / .30 * .18 : 1, m = mat(x, y + .05, z, v.c === 'uzum' || v.c === 'salatalik' ? 0 : (hash(v.key) % 4) * Math.PI / 2 + (r - 3.14) * .05, buyu); if (p.s) K.push({ g: p.s, m, id: v.key }); if (p.l) L.push({ g: p.l, m, id: v.key }); }
-    sig = s; for (const m of ms) { scene.remove(m); m.geometry.dispose(); } ms = []; const S1 = [...A, ...K, ...F.filter(f => !f.l)], L1 = [...L, ...F.filter(f => f.l)]; if (S1.length) ms.push(batch(S1, M.kesik)); if (L1.length) ms.push(batch(L1, M.leaf, M.leafDepth)); if (ms.length) scene.add(...ms); if (suMesh) { scene.remove(suMesh); suMesh.dispose(); suMesh = null; } if (arks.length) { suMesh = new THREE.InstancedMesh(suGeo, suM, arks.length); arks.forEach((v, i) => suMesh.setMatrixAt(i, mat(orta(v.i), yk(v.i, v.j) + .062, orta(v.j)))); suMesh.renderOrder = 2; scene.add(suMesh); }
+    sig = s; for (const m of ms) { scene.remove(m); m.geometry.dispose(); } ms = []; const S1 = [...A, ...K, ...F.filter(f => !f.l)], L1 = [...L, ...F.filter(f => f.l)]; if (S1.length) ms.push(demet(S1, M.kesik)); if (L1.length) ms.push(demet(L1, M.leaf, M.leafDepth)); if (ms.length) scene.add(...ms); if (suMesh) { scene.remove(suMesh); suMesh.dispose(); suMesh = null; } if (arks.length) { suMesh = new THREE.InstancedMesh(suGeo, suM, arks.length); arks.forEach((v, i) => suMesh.setMatrixAt(i, mat(orta(v.i), yk(v.i, v.j) + .062, orta(v.j)))); suMesh.renderOrder = 2; scene.add(suMesh); }
     carp.koy('agaclar', [...T.values()].filter(v => AGAC[v.c]).map(v => ({ x: orta(v.i), z: orta(v.j), r: .28 })));
   }
   const yenile = () => { clearTimeout(deb); deb = setTimeout(() => { yukle(); ciz(); bolge.engelYaz('tarla'); bolge.engelYaz('ev'); }, 60); };

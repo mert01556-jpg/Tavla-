@@ -1,0 +1,2 @@
+A=web/assets/games/detective; D=/tmp/duo-uretim/dedektif
+echo "sahne $(ls $D/out/sc/*.json | wc -l) kuyruk $(grep -c . $D/cache/kuyruk.txt) kisi $(ls $A/people | wc -l) esya $(ls $A/items | wc -l) MB $(du -sm $A | cut -f1) $(date +%H:%M) yuk $(cut -d' ' -f1 /proc/loadavg)"; ls -t $D/out/sc/*.json | head -3 | xargs -n1 basename | tr '\n' ' '; grep -a -h "HATA\|Error:" $D/log_is*.txt $D/log_esf.txt $D/log_kisi.txt $D/log_son2.txt 2>/dev/null | grep -v CUEW | tail -4

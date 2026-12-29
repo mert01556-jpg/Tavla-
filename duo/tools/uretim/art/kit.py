@@ -1,6 +1,6 @@
 import bpy,bmesh,numpy as np,math,os,sys,random
 from mathutils import Vector,Matrix,Euler,noise as mn
-S='/tmp/claude-0/s/958485513561/scratchpad'; PH=S+'/art/ph'
+S='/tmp/duo-uretim'; PH=S+'/art/ph'
 CY=(0.10,0.62,1.0); PK=(1.0,0.16,0.48); GO=(1.0,0.56,0.14)
 def lin(h): 
     h=h.lstrip('#'); return tuple((lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in (0,2,4))

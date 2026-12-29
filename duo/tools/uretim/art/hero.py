@@ -1,5 +1,5 @@
 import cv2,numpy as np
-S='/tmp/claude-0/s/958485513561/scratchpad'; O='/home/user/Tavla-/duo/web/assets/art'
+S='/tmp/duo-uretim'; O='web/assets/art'
 im=cv2.imread(S+'/ref/baglan.jpg')[372:1008]
 im=cv2.fastNlMeansDenoisingColored(im,None,2.2,3,5,15)
 K=1.6; a=cv2.resize(im,None,fx=K,fy=K,interpolation=cv2.INTER_LANCZOS4)

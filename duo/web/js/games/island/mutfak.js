@@ -64,7 +64,7 @@ const OY = {
 // ── yemek etkisi ──
 export const etki = (r = ctx.role) => { const q = S.get('isl/etki/' + r, null); return q && q.son > Date.now() ? q : null; };
 export function ye(k, bir) { const y = YEMEK[k]; if (!y || !E.al('y.' + k, 1)) return; const [t, dk] = y.et, s = yildiz(k) || 1, A = api.actors; const yaz = r => { if (t !== 'kalp') S.set('isl/etki/' + r, { t, y: k, son: Date.now() + dk * DAK * (.8 + s * .2) }); }; yaz(ctx.role); const yakin = bir && ctx.partnerHere && !A.pt.gizle; if (yakin) { yaz(ctx.partnerRole); ctx.send('mf', { ye: k }); if (Math.hypot(A.me.x - A.pt.x, A.me.z - A.pt.z) < 6) api.life.love(A.head(A.pt, v), 10); } const n = sevgi('yemek', (t === 'kalp' ? 14 : 6) + (yakin ? 8 : 0), 80); audio.sfx('pop'); ctx.after(250, () => audio.sfx('ok')); A.me.ch.setEmotion('happy', 3); api.life.love(A.head(A.me, v), 10); api.gezi.duyur('Afiyet olsun', `${y.ad}: ${t === 'kalp' ? (n ? `+${n} sevgi puanı` : 'için ısındı') : ETKI[t].d}`, 2600); api.eklenti.cagir('yedi', k, yakin); hizla(); }
-const hizla = () => { const e = etki(); api.actors.hizK = e?.t === 'hiz' ? 1.22 : 1; if (cip) { cip.hidden = !e; if (e) cip.replaceChildren(aic(ETKI[e.t].ic, 16), h('span', `${ETKI[e.t].ad} ${Math.max(1, Math.ceil((e.son - Date.now()) / DAK))} dk`)); } };
+const hizla = () => { const e = etki(); api.actors.hizK = e?.t === 'hiz' ? 1.22 : 1; if (cip) { cip.hidden = !e; api.hud.root.classList.toggle('etkili', !!e); if (e) cip.replaceChildren(aic(ETKI[e.t].ic, 16), h('span', `${ETKI[e.t].ad} ${Math.max(1, Math.ceil((e.son - Date.now()) / DAK))} dk`)); } };
 
 eklentiKaydet({
   id: 'mutfak',

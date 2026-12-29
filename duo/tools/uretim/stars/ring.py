@@ -1,5 +1,5 @@
 import bpy, math, sys
-S='/tmp/claude-0/s/958485513561/scratchpad/stars/'
+S='/tmp/duo-uretim/stars/'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=40; sc.cycles.use_denoising=True; sc.render.threads_mode='FIXED'; sc.render.threads=2; sc.render.film_transparent=True
 N=int(sys.argv[-1]) if sys.argv[-1].isdigit() else 1100; sc.render.resolution_x=sc.render.resolution_y=N; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
 def mat(n,col,rough,metal=1.,emit=None,noise=0):

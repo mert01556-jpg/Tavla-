@@ -1,7 +1,7 @@
 import numpy as np,subprocess,os,sys
 from scipy import signal as sg
 import soundfile as sf
-SR=48000;OUT='/home/user/Tavla-/duo/web/assets/sfx/';R=np.random.default_rng(11)
+SR=48000;OUT='web/assets/sfx/';R=np.random.default_rng(11)
 NN=dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)
 def hz(n):
     k=NN[n[0]];i=1

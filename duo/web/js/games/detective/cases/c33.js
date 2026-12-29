@@ -4,6 +4,7 @@ export default {
   ozet: 'Kondüktör dokuz saydı. Fotoğrafta on vagon var.',
   kurban: { kisi: 'antikaci', ad: 'Nizam Üstün', yas: 63, is: 'Emekli okul kantincisi', not: 'Son vagonda, kaloriferin dibinde bulundu. Bileti Kars’a, tek yön. Kapıyı içeriden kilitlemiş, pencereyi battaniyeyle örtmüş.' },
   acilis: {
+    hava: 'kar',
     sahne: 'tren',
     ihbar: [
       { k: 'telsiz', m: 'Sivas Garı. Doğu Treni peronda bekliyor. Kondüktör gece bir vagonun kaybolduğunu bildirmiş.' },

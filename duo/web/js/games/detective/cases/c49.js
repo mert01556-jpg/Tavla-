@@ -18,7 +18,7 @@ export default {
   supheliler: [
     { id: 'perihan', kisi: 'terzi', ad: 'Perihan Aydos', yas: 51, is: 'Modaevi ortağı', bag: 'Süreyya Hanım’ın kız kardeşi. Ablası “Terzi” sanıldığı için öldü, modaevini o devraldı.', nitelik: { olcu: true, ip: true },
       pano: { sebep: 1, arac: 1, firsat: 1 }, neden: { sebep: 'Ablasının katilini kendi buldu ve kendi infaz etti. Yanlış adamı.', arac: 'Mumlu kırmızı iplik ablasının imzasıydı; makara hâlâ onun çantasında.', firsat: 'Ölçüsünü aldırmak için prova bahanesiyle o atölyeye girdi.' } },
-    { id: 'esra', kisi: 'muhabir', ad: 'Esra Günal', yas: 31, is: 'Muhabir', bag: 'Süreyya Hanım’ın adını ana haberde temizleyen gazeteci. O günden beri Terzi’nin peşinde.', nitelik: { olcu: true, ip: false },
+    { id: 'esra', kisi: 'muhabir', ad: 'Esra Tan', yas: 31, is: 'Muhabir', bag: 'Süreyya Hanım’ın adını ana haberde temizleyen gazeteci. O günden beri Terzi’nin peşinde.', nitelik: { olcu: true, ip: false },
       pano: { sebep: 1, arac: 0, firsat: 1 }, temize: ['d_defter'], neden: { sebep: 'Yıllardır aradığı adamı bulduğunu sanmıştı.', arac: 'Boya defterinde adı yok; o iplikten bir metre bile almamış.', firsat: 'Boyu ve omzu karttaki ölçüyle neredeyse birebir uyuyor.' } },
     { id: 'cemil', kisi: 'tiyatrocu', ad: 'Cemil Oflaz', yas: 38, is: 'Tiyatro kostümcüsü', bag: 'Hilmi Usta’nın en eski müşterisi. Mumlu kırmızı ipliği on yıldır o alıyor.', nitelik: { olcu: false, ip: true },
       pano: { sebep: 1, arac: 1, firsat: 0 }, temize: ['d_kostum'], neden: { sebep: 'Hilmi Usta ona iki yıldır borçluydu.', arac: 'O iplikten en çok alan müşteri o.', firsat: 'Kesim masasındaki ölçü ona uymuyor; boyu yirmi santim fazla.' } },
@@ -38,7 +38,7 @@ export default {
     d_anahtar: { ad: 'Yedek anahtar', img: 'eski_anahtar', tur: 'esya', kisi: 'nazif', m: 'Kahvenin çekmecesinde, bir mendile sarılı. Dişleri yıpranmamış: On bir yılda bir kez bile kullanılmamış. Nazif Bey de bir seksen üç boyunda.' },
     d_cay: { ad: 'İki bardak', img: 'cay_bardagi', tur: 'esya', m: 'Kesim masasının ucunda. Biri boş, biri dolu ve soğumuş. Masada eski, kurumuş bir halka daha var: İnce belli, tabaksız, bu geceden değil.' },
     d_kutu: { ad: 'Dikiş kutusundaki düğme', img: 'dugme', tur: 'esya', m: 'Masanın gözünde, yüksükle iğneliğin arasında. Sedef bir düğme. İlk dosyadan tanıdık: Karaca Köşkü’nden çıkan düğmenin eşi.' },
-    d_foto: { ad: 'Çerçevesiz fotoğraf', img: 'fotograf', tur: 'belge', m: 'Çekmecelerin üstünde, tozsuz tek yer. Bir okul bahçesi, 1997. Önde dokuz yaşlarında bir kız, arkada önlükleri ütüleyen bir adam.' },
+    d_foto: { ad: 'Çerçevesiz fotoğraf', img: 'fotograf', foto: { sahne: 'park', kes: [.3, 0, .6], kisi: ['kiz_ogrenci', 'is_adami'], kazi: 1 }, tur: 'belge', m: 'Çekmecelerin üstünde, tozsuz tek yer. Bir okul bahçesi, 1997. Önde dokuz yaşlarında bir kız, arkada önlükleri ütüleyen bir adam. Adamın yüzü tırnakla kazınmış.' },
     d_makara: { ad: 'Çantadaki makara', img: 'kablo', tur: 'esya', kisi: 'perihan', m: 'Perihan Hanım’ın çantasının astarında. Mumlu kırmızı ipek, yarısı bitmiş. Ucu kopmuş, kopma yeri taze.' },
     d_bilet: { ad: 'Vapur bileti', img: 'tren_bileti', tur: 'belge', kisi: 'esra', m: 'Muhabirin cebinde. Eminönü–Balat dolmuşu değil; gece yarısı Haliç hattı. Arkasına bir adres yazılmış: Vodina Caddesi.' },
     d_kostum: { ad: 'Kostüm ölçüleri', tur: 'ifade', kisi: 'cemil', m: 'Tiyatronun ölçü dosyası: Cemil Oflaz 1.84 boyunda, omuzları denk. Kesim masasındaki karta yirmi santim uzak.' },
@@ -113,7 +113,7 @@ export default {
         { kim: 'A', m: 'Nazif: “Sabah süt kutularını dizerken baktım, kepenk açıktı. Hemen aradım.”', k: [['demet', '<', 'kepenk2']] },
       ], sonuc: { m: 'Kepengi kendi anahtarıyla açan Hilmi Usta. Ölçü 23.20’de başladı, 23.40’ta kesildi. Katil 23.55’te çatıdan çıktı, iplik demeti üstünde koptu.', delil: 'r_zaman' } },
     { id: 'q4', t: 'sorgu', kisi: 'esra', gerek: ['l3', 'q1'], sabir: 7, taban: 72, yuz: 'gergin',
-      giris: 'Esra Günal çantasını masaya koymadı, dizinde tuttu. “Önce şunu söyleyeyim” dedi, “dün gece o sokaktaydım.”',
+      giris: 'Esra Tan çantasını masaya koymadı, dizinde tuttu. “Önce şunu söyleyeyim” dedi, “dün gece o sokaktaydım.”',
       profil: ['Dürüstlüğü taktik değil, huy. Ama kaynağını vermez.', 'Süreyya Hanım’ın adını temizleyen haberi o yaptı; bu dosyada tarafsız değil.'],
       konular: [
         { id: 'sokak', ad: 'Dün gece o sokak', yol: { nazik: { s: 'Vodina Caddesi’nde ne arıyordunuz?', c: ['“Adresi bana bir okur yazdı: ‘On bir yıldır kapalı bir terzihane, kirası posta havalesiyle geliyor.’”', '“Gece yarısı gittim, kepenk kapalıydı. Karşı kaldırımda üç sigara içtim, sonra vapura yetiştim.”'], yuz: 'normal', nabiz: 12, delil: 'd_bilet', ifade: 'i49_kaldirim' }, sert: { s: 'Gece yarısı tek başına, kapalı bir dükkânın önünde.', c: '“Benim mesleğim bu. Karşı kaldırımda bekledim, sokaktan da ayrılmadım. Sizinki de kapıların önünde beklemek değil mi?”', yuz: 'kizgin', nabiz: 16, sabir: -2, delil: 'd_bilet', ifade: 'i49_kaldirim' } } },

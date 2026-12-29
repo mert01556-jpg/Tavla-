@@ -1,5 +1,5 @@
 import cv2,numpy as np,os
-S='/tmp/claude-0/s/958485513561/scratchpad'; W=S+'/art/av'; O='/home/user/Tavla-/duo/web/assets/art/avatars'; os.makedirs(O,exist_ok=True)
+S='/tmp/duo-uretim'; W=S+'/art/av'; O='web/assets/art/avatars'; os.makedirs(O,exist_ok=True)
 def load(n): d=np.load(f'{W}/{n}.npz'); return d['a'].astype(np.float32)/255,d['al'].astype(np.float32)
 N=784
 yy,xx=np.mgrid[0:N,0:N].astype(np.float32)/N

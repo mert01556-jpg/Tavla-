@@ -1,5 +1,5 @@
 import sys, json, zlib, time
-sys.path.insert(0,'/tmp/claude-0/s/958485513561/scratchpad/kit3d')
+sys.path.insert(0,'/tmp/duo-uretim/kit3d')
 from sdf import *
 from deci import decimate,weld
 KIND=sys.argv[1]; ONLY=set(sys.argv[2].split(',')) if len(sys.argv)>2 and sys.argv[2] else None
@@ -300,7 +300,7 @@ t0=time.time(); BV=Vol(U(.0,TORSO,LEGS),(-.15,.04,-.12),(.15,.86,.12),.012); HV=
 out=[];blob=bytearray();tris={}
 prim='hair:'+('dalgali' if B else 'uzun'); hh=[x for x in O if x[0]==prim][0]; HR0=Vol(hh[2],*HB,.012)
 import pickle
-CF=f'/tmp/claude-0/s/958485513561/scratchpad/kit3d/cache-{KIND}.pkl'; CC=pickle.load(open(CF,'rb')) if os.path.exists(CF) else {}; seen={}
+CF=f'/tmp/duo-uretim/kit3d/cache-{KIND}.pkl'; CC=pickle.load(open(CF,'rb')) if os.path.exists(CF) else {}; seen={}
 for part,zone,f,lo,hi,h,tri,wt in O:
     ck=(part,zone,seen.get((part,zone),0)); seen[(part,zone)]=ck[2]+1
     if ONLY and part not in ONLY and part.split(':')[0] not in ONLY and ck in CC: rec,by=CC[ck]; blob+=by; out.append(rec); tris[part]=tris.get(part,0)+rec[3]; continue
@@ -356,5 +356,5 @@ for part,zone,f,lo,hi,h,tri,wt in O:
 pickle.dump(CC,open(CF,'wb'))
 head=json.dumps({'kind':KIND,'bones':[[n,p,[round(float(c),4) for c in q]] for n,p,q in BONES],'parts':out,'lo':[-.5,-.02,-.6],'size':1.6},separators=(',',':')).encode()
 import gzip,struct
-raw=struct.pack('<I',len(head))+head+bytes(blob); z=gzip.compress(raw,9,mtime=0); dst=sys.argv[3] if len(sys.argv)>3 else f'/home/user/Tavla-/duo/web/assets/shared/chibi-{KIND}.bin'
+raw=struct.pack('<I',len(head))+head+bytes(blob); z=gzip.compress(raw,9,mtime=0); dst=sys.argv[3] if len(sys.argv)>3 else f'web/assets/shared/chibi-{KIND}.bin'
 open(dst,'wb').write(z); print('TOTAL tris',sum(tris.values()),'raw',len(raw),'gz',len(z))

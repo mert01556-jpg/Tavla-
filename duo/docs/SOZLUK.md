@@ -40,7 +40,7 @@ upper('ısırgan')  lower('IŞIK')  letters('Kâğıt')  baslik('ıhlamur')   //
 - `kok` ek çözümlemesiyle tahmin edilir (sık 6000 çekimde yaklaşık %98,6 doğru); kabul kararını etkilemez, yalnızca yaygınlık ve gösterim içindir.
 
 ## İsim Şehir denetimi
-- Sıra: birebir → eksik Türkçe harf ve boşluk (kopek, buz dolabı) → çoğul (kediler) → yazım kayması (5+ harfte 1, 10+ harfte 2).
+- Sıra: birebir → eksik Türkçe harf ve boşluk (kopek, buz dolabı) → çoğul (kediler) → yazım kayması (5+ harfte 1, 10+ harfte 2). Çok kelimeli adlarda pay kelime başınadır ve değişen kelime sözlükte varsa düzeltilmez: “Kova çiçeği” → `known:false`, `oneri:"Kına Çiçeği"`.
 - Harf kuralı katıdır: I ile İ, S ile Ş ayrıdır; ama klavyeden "sahin" yazan Ş harfinde Şahin sayılır.
 - `ok:false, neden:'bilinmiyor'`: listede yok demektir, kesin yanlış demek değildir. Partnere "Sayılsın mı?" diye sor.
 - `ok:true, olasi:true`: listede yok ama kalıba uyuyor (… çorbası, … kuşu, … mühendisi) ya da bilinen bir ada çok yakın.

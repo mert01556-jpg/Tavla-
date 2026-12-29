@@ -30,11 +30,11 @@ export default {
   ],
   deliller: {
     d_plaket: { ad: 'Ödül plaketi', img: 'kupa', tur: 'esya', m: 'Ağır, güzel, pirinç kaplama. Arka kapağı sonradan açılıp vidalanmış: vidaların yıldızı yeni, taze çizik var.', incele: { tip: 'cevir', yazi: 'DEFNE VAKFI\nYılın Eğitimcisi\nSuzan Berkay' } },
-    d_miknatis: { ad: 'Halka mıknatıs', img: 'pusula', tur: 'esya', m: 'Plaketin arka kapağının içine oturtulmuş, kadifeyle sarılmış. Hastane cihazlarında kullanılan türden, çok güçlü.', incele: { tip: 'yakin', noktalar: [{ x: .5, y: .5, m: 'kadife sargı', not: 'Sargı ses çıkarmasın diye' }, { x: .34, y: .62, m: 'etiket', not: 'Bir klinik etiketinin yarısı' }] } },
+    d_miknatis: { ad: 'Halka mıknatıs', img: 'koli_bandi', tur: 'esya', m: 'Plaketin arka kapağının içine oturtulmuş, hardal rengi kadifeyle sarılmış bir halka. Hastane cihazlarında kullanılan türden, çok güçlü.', incele: { tip: 'yakin', noktalar: [{ x: .24, y: .5, m: 'kadife sargı', not: 'Sargı ses çıkarmasın diye' }, { x: .82, y: .68, m: 'etiket', not: 'Bir klinik etiketinin yarısı' }] } },
     d_maske: { ad: 'Saklanmış maske', img: 'balo_maskesi', tur: 'esya', m: 'Vestiyerin arkasındaki kaloriferin üstünde. Davetli maskesi, ama davetli listesinde sahibi yok. İçi hâlâ nemli.' },
     d_konusma: { ad: 'Yırtılmış konuşma', img: 'burusuk_not', tur: 'belge', m: 'Kurbanın çantasında, dörde yırtılmış hâlde. Kendi eliyle yazmış, sonra kendi eliyle yırtmış. Parçaları birleştirmek gerek.' },
     d_defter: { ad: 'Vestiyer defteri', img: 'defter', tur: 'belge', kisi: 'kerim', m: 'Her giren çıkan yazılı. 19.00: plaket kutusu teslim alındı. 23.05: dolap açıldı, imza yok. 23.19: kapandı, yine imza yok.', incele: { tip: 'cevir', yazi: '19.00 kutu teslim\n23.05 dolap açıldı\n23.19 kapandı' } },
-    d_fotograf: { ad: 'Tören fotoğrafı', img: 'fotograf', tur: 'belge', m: 'Flaş anı. Suzan Hanım plaketi göğsüne bastırıyor. Kürsü boşalmış, sağda iki sandalye de boş.', incele: { tip: 'yakin', noktalar: [{ x: .32, y: .44, m: 'boş sandalye', not: 'Başkanın yeri boş' }, { x: .7, y: .38, m: 'ön sıra', not: 'Avukat yerine oturmuş' }] } },
+    d_fotograf: { ad: 'Tören fotoğrafı', img: 'fotograf', foto: { sahne: 'restoran', kes: [.2, .02, .72], kisi: ['hanimefendi'], renk: 1, yuz: 'normal' }, tur: 'belge', m: 'Flaş anı. Suzan Hanım plaketi göğsüne bastırıyor. Kürsü boşalmış, sağda iki sandalye de boş.', incele: { tip: 'yakin', noktalar: [{ x: .17, y: .72, m: 'boş sandalye', not: 'Başkanın yeri boş' }, { x: .82, y: .72, m: 'ikinci sandalye', not: 'O da boş; ceketi asılı kalmış' }] } },
     d_etiket: { ad: 'Yarım klinik etiketi', img: 'recete', tur: 'belge', kisi: 'belma', m: 'Vestiyer dolabının dibinde. “…Kalp Merkezi — cihaz deposu, MR odası” yazıyor. Alt kenarı özenle yırtılmış.' },
     d_senet: { ad: 'Şifreli kasa notu', img: 'kartvizit', tur: 'belge', m: 'Vakıf ofisinin kasasının üstüne iliştirilmiş. Beş işaret: kasanın şifresi. Altında: “Açan, adını da okur.”' },
     d_kurucu: { ad: 'Kuruluş senedi', img: 'vasiyet', tur: 'belge', m: 'Kasadan çıktı. Vakıf 2001’de kurulmuş. Kurucu hanesinde iki harf var: “R. K.” Adres yok, imza elle, dikkatli, eski usul.', incele: { tip: 'cevir', yazi: 'Kurucu: R. K.\nAdı: Defne Vakfı\n2001' } },
@@ -54,7 +54,7 @@ export default {
     d_mektup: { ad: 'Suzan Hanım’a mektup', img: 'zarf', tur: 'belge', kisi: 'belma', m: 'Kurbanın çantasında, açılmış. İçinde tek cümle: “Bu yıl ödülü siz alacaksınız. Konuşmanızı kısa tutmayın.” İmza yok, kâğıt kalın.', incele: { tip: 'ac', yazi: 'Bu yıl ödülü siz alacaksınız.\nKonuşmanızı kısa tutmayın.\nDördünüz de davetlisiniz.' } },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'otel_lobi', giris: 'Maskeler hâlâ masalarda. {A} vestiyer tarafına, {B} kalorifer arkasına baksın.', dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['pusula', 'vasiyet', 'gunluk', 'kartvizit'],
+    { id: 's1', t: 'sahne', sahne: 'otel_lobi', giris: 'Maskeler hâlâ masalarda. {A} vestiyer tarafına, {B} kalorifer arkasına baksın.', dolgu: 7, kalabalik: 5, ozel: 3, olmasin: ['pusula', 'koli_bandi', 'vasiyet', 'gunluk', 'kartvizit'],
       esyalar: [{ i: 'kupa', delil: 'd_plaket', ad: 'Ödül plaketi' }, { i: 'balo_maskesi', delil: 'd_maske', ad: 'Saklanmış maske' }, { i: 'burusuk_not', delil: 'd_konusma', ad: 'Yırtılmış kâğıt' }, { i: 'defter', delil: 'd_defter', ad: 'Vestiyer defteri', gor: 'A' }, { i: 'recete', delil: 'd_etiket', ad: 'Yarım etiket' }],
       izler: [{ iz: 'ayak', ad: 'Vestiyerdeki iz', delil: 'd_iz' }] },
     { id: 'a1', t: 'ara', ad: 'Pil ne zaman durdu', ust: 'Adli tıptan telefon', sahne: 'hastane', gerek: ['s1'], delil: 'r_pil', satirlar: [
@@ -76,7 +76,7 @@ export default {
       ifadeler: { i45_maske: { m: 'Maske takmadım, garsonlar takmaz.', yalan: { kanit: ['r_dna'], neden: 'Maskenin içindeki ter ona ait.', ipucu: 'Laboratuvar maskenin içini kime verdi?', kir: { c: ['“Taktım. Kokteylde, on dakika. Salonun içinde durup onu seyrettim.”', '“Davut Dayı’nın adını söyleyecek mi diye bekledim. Söylemedi. Ben de maskeyi atıp tepsime döndüm.”'], yuz: 'uzgun' } } } },
       savunma: '“Beyefendi, bu tepsiyi elimden alın, sonra sorun. Yoksa titrediğimi göreceksiniz.”', bitis: 'Bir yeğen, bir maske, on dakikalık bir ümit. Tören saatinde elleri tabaklardaydı.' },
     { id: 's2', t: 'sahne', sahne: 'restoran', gerek: ['a1'], ad: 'Boşalan gala salonu', giris: 'Masalar olduğu gibi duruyor. Plaketin arka kapağını açmak için bir tornavida yeter.', dolgu: 8, kalabalik: 6, ozel: 3, olmasin: ['kupa', 'balo_maskesi', 'defter'],
-      esyalar: [{ i: 'pusula', delil: 'd_miknatis', ad: 'Halka mıknatıs' }, { i: 'fotograf', delil: 'd_fotograf', ad: 'Tören fotoğrafı' }, { i: 'zarf', delil: 'd_mektup', ad: 'Açılmış zarf' }, { i: 'kartvizit', delil: 'd_senet', ad: 'Kasa notu', gor: 'A' }],
+      esyalar: [{ i: 'koli_bandi', delil: 'd_miknatis', ad: 'Halka mıknatıs' }, { i: 'fotograf', delil: 'd_fotograf', ad: 'Tören fotoğrafı' }, { i: 'zarf', delil: 'd_mektup', ad: 'Açılmış zarf' }, { i: 'kartvizit', delil: 'd_senet', ad: 'Kasa notu', gor: 'A' }],
       izler: [{ iz: 'leke', ad: 'Kadife tozu' }] },
     { id: 'q2', t: 'sorgu', kisi: 'tahir', gerek: ['a2'], sabir: 6, taban: 76, yuz: 'normal',
       giris: 'Tahir Soylu çantasından üç dosya çıkardı, hiçbirini açmadı. “Sorularınızı numaralandırır mısınız?” dedi.',

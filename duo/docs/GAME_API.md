@@ -1,6 +1,6 @@
 # DUO oyun geliştirme sözleşmesi
 
-Uygulama: iki Android telefonda eşzamanlı oynanan 22 oyunluk çift koleksiyonu (js/games/registry.js: `kapisma` birbirine karşı, `takim` birlikte, `biz` çift). Kod **derlemesiz ES modülleri**; `duo/web` olduğu gibi APK'nın içine girer (WebView, tamamen çevrimdışı varlıklar). CDN / uzak kaynak YOK. Hedef: orta seviye Android telefon, 60 fps, Chrome 105+.
+Uygulama: iki Android telefonda eşzamanlı oynanan 22 oyunluk çift koleksiyonu (js/games/registry.js: `kapisma` birbirine karşı, `takim` birlikte, `biz` çift). Kod **derlemesiz ES modülleri**; `duo/web` olduğu gibi APK'nın içine girer (WebView, tamamen çevrimdışı varlıklar). CDN / uzak kaynak YOK. Hedef: orta seviye Android telefon, 60 fps, Chromium 113 (yeni CSS/JS özelliğinde yedek şart; `tools/denetle.mjs` yakalar).
 
 ## Dosya düzeni
 ```
@@ -12,7 +12,7 @@ duo/web/js/games/<id>/levels.js  bölüm listesi (hafif; menü bunu oyunu yükle
 duo/web/js/games/<id>/style.css  (gerekirse; index.js içinden bir kez <link> ekle, seçicileri .game[data-game=<id>] ile sınırla)
 duo/web/assets/games/<id>/*      oyunun görsel/ses varlıkları
 ```
-Yalnızca KENDİ klasörlerine yaz. Geçici dosyalar: scratchpad/<ajan-adı>/ . Git commit atma.
+Geliştirme araçları (üretici, denetçi, benzetim) `js/games/<id>/dev/`, `…/gen/` ya da klasör kökünde `*.mjs` olur: bunlar pakete girmez, oyun kodu bunları içe aktaramaz.
 
 ## levels.js
 ```js
@@ -50,7 +50,8 @@ export default {
 | `now()` | ortak duvar saati (ms) |
 | `running` | oyun akıyor mu |
 | `loop((dt,time)=>…, {always})` | RAF; yalnız oyun akarken (always: her zaman) |
-| `after(ms,fn)`, `every(ms,fn)` | duraklatmaya uyan zamanlayıcı; iptal fonksiyonu döner |
+| `after(ms,fn)`, `every(ms,fn)` | duraklatmaya uyan zamanlayıcı; iptal fonksiyonu döner. Sayfa takılsa da gerçek süreyle ilerler (tek seferde en çok 3 sn), geç kalanlar vadesi sırasıyla çalışır |
+| `resumed` / sürdürme | Tek telefon da iki telefon birden de kapanıp açılsa oyun `shared` + oyun saatiyle sürer (`core/yarim.js`, 24 saat). Bunun için kalıcı her şey `shared`da olmalı. Sınama: `node duo/tools/test-yarim-oyun.mjs <oyun>` |
 | `send(type,data)` / `on(type,fn)` | güvenilir + sıralı mesaj |
 | `state(kanal,obj)` / `onState(kanal,fn)` / `lastState(kanal)` | yalnız en yenisi önemli (konum). Her karede çağırılabilir; 30 Hz (aracılı bağlantıda ~8 Hz!) gider. Alıcıda **enterpolasyon/öngörü yap**. Küçük tut (<300 B) |
 | `shared.get/set/update/on/all` | ortak sözlük; **oyunun kalıcı doğrusu burada durur** |
@@ -73,19 +74,28 @@ export default {
 * İlk bölüm oynarken öğretir (kısa, bağlamsal ipuçları). Metin duvarı yok.
 * Yazı kontrastı ve boyu: gövde ≥14 px, dokunma hedefi ≥44 px. Tek el erişimi: ana kontroller alt %45'te.
 * Hiçbir metin kesilmez/taşmaz; isimler 16 karaktere kadar uzayabilir.
-* Performans: kare başına çöp üretme; canvas DPR en çok 2; 3B'de `shared/gfx3d.js` kullan (kalite kademesi, bloom, dispose).
+* Performans: kare başına çöp üretme; canvas DPR en çok 2; 3B'de `shared/gfx3d.js` kullan (kalite kademesi, bloom, dispose). Kademe yalnız art arda çizilen karelerin gerçek süresine bakar: bir şey değişmedikçe çizmemek serbesttir, kaliteyi düşürmez. Çözünürlük, MSAA, bloom ve gölge kademeden kendiliğinden gelir; nesne/parçacık sayısını `stage.quality.detail` ile sen çarp.
 * Varlıklar: webp/glb(meshopt)/mp3; oyun başına ≤ 3.5 MB (ritim ≤ 14 MB). Yalnız CC0 / CC-BY / kendi üretimin; CC-BY ise `assets/games/<id>/CREDITS.json` → `[{"what","author","license","url"}]`.
 
 ### Test kancaları ve araçlar
 `view.test` içinde en az: `autoplay(on)` — bu tarafı iyi bir oyuncu gibi oynatır (yalnız kendi rolünün yetkileriyle; ağdan gelen bilgiyi kullanır) ve `win()` YOK (hile bitirme yazma). Böylece iki sayfa otomatik oynatılıp gerçekten bitirildiği kanıtlanır. Botu da aynı otomatik oyuncuyla kurabilirsin.
 ```js
-import { open, waitPhase, shot } from '/home/user/Tavla-/duo/tools/duo.mjs';
+import { open, waitPhase, shot } from './duo.mjs';               // duo/tools içinden; dışarıdan tam yol
 const D = await open(); const [A,B] = await D.pair('race', 1);        // iki telefon
 await Promise.all([waitPhase(A,'play'), waitPhase(B,'play')]);
 await Promise.all([A,B].map(p => p.evaluate(() => __duo.runtime.cur.view.test.autoplay(true))));
 await shot(A, '/…/a.png'); /* … */ await D.close();
 // tek telefon + bot: const p = await D.bot('race', 3);   kopma: page.evaluate(()=>__duoOffline=true/false)   yeniden açma: await B.reload()
 ```
+`open({ hiz: 4 })` sayfaların saatini 4 kat hızlandırır (sıra tabanlı oyunlar için; gerçek zamanlı fizikte 1 bırak). `D.errors` yakalanan hatalar ve 4xx yanıtlar, `D.istekler` istenen dosyalar; `DUO_ISTEK=dosya` hepsini dosyaya yazar, `CHROME=yol` başka bir tarayıcıyla açar (ör. Chromium 113).
+
+| Komut | Ne yapar |
+|---|---|
+| `node tools/denetle.mjs [--ayrinti]` | Tarayıcısız denetim (birkaç saniye): modüller ve dışa verilen adlar, her varlık yolu birebir, 22 oyunun görsel/anlatım/müziği, JSON, dış adres, Chromium 113, başvurusuz dosyalar. **Her değişiklikten sonra çalıştır.** |
+| `node tools/test-oyunlar.mjs <oyun[:tür]> [--resim klasör]` | Oyunu iki telefonda doğal sonucuna kadar oynatır; kopma, yeniden açılma, sonuç eşitliği, rövanş, çıkış. Türler: `--liste` |
+| `node tools/test-kullanici.mjs [klasör]` | İlk açılıştan başlayan gerçek kullanıcı yolu, gerçek eşleşme sunucusuyla |
+| `node tools/test-core.mjs`, `test-net.mjs`, `test-audio.mjs`, `test-ses.mjs` | Çekirdek, bağlantı, ses motoru, konuşma hattı |
+
 Ekranlar yazılımsal GPU ile çizilir: WebGL yavaştır (2–10 fps normal). Kareye değil zamana bağlı yaz ki test de doğru sonuç versin. Bir seferde en çok 1 tarayıcı aç, işin bitince kapat (`finally { await D.close() }`). Komutları `timeout 100` ile sınırla; uzunları böl. Makine paylaşımlı (4 çekirdek): Blender/ffmpeg'i `nice -n 10` ve 2 iş parçacığıyla çalıştır.
 
 ### audio (js/core/audio.js)
@@ -134,7 +144,7 @@ import { createAtisma } from '../../shared/atisma.js';
 const at = createAtisma(ctx, { sozler: {
    kirdi:  { ben:['Kırık pul koleksiyonun büyüyor','Hop, dışarı!'], o:['Bunun hesabı sorulur','Zar sende, vicdan bende'] },
    … } });                       // en az 10 an, an başına 4+4 söz; {ad} partner adı, {in} {e} {i} ekli hâli
-at.an('kirdi', { kim:'A' });     // İKİ telefonda da yerel çağrılır. Olayın sahibi `ben` sözlerinden, öbürü `o` sözlerinden 3 seçenek görür (~5 sn, oyunu örtmez, alt kenarda ince şerit). Seçilen söz partnerde balon + ses + küçük animasyon olur. Kendi soğuma süresi vardır; bol bol çağır.
+at.an('kirdi', { kim:'A' });     // İKİ telefonda da yerel çağrılır. Olayın sahibi `ben` sözlerinden, öbürü `o` sözlerinden 3 seçenek görür (~5 sn, alt kenarda ince şerit; oyuna dokununca köşede küçük balona iner, şeridin üstünden başlayan sürükleme oyuna geçer; şeridin kaçınması gereken öğeye `data-atisma-kacin` ver, `disabled` olsa da sayılır). Seçilen söz partnerde balon + ses + küçük animasyon olur. Kendi soğuma süresi vardır; bol bol çağır.
 at.duyur('DÜŞEŞ!', { alt:'6 – 6', ton:'altin' });   // ortada büyük, kısa, animasyonlu duyuru; ton: altin mavi pembe kirmizi yesil; {kim:'A'} verilirse o oyuncunun rengi
 ctx.phrases(['Hadi be!', …]);    // ray üstündeki tepki yelpazesinde bu oyunun sözleri (6–8)
 ```

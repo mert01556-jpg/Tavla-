@@ -11,8 +11,9 @@ export const upper = s => String(s ?? '').replace(/i/g, 'İ').replace(/ı/g, 'I'
 export const lower = s => String(s ?? '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
 /** Taş/kutu dizisi: yalnızca 29 harf, büyük, şapkasız. letters('Kâğıt') → ['K','A','Ğ','I','T'] */
 export const letters = s => [...upper(sapkasiz(s))].filter(c => SIRA[lower(c)] !== undefined);
-/** 'taş sansarı' → 'Taş Sansarı' */
-export const baslik = s => String(s ?? '').replace(/(^|\s)(\S)/g, (_, a, b) => a + upper(b));
+const KISALTMA = new Set(['abd', 'kktc', 'bae', 'tv', 'dvd', 'cd', 'dj', 'led', 'usb']);
+/** 'taş sansarı' → 'Taş Sansarı', 'abd' → 'ABD' */
+export const baslik = s => String(s ?? '').replace(/(^|\s)(\S)(\S*)/g, (_, a, b, c) => a + (KISALTMA.has(lower(b + c)) ? upper(b + c) : upper(b) + c));
 const sade = s => lower(sapkasiz(s)).trim();
 const duz = s => sade(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zı0-9]/g, '').replace(/ı/g, 'i');
 const ilk = s => sade(s)[0] || '';
@@ -135,6 +136,11 @@ function fark(a, b, max) {
   }
   return o[b.length];
 }
+/** Yazım kayması mı, yoksa başka bir ad mı? Öbekte her kelime kendi payıyla sınırlıdır ve değişen kelime kendi başına gerçek bir kelimeyse düzeltilmez: “kova çiçeği” kına çiçeği değildir. */
+function kayma(s, a, d) {
+  const x = s.split(' '), y = sade(a).split(' '); if (x.length === 1 && y.length === 1) return true; if (x.length !== y.length) return d < 2;
+  return x.every((w, i) => { const f = fark(duz(w), duz(y[i]), 2); return !f || f <= (w.length >= 10 ? 2 : 1) && !(W && yuru(w).f > 0); });
+}
 const KUYRUK = {
   hayvan: /(kuşu|balığı|böceği|kedisi|köpeği|maymunu|yılanı|faresi|ayısı|tilkisi|ördeği|kartalı|baykuşu|kelebeği|keçisi|koyunu|geyiği|kaplumbağası|timsahı|karıncası|arısı|sineği|örümceği|güvercini|papağanı|sincabı|tavuğu|horozu|ineği|kertenkelesi|kurbağası|tavşanı|balinası|köpek balığı|atı|kurdu)$/,
   bitki: /(ağacı|çiçeği|otu|gülü|üzümü|biberi|mantarı|menekşesi|lalesi|fasulyesi|kabağı|elması|armudu|eriği|dikeni|çamı|meşesi|sarmaşığı|yosunu|kaktüsü|zambağı|orkidesi|sümbülü|nanesi|kekiği|marulu|domatesi|patlıcanı|çileği|kirazı|mersini)$/,
@@ -235,16 +241,17 @@ export const sozluk = {
     if (q) return son(false, true, q[0][1], { neden: 'harf' });
     const cog = kategori !== 'isim' && kategori !== 'film' && kategori !== 'unlu' && /l[ae]r$/.test(k) && k.length > 5 ? k.slice(0, -3) : null; // kediler → kedi
     if (cog && (q = kt.ix.get(cog))) { m = sec(q); return m ? tamam(m, true) : son(false, true, q[0][1], { neden: 'harf' }); }
-    const gercek = !!W && !s.includes(' ') && yuru(s).f > 0, max = k.length >= 10 ? 2 : k.length >= 5 ? 1 : 0;
+    const gercek = !!W && !s.includes(' ') && yuru(s).f > 0, max = k.length >= 10 ? 2 : k.length >= 5 ? 1 : 0; let yakin = null;
     if (max && !gercek) { // yazım kayması
-      let en = max + 1, iyi = null;
-      for (const c of new Set([k[0], duz(H) || k[0]])) for (const [kk, e, a] of kt.ilkH.get(c) || []) if (harfTut(a)) { const d = fark(k, kk, max); if (d < en || d === en && iyi && e.r > iyi[0].r) { en = d; iyi = [e, a]; } }
+      let en = max + 1, iyi = null, uzak = null; // uzak: harfçe yakın ama başka anlama gelebilir → yalnız öneri
+      for (const c of new Set([k[0], duz(H) || k[0]])) for (const [kk, e, a] of kt.ilkH.get(c) || []) if (harfTut(a)) { const d = fark(k, kk, max); if (d > max || !(d < en || d === en && iyi && e.r > iyi[0].r)) continue; if (kayma(s, a, d)) { en = d; iyi = [e, a]; } else if (!uzak || d < uzak[1]) uzak = [a, d]; }
       if (iyi) { if (kategori === 'isim') return son(true, false, s, { olasi: true, oneri: baslik(iyi[1]) }); return tamam(iyi, true); }
+      if (uzak) yakin = baslik(uzak[0]);
     }
     const h1 = s[0], uyar = H && h1 !== H && duz(h1) !== duz(H); if (uyar || H && h1 !== H && h1 !== duz(H)) return son(false, false, s, { neden: 'harf' });
     const kr = KUYRUK[kategori], tek = s.split(' '), bilinen = !W || tek.every(t => yuru(t).f > 0);
     const olasi = !!kr && s.length > 4 && bilinen && kr.test(s) && (tek.length > 1 || kategori === 'meslek' || kategori === 'esya' && maddeMi(s));
-    return son(olasi, false, s, { olasi, neden: olasi ? null : 'bilinmiyor' });
+    return son(olasi, false, s, { olasi, neden: olasi ? null : 'bilinmiyor', oneri: yakin });
   },
   /** Bot cevabı ya da ipucu. zorluk 'kolay' | 'orta' | 'zor'; haric: kullanılmış cevaplar */
   ornek(kategori, harf, { rng = Math.random, zorluk = 'orta', haric = [] } = {}) {
@@ -262,5 +269,5 @@ export const sozluk = {
   cark() { return birKez('cark', () => oku('cark.json', 'json')); },
   cizim() { return birKez('cizim', () => oku('cizim.json', 'json')); },
 };
-const bilgiYaz = b => !b ? undefined : b === 'il' ? 'İl' : b === 'dünya' ? 'Dünya şehri' : b.startsWith('ilçe:') ? 'İlçe · ' + b.slice(5).split(',').slice(0, 2).map(baslik).join(', ') : undefined;
+const bilgiYaz = b => !b ? undefined : b === 'il' ? 'İl' : b === 'dünya' ? 'Dünya şehri' : b.startsWith('yer:') ? 'Tatil yeri · ' + baslik(b.slice(4)) : b.startsWith('ilçe:') ? 'İlçe · ' + b.slice(5).split(',').slice(0, 2).map(baslik).join(', ') : undefined;
 export default sozluk;

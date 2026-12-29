@@ -31,6 +31,14 @@ export const isUnlocked = (game, L, n) => {
 export function nextLevel(game, L) { const f = L.flat; return (f.find(l => !starsOf(game, l.n) && isUnlocked(game, L, l.n)) || f.find(l => starsOf(game, l.n) < 3 && isUnlocked(game, L, l.n)) || f[0])?.n || 1; }
 export const bestSync = game => store.getMax('y/' + game, 0);
 
+/** Bir maçın o anki kipi: kapışma mı (birlikte oyunların içindeki kapışmalar dâhil), anlatımı, özel adı, yarım kalınca saklanıyor mu */
+export function kip(d) {
+  const g = d?.meta || {}, n = d?.level || 0, p = d?.params || {}, u = !g.vs && g.duello?.mi(n, p) ? g.duello : null;
+  return { vs: !!(g.vs || u), duello: u, ozel: u ? null : g.ozel?.(n, p) || null, elAdi: u?.elAdi || g.elAdi || 'el', saklar: !!g.saklar?.(n, p), g: u ? { ...g, how: u.how, pics: u.pics } : g };
+}
+/** Yeni bir maça taşınacak seçimler: “kaldığın yerden” ve “baştan” işaretleri bir kez kullanılır */
+export const yeniMac = p => { const { yeni, devam, ...q } = p || {}; void yeni; void devam; return q; };
+
 // ---------- partner ----------
 export const pName = () => session.partner?.name || 'Partnerin';
 /** Partnerin adı ekiyle; adı henüz bilinmiyorsa düzgün Türkçe karşılığı */

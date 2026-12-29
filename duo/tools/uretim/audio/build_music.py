@@ -1,6 +1,6 @@
 import numpy as np,subprocess,json,re,os,librosa,sys,warnings;warnings.filterwarnings('ignore')
 import soundfile as sf
-SR=44100;OUT='/home/user/Tavla-/duo/web/assets/music/';PAD=.5
+SR=44100;OUT='web/assets/music/';PAD=.5
 def load(f): 
     a=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout;return np.frombuffer(a,np.float32).reshape(-1,2).astype(np.float64)
 # ad: dosya, A bölgesi (t0,t1), L (s) veya None=yerel döngü, xf (s)

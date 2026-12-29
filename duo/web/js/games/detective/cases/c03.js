@@ -28,7 +28,7 @@ export default {
     d_termos: { ad: 'Profesörün termosu', img: 'termos', tur: 'esya', m: 'Dibinde acı bir tortu var. Kapağında ter izi kalmış: termosu son kapatan kişiden bir örnek.' },
     d_ilac: { ad: 'Boş ilaç şişesi', img: 'ilac_sisesi', tur: 'esya', kisi: 'ingrid', m: 'Güçlü bir uyku ilacı. Etikette “I. Holm” yazıyor. Koltuğun altına yuvarlanmış.', incele: { tip: 'cevir', yazi: 'I. Holm\nGece yarım tablet' } },
     d_nota: { ad: 'İmzalı nota kâğıdı', img: 'nota', tur: 'belge', kisi: 'kaan', m: 'Bir ninni. Altında not: “Suat Hocam’a, bu gecenin hatırası. Kaan.” Mürekkebi daha taze.', incele: { tip: 'cevir', yazi: 'Suat Hocam’a,\nbu gecenin hatırası.\nKaan' } },
-    d_foto: { ad: 'Eski kazı fotoğrafı', img: 'fotograf', tur: 'belge', kisi: 'agah', m: 'Yirmi yıl öncesinden bir kazı. Profesörün yanında kolunu omzuna atmış genç Agâh Bezmen.', incele: { tip: 'yakin', noktalar: [{ x: .35, y: .42, m: 'Suat', not: 'Genç Suat Erdem' }, { x: .64, y: .44, m: 'Agâh', not: 'Agâh Bezmen, kolu omzunda' }] } },
+    d_foto: { ad: 'Eski kazı fotoğrafı', img: 'fotograf', foto: { fon: 'kazi', kisi: ['profesor', 'kuyumcu'] }, tur: 'belge', kisi: 'agah', m: 'Yirmi yıl öncesinden bir kazı. Profesörün yanında kolunu omzuna atmış genç Agâh Bezmen.', incele: { tip: 'yakin', noktalar: [{ x: .35, y: .42, m: 'Suat', not: 'Genç Suat Erdem' }, { x: .64, y: .44, m: 'Agâh', not: 'Agâh Bezmen, kolu omzunda' }] } },
     d_bulmaca: { ad: 'Çözülmüş bulmaca', img: 'gazete', tur: 'belge', kisi: 'ingrid', m: 'Türkçe bulmaca, baştan sona doğru. “Karadeniz’de bir çay ilçesi” bile yazılmış. Kenarında I.H. harfleri.' },
     d_not: { ad: 'Şifreli not', img: 'burusuk_not', tur: 'belge', m: 'Profesörün cebinden çıktı. Tuhaf işaretlerle yazılmış tek bir kelime. Altında: “Asıllar burada.”' },
     d_fis: { ad: 'Büfe vagonu fişi', img: 'fis', tur: 'belge', kisi: 'ingrid', m: 'Bir ıhlamur, saat 01.10. Ara kapı 01.00’de kilitlenmişti: Ingrid Holm sabaha kadar büfe tarafında kalmış.', incele: { tip: 'ac', yazi: 'BÜFE VAGONU\n01.10\nBir ıhlamur, bir simit\nI. Holm\nNot: Ara kapı kilitli, hanımefendi burada uyuyacak.' } },
@@ -40,7 +40,7 @@ export default {
     d_kalorifer: { ad: 'Kondüktörün ifadesi', tur: 'ifade', kisi: 'agah', m: 'Kondüktör, büfe kapanınca Agâh Bey’in kaloriferini onarmaya girmiş, tünelden sonra çıkmış. Hiç yalnız bırakmamış.' },
   },
   adimlar: [
-    { id: 's1', t: 'sahne', sahne: 'tren', giris: 'Kompartıman dar, eşya bol. Yatağın altını ve rafları unutmayın.', karanlik: .15, dolgu: 7, kalabalik: 4, ozel: 2, olmasin: ['keman', 'sikke', 'gazete'],
+    { id: 's1', t: 'sahne', sahne: 'tren', giris: 'Kompartıman dar, eşya bol. Koltukların altını ve rafları unutmayın.', karanlik: .15, dolgu: 7, kalabalik: 4, ozel: 2, olmasin: ['keman', 'sikke', 'gazete'],
       esyalar: [{ i: 'termos', delil: 'd_termos' }, { i: 'ilac_sisesi', delil: 'd_ilac', ad: 'Boş ilaç şişesi' }, { i: 'nota', delil: 'd_nota' }, { i: 'fotograf', delil: 'd_foto' }, { i: 'burusuk_not', delil: 'd_not', ad: 'Şifreli not' }],
       izler: [{ iz: 'el', ad: 'Raftaki el izi' }] },
     { id: 'l1', t: 'lab', tip: 'zaman', gerek: ['s1'], zor: 1, ad: 'Gecenin çizelgesi',

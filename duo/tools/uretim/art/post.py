@@ -1,6 +1,6 @@
 import os; os.environ['OPENCV_IO_ENABLE_OPENEXR']='1'
 import cv2,numpy as np,sys
-S='/tmp/claude-0/s/958485513561/scratchpad'; O='/home/user/Tavla-/duo/web/assets/art/worlds'; os.makedirs(O,exist_ok=True)
+S='/tmp/duo-uretim'; O='web/assets/art/worlds'; os.makedirs(O,exist_ok=True)
 def neutral(c):
     s=.8-.04; d=.15; x=c.min(-1,keepdims=True); off=np.where(x<.08,x-6.25*x*x,.04); c=c-off; p=c.max(-1,keepdims=True)
     e=1-s; np_=1-e*e/(p+e-s); cc=c*np_/np.maximum(p,1e-6); g=1-1/(d*(p-np_)+1); cc=cc*(1-g)+np_*g; return np.where(p<s,c,cc)
@@ -29,7 +29,7 @@ def save(img,name,sizes=((900,''),(320,'-s')),maxkb=138,sharp=.35):
             if len(d)<maxkb*1000: break
         open(f'{O}/{name}{suf}.webp','wb').write(d.tobytes()); print(name+suf,q,len(d)//1000,'KB')
 def on(img,sz=900):
-    h=img.shape[0]; bg=cv2.imread('/home/user/Tavla-/duo/web/assets/art/bg-night.webp'); bg=cv2.resize(bg[500:1580],(h,h)).astype(np.float32)/255*.85; return (np.clip(img[...,:3]*img[...,3:]+bg*(1-img[...,3:]),0,1)*255).astype(np.uint8)
+    h=img.shape[0]; bg=cv2.imread('web/assets/art/bg-night.webp'); bg=cv2.resize(bg[500:1580],(h,h)).astype(np.float32)/255*.85; return (np.clip(img[...,:3]*img[...,3:]+bg*(1-img[...,3:]),0,1)*255).astype(np.uint8)
 if __name__=='__main__':
     q=sys.argv[1]
     for a in sys.argv[2:]:

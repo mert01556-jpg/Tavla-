@@ -1,13 +1,18 @@
 // İki telefonlu test yardımcıları (Playwright). Kullanım örnekleri docs/GAME_API.md içinde.
-import { createRequire } from 'module'; import { spawn } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
+import { createRequire } from 'module'; import { spawn } from 'child_process'; import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright'); const here = path.dirname(fileURLToPath(import.meta.url));
 export const VIEW = { width: 390, height: 844 };
-export async function open({ dpr = 1, view = VIEW, args = [] } = {}) {
+/** Sayfanın saatini k kat hızlandırır (iki telefonda aynı). Sıra tabanlı oyunları kısa sürede bitirmek için; gerçek zamanlı fizik oyunlarında 1 kalsın. */
+const hizli = k => { const rp = performance.now.bind(performance), p0 = rp(), D = Date, d0 = D.now(), pn = () => p0 + (rp() - p0) * k; performance.now = pn; globalThis.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(Date.now()); } static now() { return Math.round(d0 + (rp() - p0) * k); } };
+  const st = setTimeout, si = setInterval, raf = requestAnimationFrame; globalThis.setTimeout = (f, ms = 0, ...a) => st(f, ms / k, ...a); globalThis.setInterval = (f, ms = 0, ...a) => si(f, Math.max(4, ms / k), ...a); globalThis.requestAnimationFrame = f => raf(() => f(pn())); };
+/** hiz: saat çarpanı. Ortam: DUO_ISTEK=dosya → istenen her adres dosyaya eklenir (denetle.mjs --istek), CHROME=yol → başka tarayıcı */
+export async function open({ dpr = 1, view = VIEW, args = [], hiz = 1 } = {}) {
   const port = 20000 + Math.floor(Math.random() * 30000), srv = spawn('node', [path.join(here, 'serve.mjs'), port], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => srv.stdout.once('data', r)); process.on('exit', () => srv.kill());
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', ...args] });
-  const base = `http://localhost:${port}/`, errors = [], ctx = await browser.newContext({ viewport: view, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, permissions: ['microphone'] });
+  const base = `http://localhost:${port}/`, errors = [], ctx = await browser.newContext({ viewport: view, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, permissions: ['microphone'] }), istekler = new Set(); if (hiz !== 1) await ctx.addInitScript({ content: `(${hizli})(${hiz});` });
+  ctx.on('request', q => q.url().startsWith(base) && istekler.add(q.url().slice(base.length).split(/[?#]/)[0])); ctx.on('response', q => { if (q.status() >= 400) errors.push(q.status() + ' ' + q.url()); });
   const page = async (q, tag = '') => { const p = await ctx.newPage(); p.on('pageerror', e => { errors.push(tag + ' ' + (e.stack || e)); console.log('[HATA]', tag, e.stack || e); }); p.on('console', m => { if (m.type() === 'error') { errors.push(tag + ' ' + m.text()); console.log('[console]', tag, m.text(), m.location()?.url || ''); } }); await p.goto(base + '?dev&' + q); return p; };
-  return { browser, ctx, base, errors, page, close: async () => { await browser.close(); srv.kill(); },
+  return { browser, ctx, base, errors, istekler, page, close: async () => { if (process.env.DUO_ISTEK) try { fs.appendFileSync(process.env.DUO_ISTEK, [...istekler].join('\n') + '\n'); } catch {} await browser.close(); srv.kill(); },
     /** Tek telefon, bot partnerle */ bot: (game, level = 1, extra = '') => page(`bot&game=${game}&level=${level}&${extra}`, 'bot'),
     /** İki telefon: [A, B] */ pair: async (game, level = 1, extra = '') => { const room = Math.random().toString(36).slice(2, 8); const A = await page(`ns=${room}a&side=A&room=${room}&game=${game}&level=${level}&${extra}`, 'A'), B = await page(`ns=${room}b&side=B&room=${room}&game=${game}&level=${level}&${extra}`, 'B'); return [A, B]; } };
 }

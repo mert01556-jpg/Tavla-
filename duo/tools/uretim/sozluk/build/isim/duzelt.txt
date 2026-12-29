@@ -1,0 +1,91 @@
+# kategori:doğru ad=diğer yazılışlar   |   kategori:silinecek
+hayvan:ıstakoz=istakoz
+hayvan:istiridye=istridye
+hayvan:gelin böceği=gelinböceği
+hayvan:yer domuzu=yerdomuzu
+hayvan:pitbull=pitbul
+hayvan:ıskarmoz=iskarmoz
+hayvan:kerkenez=kerkenes
+hayvan:demirbaş
+hayvan:uzun boyunlu zürafa
+hayvan:uzun kulaklı baykuş
+hayvan:tek hörgüçlü deve
+hayvan:hörgüçlü deve
+hayvan:petaurus
+hayvan:steno
+hayvan:körfare
+bitki:aşk merdiveni=aşkmerdiveni=zülfüyar
+bitki:biberiye=rozmarin
+bitki:siklamen=buhurumeryem=sıklamen
+bitki:cezayir menekşesi=vinka
+bitki:hercai menekşe=viola=hercai
+bitki:lale=tulip
+bitki:uryani eriği=üryani eriği
+bitki:okaliptüs=ökaliptüs
+bitki:çitlembik=çitlenbik
+bitki:lohusa otu=loğusa otu
+bitki:sahlep=salep
+bitki:ıtırşahi=ıtırşahi çiçeği=ıtırşahı
+bitki:japon şemsiyesi
+esya:el işi kağıdı=elişi kağıdı
+esya:elektrik süpürgesi=elektrikli süpürge
+esya:peluş oyuncak=pelüş oyuncak
+esya:peluş=pelüş
+esya:albüm=album
+esya:cıvata=civata
+esya:ıstaka=istaka
+esya:bataklık servisi
+esya:şişme bot
+esya:tıraş köpüğü=traş köpüğü
+esya:gardırop=gardrop=gardolap
+yemek:büryan kebabı=büryan=buryan
+yemek:fıstık ezmesi=fistik ezmesi
+yemek:höşmerim=hoşmerim
+yemek:hıngel=hingel
+yemek:ıslak kek=islak kek
+yemek:ıslak hamburger=islak hamburger
+yemek:ızgara tavuk=izgara tavuk
+yemek:sac kavurma=saç kavurma
+yemek:sac böreği=saç böreği
+yemek:çerkez tavuğu=çerkes tavuğu
+yemek:tas kebabı=taş kebabı
+yemek:tel kadayıf=telkadayıf
+yemek:menemen=melemen
+yemek:mıhlama=mıklama=kuymak
+yemek:ogmaç=öğmeç=oğmaç çorbası
+yemek:fettuccine=fettucine
+yemek:arabbiata=arabiata
+yemek:üzmeli pilav
+yemek:üzüm salatası
+meslek:ürolog=urolog
+meslek:arabulucu
+meslek:temizlikçi=temizlemeci
+meslek:papa
+unlu:kristof kolomb=christoph kolomb=christopher columbus=kolomb
+unlu:sokrates=socrates
+unlu:çiçero=cicero
+unlu:mustafa kemal atatürk=atatürk=kemal atatürk=mustafa kemal
+unlu:itri=ıtri=buhurizade mustafa itri
+unlu:jan dark=jeanne darc
+unlu:göktürk mehmet uytun
+unlu:mevlana=mevlana celaleddin rumi=rumi
+unlu:aşık mahzuni şerif=mahzuni şerif=mahzuni
+unlu:pir sultan abdal=pir sultan
+film:ıssız adam=issız adam
+film:ıhlamurlar altında=ihlamurlar altında
+film:şahsiyet=sahsiyet
+film:ihtiyar delikanlı=oldboy
+film:godfather=baba
+film:oyuncak hikayesi=toy story
+film:aslan kral=lion king
+film:örümcek adam=spiderman
+film:vikingler=vikings=viking
+film:rosa
+film:zıpçıktı
+film:konak
+film:misafir
+film:kolpaçino
+film:howl un yürüyen şatosu
+film:yürüyen şato=howlun yürüyen şatosu
+film:charlie
+film:çarli

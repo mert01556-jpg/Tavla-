@@ -27,7 +27,7 @@ export default {
       pano: { sebep: 1, arac: 1, firsat: 0 }, temize: ['d_bursa'], neden: { sebep: 'Nizam Bey onu sahte mühür yüzünden odaya çağırmıştı.', arac: 'O mührü kazıyan el, kendi eli.', firsat: 'Pazar akşamından salı öğlene kadar Bursa’daydı.' } },
   ],
   deliller: {
-    d_balya: { ad: 'Devrilen balya', img: 'kum_torbasi', tur: 'esya', m: 'Üç balya üst üsteydi, en alttaki çekilmiş. İpi kesik değil, çözülmüş: Biri bilerek çekmiş, sonra geri yığmaya çalışmış.', incele: { tip: 'yakin', noktalar: [{ x: .4, y: .62, m: 'sürtme izi', not: 'Balya yere doğru çekilmiş' }, { x: .66, y: .44, m: 'çözülmüş ip', not: 'Düğüm kesilmemiş, açılmış' }] } },
+    d_balya: { ad: 'Devrilen balya', img: 'kum_torbasi', tur: 'esya', m: 'Üç balya üst üsteydi, en alttaki çekilmiş. İpi kesik değil, çözülmüş: Biri bilerek çekmiş, sonra geri yığmaya çalışmış.', incele: { tip: 'yakin', noktalar: [{ x: .4, y: .62, m: 'sürtme izi', not: 'Balya yere doğru çekilmiş' }, { x: .46, y: .28, m: 'çözülmüş ip', not: 'Düğüm kesilmemiş, açılmış' }] } },
     d_zarf: { ad: 'Mühürlü zarf', img: 'zarf', tur: 'belge', m: 'Nizam Bey’in cebinde. Kırmızı iplikle dikilmiş, mühürlü. Ama iplik makine dikişi, düğme sedef değil, plastik.', incele: { tip: 'ac', yazi: 'Bedeniniz belli oldu.\nParayı salı sabahı hana bırakın.\nSonrası bende.' } },
     d_mektup: { ad: 'Yarım mektup', img: 'burusuk_not', tur: 'belge', m: 'Yazı masasının altına düşmüş. Nizam Bey savcılığa yazmış, bitirememiş. Parçaları birleştirmek gerek.' },
     d_mum: { ad: 'Mühür mumu kalıbı', img: 'muhur', tur: 'esya', m: 'Deponun rafında, bez parçasının içinde. Pirinç mühür ve yarım kalıp mum. Mumun üstünde net bir baş parmak izi.' },

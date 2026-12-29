@@ -1,6 +1,6 @@
 import cv2,numpy as np
 from scipy.ndimage import gaussian_filter as gf, gaussian_filter1d as g1, map_coordinates
-O='/home/user/Tavla-/duo/web/assets/art'; W,H=1080,1920; rng=np.random.default_rng(11)
+O='web/assets/art'; W,H=1080,1920; rng=np.random.default_rng(11)
 y,x=np.mgrid[0:H,0:W].astype(np.float32); v=y/H; u=x/W
 C=lambda s:np.array([int(s[i:i+2],16) for i in (1,3,5)],np.float32)/255
 st=[(0,'#070c26'),(.3,'#0f1640'),(.55,'#1c1d56'),(.78,'#2c1f56'),(1,'#1a1238')]

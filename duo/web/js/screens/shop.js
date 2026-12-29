@@ -27,7 +27,7 @@ export async function mount(el, params, app) {
   await css(); el.classList.add('sp'); let dead = false, slot = 'outfit'; const off = [], mine = lookData(S, role(), av()).kind, fromIsland = params?.from === 'island' || params?.isl;
   const purse = h('b', nf(S.hearts)), hc = h('div.sp-purse', { 'aria-label': 'Ortak sevgi puanınız' }, heartIcon(20), purse), back = () => fromIsland ? toIsland() : app.back(); let shown = S.hearts;
   const sc = h('div.scroll.fill.sp-sc'), rail = h('div.sp-rail.scroll', { role: 'tablist' }), street = h('div.sp-st'), stalls = new Map();
-  const hero = h('header.sp-hero', h('img', { src: 'assets/games/island/pazar.webp', alt: '' }), h('div.sp-tt', h('h2', 'Mağaza'), h('p', 'Adanızın gece pazarı')));
+  const hero = h('header.sp-hero', h('img', { src: 'assets/games/island/pazar.webp', alt: '' }), h('div.sp-tt', h('h2', 'Mağaza'), h('p', 'Gece pazarı')));
   el.append(sc, h('div.sp-top', ibtn('chevron-left', back, { aria: 'Geri', sfx: 'back' }), h('span.grow'), hc)); sc.append(hero, rail, street);
   function toIsland(p = {}) { return runtime.play('island', 1, p, { role: role() }).catch(() => app.go('world')); }
 

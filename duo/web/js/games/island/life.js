@@ -6,6 +6,7 @@ import { streak } from '../../core/progress.js';
 import { blobs } from '../../core/store.js';
 import { ITEMS, itemById, layout, carShared } from '../../shared/items.js';
 import { loadCar, createCar } from '../race/carmodel.js';
+import { sadele } from './ayrinti.js';
 import { geoOf, mergeGeo } from './pack.js';
 import { DECK_Y } from './builder.js';
 import { createPet } from './pets.js';
@@ -56,7 +57,7 @@ export function createLife(ctx, stage, world, B, P, M, S, actors) {
   B.onDyn = (o, n) => {
     if (o.d.cat === 'dost') { const pet = createPet(o, P, M, env); scene.add(pet.g); n.pet = pet; n.g.add(new THREE.Object3D()); on.add(pet); n.off = () => { on.delete(pet); scene.remove(pet.g); pet.dispose(); }; }
     if (o.p.scr) { const [w, h0, y0] = o.p.scr, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h0), scrM); m.position.set(0, y0 + h0 / 2, .012); n.g.add(m); scrM.color.setScalar(1.05); }
-    if (o.p.car && carGeo) { const c = createCar(carGeo, carShared(S), '#ffb870'); c.group.scale.setScalar(.47); c.group.position.set(...o.p.car); c.group.rotation.y = 2.5; c.update(0, {}); c.group.traverse(m => { if (m.isMesh) { m.castShadow = true; m.geometry = m.geometry.clone(); } }); n.g.add(c.group); carNode = c; n.fx.push(dt => c.update(dt * .3, {})); }
+    if (o.p.car && carGeo) { const c = createCar(carGeo, carShared(S), '#ffb870'); c.group.scale.setScalar(.47); c.group.position.set(...o.p.car); c.group.rotation.y = 2.5; c.update(0, {}); c.group.traverse(m => { if (m.isMesh) { m.castShadow = true; m.geometry = m.geometry.clone(); m.frustumCulled = true; sadele(m, [.008, .022, .05], 3).catch(() => {}); } }); n.g.add(c.group); carNode = c; n.fx.push(dt => { const y = c.group.visible = stage.camera.position.lengthSq() < 1700; if (y) c.update(dt * .3, {}); }); }
   };
   const env = { groundY: B.groundY, inland: world.inland, obstacles: () => B.obstacles, players: () => [actors.me, actors.pt], fx(k, p) { v.copy(p); v.y += .5; if (k === 'z') notes.emit({ pos: v, count: 1, color: '#bcd0ff', speed: [.15, .3], dir: [.3, 1, 0], spread: .3, size: [.05, .09], life: [1.6, 2.4], drag: .4 }); else { notes.emit({ pos: v, count: 3, colors: ['#ffd27a', '#8fe2f8'], speed: [.2, .5], dir: [0, 1, 0], spread: .5, size: [.05, .09], life: [1, 1.6], drag: .5 }); if (Math.hypot(actors.me.x - p.x, actors.me.z - p.z) < 5) voice('bird', .10); } } };
   function voice(k, vol = .3) { const T = (f, d, t = 'sine', a = .01, w = 0, vv = 1) => ctx.after(w * 1000, () => ctx.audio.tone({ freq: f, type: t, dur: d, vol: vol * vv, attack: a, release: d * .7 })); if (k === 'bird') { T(2300, .07); T(2750, .06, 'sine', .01, .10); T(2500, .10, 'sine', .01, .19); } else if (k === 'cat') { T(520, .10, 'triangle', .03); T(690, .16, 'triangle', .02, .09); T(560, .14, 'triangle', .02, .23); } else if (k === 'dog') { T(300, .07, 'sawtooth', .005, 0, .45); T(330, .08, 'sawtooth', .005, .20, .45); } else if (k === 'duck') { T(410, .08, 'sawtooth', .01, 0, .35); T(380, .10, 'sawtooth', .01, .16, .35); } else if (k === 'bun') { T(980, .05); T(1180, .05, 'sine', .01, .09); } else { T(240, .16, 'sine', .04); T(300, .20, 'sine', .04, .16); } }

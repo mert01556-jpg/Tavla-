@@ -4,6 +4,7 @@ export default {
   ozet: 'Ihlamurun şekeri vardı, menajerin vicdanı yoktu.',
   kurban: { kisi: 'sarkici', ad: 'Nilüfer Saz', yas: 46, is: 'Ünlü şarkıcı', not: 'Sahneye on dakika kala odasında bayıldı. Hastanede, uyuyor. Onu uyandıracak şey, içtiğinin adını bilmek.' },
   acilis: {
+    hava: 'kar',
     sahne: 'otel_lobi',
     ihbar: [
       { k: 'telsiz', m: 'Uludağ yolu kar yüzünden kapandı. Karlıtepe Oteli’nde bir zehirlenme şüphesi var. Dağdaki tek ekip sizsiniz.' },

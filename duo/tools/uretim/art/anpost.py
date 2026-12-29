@@ -1,6 +1,6 @@
 import json,sys,cv2,numpy as np
 from post import grade,S
-O='/home/user/Tavla-/duo/web/assets/art/avatars'; R=[]
+O='web/assets/art/avatars'; R=[]
 hexc=lambda s:np.array([int(s[i:i+2],16) for i in (5,3,1)],np.float32)/255
 for n in sys.argv[1:]:
     g=grade(f'{S}/art/out/av_{n}.npy',bloom=.5,sat=1.08,exposure=1.18); N=g.shape[0]; yy,xx=np.mgrid[0:N,0:N].astype(np.float32)/N; c1,c2,gl=[hexc(c) for c in json.load(open(f'{S}/art/out/av_{n}.json'))]

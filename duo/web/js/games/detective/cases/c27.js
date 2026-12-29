@@ -28,8 +28,8 @@ export default {
       pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_anahtar'], neden: { sebep: 'İsa’yı kardeşi bilirdi.', arac: 'Kilerin iki anahtarından hiçbiri onda değildi.', firsat: 'Konağa yalnız perşembe akşamı bir paket bıraktı, içeri girmedi.' } },
   ],
   deliller: {
-    d_muhur: { ad: 'Kapıdaki mühür', img: 'muhur', tur: 'esya', m: 'Cuma sabahı sapasağlam bulundu. Ortasında terazi, altında dört küçük nokta var.', incele: { tip: 'yakin', noktalar: [{ x: .67, y: .74, m: 'terazi', not: 'Mahkemenin işareti' }, { x: .72, y: .84, m: 'dört nokta', not: 'Terazinin altında dört nokta' }] } },
-    d_toren: { ad: 'Mühürleme fotoğrafı', img: 'fotograf', tur: 'belge', m: 'Pazartesi, 17.00. Avluda Sait mührü basıyor, Behçet yanında, Berfin aynadan görünüyor. Mühürde üç nokta var.', incele: { tip: 'cevir', yazi: 'Pazartesi, 17.00\nMühür: terazi, üç nokta' } },
+    d_muhur: { ad: 'Kapıdaki mühür', img: 'muhur', tur: 'esya', m: 'Cuma sabahı sapasağlam bulundu. Ortasında terazi, altında dört küçük nokta var.', incele: { tip: 'yakin', noktalar: [{ x: .6, y: .74, m: 'terazi', not: 'Mahkemenin işareti' }, { x: .82, y: .8, m: 'dört nokta', not: 'Terazinin altında dört nokta' }] } },
+    d_toren: { ad: 'Mühürleme fotoğrafı', img: 'fotograf', foto: { sahne: 'sokak', kes: [.1, 0, .7], kisi: ['avukat', 'is_adami', 'basortulu_genc'], renk: 1, yuz: 'normal' }, tur: 'belge', m: 'Pazartesi, 17.00. Avluda Sait mührü basıyor, Behçet yanında, Berfin aynadan görünüyor. Mühürde üç nokta var.', incele: { tip: 'cevir', yazi: 'Pazartesi, 17.00\nMühür: terazi, üç nokta' } },
     d_minder: { ad: 'Perdenin ardındaki mum', img: 'mum', tur: 'esya', m: 'Ağır perdenin arkasında bir minder, yanmış bir mum, birkaç badem şekeri. Biri burada saatlerce oturup beklemiş.' },
     d_surukleme: { ad: 'Sandığın izi', img: 'lastik_izi', tur: 'iz', m: 'Mor ışıkta iki paralel çizgi görünüyor. Sandık içeriden kapıya doğru sürüklenmiş. Kapıdan çıkmış!' },
     d_plan: { ad: 'Kare harfli not', img: 'burusuk_not', tur: 'belge', m: '“İçeride kal. Gece olunca çık. Kopya mühür kapıyı bir daha kapatır. Sandığın yeri:” Sonrası şifreli tek kelime.' },

@@ -29,7 +29,7 @@ export default {
       pano: { sebep: 0, arac: 1, firsat: 0 }, temize: ['d_gecis'], neden: { sebep: 'Çuvalda ne olduğunu bilmiyordu, kiloyla para alıyor.', arac: 'İmha kaşesinin bir eşi ondaydı.', firsat: '03.06’da köprü gişesinden geçiyordu.' } },
   ],
   deliller: {
-    d_dugme: { ad: 'Selim’in avucundaki düğme', img: 'dugme', tur: 'esya', m: 'Küçük, koyu kırmızı, bir kenarı islenmiş. Bir çocuk paltosundan. Dosyanın içindeymiş; Selim onu bırakmamış.', incele: { tip: 'yakin', noktalar: [{ x: .17, y: .5, m: 'is lekesi', not: 'Yangın görmüş' }, { x: .5, y: .88, m: 'iplik kalıntısı', not: 'Kopmamış, koparılmış' }] } },
+    d_dugme: { ad: 'Selim’in avucundaki düğme', img: 'dugme', tur: 'esya', m: 'Küçük, koyu kırmızı, bir kenarı islenmiş. Bir çocuk paltosundan. Dosyanın içindeymiş; Selim onu bırakmamış.', incele: { tip: 'yakin', noktalar: [{ x: .17, y: .5, m: 'is lekesi', not: 'Yangın görmüş' }, { x: .44, y: .89, m: 'iplik kalıntısı', not: 'Kopmamış, koparılmış' }] } },
     d_parmaklik: { ad: 'Arşivin kilidi', img: 'asma_kilit', tur: 'esya', m: 'Zorlanmamış, anahtarla açılmış. Etiketinde: “Nermin Hanım, Rıfkı Bey, gece görevlisi, temizlik.” Başka anahtar yok.', incele: { tip: 'cevir', yazi: 'Nermin Hanım, Rıfkı Bey,\ngece görevlisi, temizlik' } },
     d_fener: { ad: 'Kırık el feneri', img: 'el_feneri', tur: 'esya', m: 'Selim’e bununla vurulmuş. Düşerken kol saati 03.10’da durmuş. Fenerin demirbaş numarası kazınmış: tanınsın istememişler.' },
     d_sac: { ad: 'Çuval ipindeki saç', img: 'sac_teli', tur: 'iz', m: 'Rafların dibinde unutulmuş bir imha çuvalının ipine dolanmış. Uzun bir tel.' },

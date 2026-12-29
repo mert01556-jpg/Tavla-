@@ -1,5 +1,5 @@
 // Olay yeri: iki dedektif aynı sahnede. A el feneriyle, B mor ışıkla ortağının göremediğini görür.
-import { h, icon, btn, clamp, doldur, img, itemImg, mirilti } from './ui.js';
+import { h, icon, clamp, doldur, img, itemImg, birakG } from './ui.js';
 import { damp, smooth, rng, ek } from '../../core/util.js';
 import { izCiz } from './iz.js';
 import { incele } from './exam.js';
@@ -16,7 +16,10 @@ export function sahneView(X, U, el, st) {
   // ---------- ölçü ve kamera ----------
   function size() { const r = el.getBoundingClientRect(), b = { width: el.clientWidth, height: el.clientHeight }; if (!r.width) return; W = b.width; H = b.height; AH = H - tray.offsetHeight + 18; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = AH * dpr; cv.style.height = AH + 'px'; dark.width = Math.ceil(W / 2); dark.height = Math.ceil(AH / 2); z0 = AH / sc.h; clampV(); }
   const zz = () => z0 * V.z, sx = x => (x - V.x) * zz() + W / 2, sy = y => (y - V.y) * zz() + AH / 2, ux = x => (x - W / 2) / zz() + V.x, uy = y => (y - AH / 2) / zz() + V.y;
-  function clampV() { V.tz = clamp(V.tz, 1, 3); const k = z0 * V.tz, hw = W / 2 / k, hh = AH / 2 / k; V.tx = clamp(V.tx, hw, sc.w - hw); V.ty = clamp(V.ty, hh, Math.max(hh, sc.h - hh)); }
+  const UST = 156, SAG = 72; // levha ve düğme rayının altında kalan eşyalar için kamera biraz dışarı taşabilir
+  function clampV(sert) { V.tz = clamp(V.tz, 1, 3); const k = z0 * V.tz, hw = W / 2 / k, hh = AH / 2 / k; V.tx = clamp(V.tx, hw, sc.w - hw + (sert ? 0 : SAG / k)); V.ty = clamp(V.ty, hh - (sert ? 0 : UST / k), Math.max(hh, sc.h - hh)); }
+  /** Parmak kalkınca: az taşmışsa kenara geri yaslan */
+  const yasla = () => { const k = z0 * V.tz, hh = AH / 2 / k, hw = W / 2 / k; if (V.ty < hh && V.ty > hh - UST / k * .5) V.ty = hh; if (V.tx > sc.w - hw && V.tx < sc.w - hw + SAG / k * .5) V.tx = sc.w - hw; };
   const box = o => { const w = o.w * o.s, hh = o.h * o.s; return { cx: o.x * sc.w, cy: o.y * sc.h - (o.dik ? hh / 2 : 0), w, h: hh }; }, benim = o => !o.gor || o.gor === X.rol;
   /** Merceğin içindeki eşyanın görünürlüğü */
   const gorun = o => { if (!o.gor) return 1; if (!benim(o) || lens.a < .3) return 0; const b = box(o), d = Math.hypot(b.cx - lens.x, b.cy - lens.y) * zz(); return smooth(clamp((LR + 14 - d) / 46)) * lens.a; };
@@ -30,7 +33,7 @@ export function sahneView(X, U, el, st) {
   const move = e => { const o = ps.get(e.pointerId); if (!o) return; const p = pos(e), dx = p[0] - o[0], dy = p[1] - o[1]; ps.set(e.pointerId, p); mv += Math.abs(dx) + Math.abs(dy); if (mv > 10) clearTimeout(lp);
     if (ps.size > 1) { const [a, b] = [...ps.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, wx = ux(mx), wy = uy(my); if (pin) { V.tz = clamp(pin.z * d / Math.max(40, pin.d), 1, 3); V.z = V.tz; } V.tx = wx - (mx - W / 2) / zz() - dx / 2 / zz(); V.ty = wy - (my - AH / 2) / zz() - dy / 2 / zz(); clampV(); V.x = V.tx; V.y = V.ty; return; }
     if (mv < 6) return; if (on) { lens.x = clamp(ux(p[0]), 0, sc.w); lens.y = clamp(uy(p[1] - 62), 0, sc.h); lens.px = p[0]; lens.py = p[1]; } else { V.tx -= dx / zz(); V.ty -= dy / zz(); clampV(); V.x = V.tx; V.y = V.ty; } };
-  const up = e => { if (!ps.has(e.pointerId)) return; const p = pos(e); ps.delete(e.pointerId); clearTimeout(lp); lens.px = null; if (ps.size) { mv = 99; return; } pin = null; if (e.type === 'pointerup' && mv < 10 && performance.now() - t0 < 480) dokun(bas[0], bas[1]); };
+  const up = e => { if (!ps.has(e.pointerId)) return; const p = pos(e); ps.delete(e.pointerId); clearTimeout(lp); lens.px = null; if (ps.size) { mv = 99; return; } pin = null; if (!on) yasla(); if (e.type === 'pointerup' && mv < 10 && performance.now() - t0 < 480) dokun(bas[0], bas[1]); };
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', e => { V.tz *= e.deltaY < 0 ? 1.15 : .87; clampV(); e.preventDefault(); }, { passive: false });
   function dokun(px, py) {
     if (sis > 0 || solved) return; const x = ux(px), y = uy(py), k = zz(); let best = null, bd = 1e9;
@@ -47,10 +50,10 @@ export function sahneView(X, U, el, st) {
     const A = X.aktif(st), F = L.length - L.filter(o => !X.bul(st, o.k)).length, key = A.map(o => o.k + (told.has(o.k) ? 't' : '')).join() + X.rol + F; const p = X.puan(st); dol.style.width = F / L.length * 100 + '%'; say.textContent = `${F}/${L.length}`; kom.textContent = p.p ? `${p.p.toLocaleString('tr-TR')} puan` : '';
     if (key !== lk) { lk = key; liste.replaceChildren(...A.map(o => { const gizli = o.gor === X.rol && !told.has(o.k), onun = o.gor && o.gor !== X.rol; return h('button.sc-s', { class: (gizli ? 'gz ' : '') + (o.gor ? 'g' + o.gor : ''), dataset: { k: o.k }, onclick: e => { audio.sfx('tap'); haptic.tap(); if (gizli) { ctx.send('sor', o.k); U.slip(`${X.ek(X.other, 'e')} soruldu: adını yalnız o görüyor.`, { ic: 'message-circle', ms: 2600 }); } else if (onun) { ctx.send('soyle', o.k); U.slip(`${X.ek(X.other, 'e')} söylendi: ${o.ad}`, { ic: 'send', ms: 2200 }); } e.currentTarget.classList.add('ok'); } }, gizli ? [icon('eye-off', 17), h('span', `${X.N[X.other]} biliyor`)] : [o.gor && icon(o.gor === 'A' ? 'flashlight' : 'sparkles', 16), h('span', o.ad)]); })); }
     const bek = L.filter(o => o.delil && X.bul(st, o.k) && !X.incelendi(o.delil)); inB.hidden = !bek.length; if (bek.length) inB.replaceChildren(icon('search', 22), h('span', 'İncele'), h('i', bek.length));
-    if (!solved && X.sahneBitti(st)) { solved = true; on = false; exam?.kapat(); ctx.after(900, bitis); }
+    if (!solved && X.sahneBitti(st)) { solved = true; on = false; drawArac(); ctx.after(900, bitis); } else if (solved) bitis();
   }
   function bitis() {
-    if (!alive || end) return; end = U.ikili('bit.' + st.id, 'Olay yerinden ayrıl', { ic: 'arrow-right' }); const p = X.puan(st), b = p.say; audio.sfx('star');
+    if (!alive || end || exam) return; end = U.ikili('bit.' + st.id, 'Olay yerinden ayrıl', { ic: 'arrow-right' }); const p = X.puan(st), b = p.say; audio.sfx('star');
     tray.classList.add('bit'); tray.replaceChildren(h('div.sc-son', h('h3', 'Olay yeri tarandı'), h('p', h('b', p.p.toLocaleString('tr-TR')), ' puan', p.best > 1 ? ` • en uzun seri ${p.best + 1}` : ''), h('p.sc-kim', h('span.A', `${X.N.A} ${b.A}`), h('span.B', `${X.N.B} ${b.B}`), h('em', b.A === b.B ? 'Tam denge. İki göz, tek bakış.' : `Bu sahnede keskin göz: ${X.N[b.A > b.B ? 'A' : 'B']}`)), end.el)); size(); X.at?.an('sahne', { kim: b.A >= b.B ? 'A' : 'B' });
   }
   function acIncele(d) { const o = d || L.find(q => q.delil && X.bul(st, q.k) && !X.incelendi(q.delil))?.delil; if (!o || exam) return; exam = incele(X, U, o, () => { exam = null; drawListe(); }); }
@@ -61,13 +64,16 @@ export function sahneView(X, U, el, st) {
   L.forEach(o => offs.push(S.on(`f.${st.id}.${o.k}`, () => bulduFx(o.k)))); L.forEach(o => o.delil && offs.push(S.on('x.' + o.delil, () => drawListe()))); offs.push(S.on('hg.' + st.id, v => { hg = { ...v, a: 1 }; const b = box(L[v.k]); if (benim(L[v.k])) { V.tx = b.cx; V.ty = b.cy; clampV(); if (L[v.k].gor) { on = true; lens.x = b.cx + 60 / z0; lens.y = b.cy + 50 / z0; drawArac(); } } audio.sfx('magic'); }));
   // ---------- çizim ----------
   function delik(x, y, r, a) { const s = .5, gx = sx(x) * s, gy = sy(y) * s, q = dg.createRadialGradient(gx, gy, 0, gx, gy, r * s); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(.62, `rgba(0,0,0,${a * .82})`); q.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = q; dg.fillRect(gx - r, gy - r, r * 2, r * 2); }
+  /** Sahneyi çizer; kamera üstten ya da sağdan taştıysa boşluğu sahnenin aynadaki devamıyla doldurur */
+  const ayna = im => { g.drawImage(im, 0, 0, sc.w, sc.h); const s = ux(W) > sc.w + .5, u = uy(0) < -.5; for (const [x, y] of [[s, 0], [0, u], [s && u, s && u]]) if (x || y) { g.save(); g.translate(x ? 2 * sc.w : 0, 0); g.scale(x ? -1 : 1, y ? -1 : 1); g.drawImage(im, 0, 0, sc.w, sc.h); g.restore(); } };
+  const tasGolge = () => { const s = ux(W) - sc.w, u = -uy(0), k = zz(), kar = (x0, y0, x1, y1, r) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, 'rgba(8,8,18,0)'); q.addColorStop(1, 'rgba(8,8,18,.82)'); g.fillStyle = q; g.fillRect(...r); }; if (s > .5) kar(sc.w, 0, sc.w + SAG / k, 0, [sc.w, uy(0) - 4, s + 4, AH / k + 8]); if (u > .5) kar(0, 0, 0, -UST / k, [ux(0) - 4, -u - 4, W / k + 8, u + 4]); };
   const put = (o, a) => { const s = spr.get(o); if (!s || a <= .01) return; const b = box(o); if (Math.abs(b.cx - V.x) * zz() > W / 2 + b.w * zz() || Math.abs(b.cy - V.y) * zz() > AH / 2 + b.h * zz()) return; g.save(); g.globalAlpha = a; g.translate(b.cx, b.cy); g.rotate((o.rot || 0) * Math.PI / 180); g.drawImage(s, -b.w / 2, -b.h / 2, b.w, b.h); g.restore(); };
   let tt = 0; function frame(dt) {
     if (!W || !bg && !spr.size) return; tt += dt; sis = Math.max(0, sis - dt); V.z = damp(V.z, V.tz, 14, dt); V.x = damp(V.x, V.tx, 14, dt); V.y = damp(V.y, V.ty, 14, dt); lens.a = damp(lens.a, on ? 1 : 0, 10, dt); P.x = damp(P.x, P.tx, 9, dt); P.y = damp(P.y, P.ty, 9, dt); P.a = damp(P.a, P.seen ? 1 : 0, 6, dt);
     if (on && lens.px != null) { const e = 46, vx = lens.px < e ? lens.px / e - 1 : lens.px > W - e ? 1 - (W - lens.px) / e : 0, vy = lens.py < e + 60 ? -.5 : lens.py > AH - e ? .6 : 0; if (vx || vy) { V.tx += vx * 620 * dt / V.z; V.ty += vy * 420 * dt; clampV(); lens.x = clamp(lens.x + vx * 620 * dt / V.z, 0, sc.w); } }
     if (!on) { lens.x = damp(lens.x, V.x, 6, dt); lens.y = damp(lens.y, V.y, 6, dt); } sent += dt; if (sent > .1) { sent = 0; const q = on ? [lens.x, lens.y, 1] : [V.x, V.y, 0]; ctx.state('b', q.map(Math.round)); }
-    const k = zz() * dpr; g.setTransform(k, 0, 0, k, (W / 2) * dpr - V.x * k, (AH / 2) * dpr - V.y * k); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; if (bg) g.drawImage(bg, 0, 0, sc.w, sc.h); else { g.fillStyle = '#2b1d17'; g.fillRect(0, 0, sc.w, sc.h); }
-    for (const o of kal) if (o.z) put(o, 1); for (const o of L) if (o.z && !X.bul(st, o.k)) put(o, o.iz ? 0 : gorun(o)); if (fg) g.drawImage(fg, 0, 0, sc.w, sc.h); for (const o of kal) if (!o.z) put(o, 1); for (const o of L) if (!o.z && !X.bul(st, o.k) && !o.iz) put(o, gorun(o));
+    const k = zz() * dpr; g.setTransform(k, 0, 0, k, (W / 2) * dpr - V.x * k, (AH / 2) * dpr - V.y * k); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; if (bg) { ayna(bg); } else { g.fillStyle = '#2b1d17'; g.fillRect(0, 0, sc.w, sc.h); }
+    for (const o of kal) if (o.z) put(o, 1); for (const o of L) if (o.z && !X.bul(st, o.k)) put(o, o.iz ? 0 : gorun(o)); if (fg) ayna(fg); tasGolge(); for (const o of kal) if (!o.z) put(o, 1); for (const o of L) if (!o.z && !X.bul(st, o.k) && !o.iz) put(o, gorun(o));
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const benA = X.rol === 'A', la = benA ? lens.a : P.on ? P.a : 0, lx = benA ? lens.x : P.x, ly = benA ? lens.y : P.y;
     // karanlık: A'nın feneri iki telefonu da aydınlatır
     if (KR > 0 || (benA && lens.a > .02)) { const base = Math.max(KR, benA ? lens.a * .5 : 0); dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, dark.width, dark.height); dg.fillStyle = `rgba(5,7,22,${base})`; dg.fillRect(0, 0, dark.width, dark.height); dg.globalCompositeOperation = 'destination-out'; if (la > .02) delik(lx, ly, LR * 1.5 * (benA ? 1 : V.z), la); g.drawImage(dark, 0, 0, W, AH); }
@@ -91,6 +97,6 @@ export function sahneView(X, U, el, st) {
     el, hazir, frame, L, st, get exam() { return exam; }, acIncele, get cam() { return V; }, get lens() { return lens; }, get on() { return on; }, aracDegis, rolDegis() { lk = ''; on = false; drawArac(); drawListe(); }, soyle: k => { ctx.send('soyle', k); }, bak(o) { const b = box(o); V.tx = b.cx; V.ty = b.cy; clampV(); if (o.gor) { on = true; lens.x = b.cx; lens.y = b.cy; drawArac(); } }, ekran: o => { const b = box(o); return [sx(b.cx), sy(b.cy)]; },
     refresh() { drawListe(); end?.ciz(); if (solved && !end) bitis(); }, geri() { if (exam) { exam.kapat(); return true; } if (on) { aracDegis(false); return true; } return false; },
     ipucu() { const A = X.aktif(st).filter(o => benim(o) || !solo), k = 'sahne.' + st.id, o = A.find(benim) || A[0]; if (!o) { if (!solved) acIncele(); return; } U.kart({ cls: 'mini', ust: 'İpucu', baslik: 'Göz ucuyla yardım', metin: [`${o.gor === X.rol && !told.has(o.k) ? 'Gizli bir eşyanın' : '“' + o.ad + '” eşyasının'} yeri birkaç saniye parlar. Şimdiye dek ${X.ipucuSay()} ipucu kullandınız.`], dugme: [['Vazgeç', null, 'ghost'], ['Göster', () => { X.ipucuAc(k); S.set('hg.' + st.id, { k: o.k, t: X.now() }); }, 'gold', 'lightbulb']] }); },
-    destroy() { alive = false; offs.forEach(f => f()); ro.disconnect(); clearTimeout(lp); exam?.kapat(true); spr.clear(); cv.width = cv.height = dark.width = 0; },
+    destroy() { alive = false; birakG([sc.img, sc.uv, sc.fg]); offs.forEach(f => f()); ro.disconnect(); clearTimeout(lp); exam?.kapat(true); spr.clear(); cv.width = cv.height = dark.width = 0; },
   };
 }

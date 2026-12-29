@@ -49,6 +49,7 @@ export default {
 
   acilis: {
     sahne: 'pastane',                      // manifest scenes kimliği
+    hava: 'kar',                           // isteğe bağlı: kar | yagmur. Yoksa içeride toz, `yagmur: true` sahnede yağmur
     ihbar: [                               // en az 3 satır, her biri 170
       { k: 'telsiz', m: 'Kadıköy’de bir pastane, bir zehirlenme.' },
       { k: 'mudur', yuz: 'gergin', m: 'Kimse çatalına dokunmasın.' },
@@ -206,7 +207,17 @@ Yer tutucular: `{A}` `{B}` oyuncu adları; `{ben}` ekrana bakan; `{o}` ortağı.
 | `uv` | Yalnız B mor ışıkla görür | `noktalar` |
 | `ac` | Üç kez dokunup açar | `yazi`: içindeki kâğıt, satır en çok 200 |
 
-Sahne başına 2–4 inceleme yeter; hepsi inceleme isterse arama yavaşlar.
+Sahne başına 2–4 inceleme yeter; hepsi inceleme isterse arama yavaşlar. `yakin` noktaları eşyanın çizili olduğu yere düşmeli: görselin kutusunda sol üst 0,0, sağ alt 1,1.
+
+### Fotoğraf delilleri (`foto`)
+
+`img: 'fotograf'` görseli bir manzaradır. Metin başka bir şey anlatıyorsa delile `foto` ekleyin; oyun baskıyı sahne ve portrelerden kendisi üretir:
+
+```js
+foto: { sahne: 'garaj', kes: [0, .3, .5], kisi: ['dede', 'yazar'], kazi: 1, renk: 1, yuz: 'normal' }
+```
+
+`kes`: sahneden alınan parça (sol, üst, genişlik; oran). `kisi`: en çok dört yüz. `kazi`: yüzü kazınmış kişinin sırası. `renk`: sepya yerine renkli. `yuz`: ifade (varsayılan `mutlu`). Sahne yerine çizim: `fon: 'dag' | 'peri' | 'kazi'`.
 
 ## 8. Adil çözüm kuralları
 

@@ -27,7 +27,7 @@ export default {
       pano: { sebep: 1, arac: 0, firsat: 0 }, temize: ['d_buz'], neden: { sebep: 'Köşe dükkânı üç yıldır istiyordu.', arac: 'Kahvehaneye giremez; kepenk içeriden kilitliydi.', firsat: 'Gece boyunca kendi soğuk hava deposunda mahsurdu.' } },
   ],
   deliller: {
-    d_fincan: { ad: 'Falı çıkmış fincan', img: 'kahve_fincani', tur: 'esya', m: 'Kenarında telveden bir tabut, yanında bir iğne. Resim gibi. Tuhaf olan şu: içinde hâlâ kahve var. Fal kapatılan fincanda kahve kalmaz.', incele: { tip: 'yakin', noktalar: [{ x: .5, y: .3, m: 'tabut ve iğne', not: 'Çizgiler fazla düzgün' }, { x: .22, y: .66, m: 'şeker', not: 'Tabakta yarım küp şeker' }] } },
+    d_fincan: { ad: 'Falı çıkmış fincan', img: 'kahve_fincani', tur: 'esya', m: 'Kenarında telveden bir tabut, yanında bir iğne. Resim gibi. Tuhaf olan şu: içinde hâlâ kahve var. Fal kapatılan fincanda kahve kalmaz.', incele: { tip: 'yakin', noktalar: [{ x: .5, y: .3, m: 'tabut ve iğne', not: 'Çizgiler fazla düzgün' }, { x: .205, y: .55, m: 'şeker', not: 'Tabakta yarım küp şeker' }] } },
     d_bos: { ad: 'Nazif’in fincanı', img: 'kupa', tur: 'esya', m: 'Kulpunda “Nazif” yazan kendi fincanı. Her gece tezgâha koyar, kapanınca son kahvesini onunla içermiş. Dibinde telve ve acı bir koku.' },
     d_ilac: { ad: 'Kalp damlası', img: 'ilac_sisesi', tur: 'esya', m: 'Etiketinde “Günde üç damla” yazıyor. Cuma günü alınmış. İki günde altı damla eksilmeliydi, şişe neredeyse boş.' },
     d_toka: { ad: 'Çiçekli toka', img: 'toka', tur: 'esya', m: 'Masanın altında. Pembe çiçek, sarı uç. Sarı ucunda kurumuş telve var. Biri bununla kahve karıştırmamış, resim yapmış.' },

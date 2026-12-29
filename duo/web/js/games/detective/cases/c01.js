@@ -24,7 +24,7 @@ export default {
   ],
   deliller: {
     d_heykel: { ad: 'Tunç heykelcik', img: 'heykelcik', tur: 'esya', m: 'Darbede kullanılmış. Aceleyle silinmiş ama kaidesinde bir parmak izi kalmış.', incele: { tip: 'sil', yazi: 'İz burada!' } },
-    d_saat: { ad: 'Kurbanın kol saati', img: 'kol_saati', tur: 'esya', m: 'Düşerken camı kırılmış ve durmuş: 21.40. Olay saati bu.', incele: { tip: 'yakin', noktalar: [{ x: .5, y: .46, m: '21.40', not: 'Akrep ile yelkovan 21.40’ta' }, { x: .62, y: .62, m: 'çatlak', not: 'Cam düşerken çatlamış' }] } },
+    d_saat: { ad: 'Kurbanın kol saati', img: 'kol_saati', tur: 'esya', m: 'Düşerken camı kırılmış ve durmuş: 21.40. Olay saati bu.', incele: { tip: 'yakin', noktalar: [{ x: .5, y: .46, m: '21.40', not: 'Akrep ile yelkovan 21.40’ta' }, { x: .59, y: .54, m: 'çatlak', not: 'Cam düşerken çatlamış' }] } },
     d_bilet: { ad: 'Delinmemiş tren bileti', img: 'tren_bileti', tur: 'belge', kisi: 'tarik', m: 'Erenköy’den Haydarpaşa’ya, 21.10 treni. Kondüktör delmemiş: bu bilet hiç kullanılmamış. Arkasında T.Ö. yazıyor.', incele: { tip: 'cevir', yazi: 'Köşk, 20.30\nT.Ö.' } },
     d_mendil: { ad: 'Boyalı mendil', img: 'mendil', tur: 'esya', kisi: 'selin', m: 'Koltuğun koluna bırakılmış. Üstündeki kırmızı yağlı boya daha kurumamış; sahibi bugün buradaydı.' },
     d_yirtik: { ad: 'Yırtık mektup', img: 'burusuk_not', tur: 'belge', m: 'Şömineye atılmış ama yanmamış. Parçaları laboratuvarda birleştirmek gerek.' },

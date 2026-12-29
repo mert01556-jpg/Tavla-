@@ -4,7 +4,8 @@ import { local, store, blobs } from './store.js';
 import { Link } from './net/link.js';
 import { appVersion } from './native.js';
 
-const PROTO = 1;
+// Birlikte oynanabilirlik sürümü. İki telefonda aynı değilse oyunlar açılmaz, “ikiniz de güncelleyin” denir (surum.js). 1 = uygulama 1.x; oyunların ortak verisi uyumsuz değişince artır.
+export const PROTO = 2;
 class Session extends Emitter {
   constructor() { super(); this.link = null; this.online = false; this.status = 'off'; this._types = new Emitter(); this.dev = new URLSearchParams(location.search).has('dev'); this._wire(); }
   /** 'off' | 'waiting' | 'pairing' | 'online' | 'lost' */
@@ -19,11 +20,14 @@ class Session extends Emitter {
   /** Oyunlarda A ve B oyuncusunun profili */
   now() { return this.link ? this.link.now() : performance.timeOrigin + performance.now(); }
   get rtt() { return this.link?.rtt || 0; }
+  /** Partnerin sürümü benimkinden eski (<0), aynı (0), yeni (>0). Çevrimdışıyken ya da henüz bilinmiyorken 0 */
+  get surumFarki() { return this.online && this.peerProto ? this.peerProto - PROTO : 0; }
+  get uyumlu() { return this.surumFarki === 0; }
   get quality() { return this.link?.quality || 'yok'; }
 
   _open(secret, side) { this.close(true); const l = this.link = new Link({ secret, side, dev: this.dev, signal: local.get('signal') }); this._st('waiting');
     l.on('up', () => { this._st(this.pairCode ? 'pairing' : 'online'); this._hi(); if (!this.pairCode) this._sync(); });
-    l.on('peer', p => { if (p.restarted) this.emit('peer-restart'); });
+    l.on('peer', p => { this.peerProto = 0; if (p.restarted) this.emit('peer-restart'); });
     l.on('down', () => this._st('lost')); l.on('rtc', v => this.emit('rtc', v)); l.on('stream', s => this.emit('stream', s)); l.on('channels', () => this.emit('channels'));
     l.on('msg', (t, d) => { this._types.emit(t, d); }); l.on('state', (c, o) => this.emit('state:' + c, o));
     if (this.mic) l.setMic(this.mic); this.emit('link', l); }
@@ -47,7 +51,7 @@ class Session extends Emitter {
   _sync() { this.send('sync', store.snapshot()); }
   _wire() {
     store.send = op => { if (this.online) this.send('op', op); };
-    this.onMsg('hi', d => { if (!d || typeof d !== 'object') return; this._savePartner(d); if (this.pairCode && this.link.side === 'A') { const secret = this._ps ||= uid(26); this.send('pair', { secret }); } });
+    this.onMsg('hi', d => { if (!d || typeof d !== 'object') return; this._savePartner(d); const v = +d.v || 1; if (v !== this.peerProto) { this.peerProto = v; this.emit('surum', v - PROTO); } if (this.pairCode && this.link.side === 'A') { const secret = this._ps ||= uid(26); this.send('pair', { secret }); } });
     this.onMsg('pair', d => { if (!this.pairCode || this.link.side !== 'B' || typeof d?.secret !== 'string') return; this.send('pair-ok', 1); this._bound(d.secret, 'B', 700); });
     this.onMsg('pair-ok', () => { if (this.pairCode && this.link.side === 'A') { const s = this._ps; this._ps = null; this._bound(s, 'A', 500); } });
     this.onMsg('sync', d => { store.merge(d); this._wantBlobs(); });

@@ -6,6 +6,7 @@ import { closeSheets, topSheet, confirmBox, toast } from './ui.js';
 import { audio } from './audio.js';
 import { exitApp, haptic } from './native.js';
 import { runtime } from './runtime.js';
+import './yarim.js';
 import { dockBar, tabOf, openIsland, TABS } from '../screens/sh-dock.js';
 import { skyCore, skyFocus } from '../screens/sh-sky.js';
 import { spring, still, play, stop, freeze, tween, calm, wait, trail } from '../screens/sh-move.js';

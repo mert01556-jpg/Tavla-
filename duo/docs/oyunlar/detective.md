@@ -22,8 +22,9 @@ Açılış → masa → olay yeri, laboratuvar, sorgu (ikisi birlikte seçer) �
 
 - **Olay yeri:** listedeki bazı eşyaların adını yalnız ortağın bilir, eşyayı yalnız sen görürsün. A’da fener, B’de mor ışık. Karanlık sahnede A’nın feneri B’nin ekranını da aydınlatır. Basılı tutmak ortağa yer gösterir. Üst üste boş dokunuş merceği 3 saniye buğular.
 - **Laboratuvar:** parmak izi, DNA, yırtık belge, ses kaydı, şifre, zaman çizelgesi, ayak izi, kamera, zehir, otopsi. Sonuç ikisi aynı yanıtı seçince çıkar.
-- **Sorgu:** Sorgucu konuyu ve üslubu seçer (nazik, sert, blöf); Gözlemci yüzü, nabzı ve ses gerilimini izler, işareti yakalar. Roller sorgudan sorguya değişir. “Yalan!” denince ikisi aynı delili seçmelidir. Sabır bitince avukat gelir.
-- **Pano:** her şüpheli için sebep, araç, fırsat; her masuma onu aklayan delil.
+- **Sorgu:** Sorgucu konuyu ve üslubu seçer (nazik, sert, blöf); Gözlemci yüzü, nabzı ve ses gerilimini izler, işareti yakalar; yakaladığı her işaret harcanan sabırdan bir puanı geri verir. Alttaki Nazik, Sert, Blöf düğmeleriyle Sorgucuya yaklaşım fısıldar: o düğme öteki telefonda ışıldar. Roller sorgudan sorguya değişir. “Yalan!” denince ikisi aynı delili seçmelidir. Sabır bitince avukat gelir.
+- **İlk his:** ilk sorgudan sonra her oyuncu gizlice bir ad yazar; panoya kadar değiştirebilir. Zarflar kapanış kartında açılır, bilene 150 puan.
+- **Pano:** her şüpheli için sebep, araç, fırsat; her masuma onu aklayan delil. Denetimde bütünüyle doğru çıkan satır yeşil mühürlenir ve kilitlenir.
 - **Suçlama:** ayrı ayrı karar, sonra kartlar açılır. Kişi, sebep ve kilit delil aynı olmadan gönderilmez.
 
 ## Güven, yıldız, ipucu
@@ -47,11 +48,12 @@ Bütün kalıcı durum `ctx.shared` içindedir; ekranlar ondan yeniden kurulur. 
 | `l.<lab>.*` | laboratuvar durumu (`p.A/B` seçim, `n` tur, `y` yanlış, `ok`, `v.*` ayar, `k.*` parça, `s` sıra, `h` harf, `t` tüp) |
 | `q.<sorgu>.l / .sw / .av / .w` | sorulanlar · yer değişimi · avukat · sabır cezası |
 | `c.<ifade>` · `y` `y.A` `y.B` · `iz.<ifade>.<rol>` | çürütüldü · yüzleştirme ve gösterilen deliller · gözlemci işareti |
-| `p.<kişi>.<sütun>` · `p.ip.<kişi>` · `p.n p.r p.ok` | pano |
+| `p.<kişi>.<sütun>` · `p.ip.<kişi>` · `p.n p.r p.ok p.k` | pano; `p.k` mühürlü satırlar |
+| `his.A his.B` | ilk his zarfları |
 | `s.A s.B s.n s.yan s.r s.son` | suçlama |
 | `guv gk ult kayip` · `ip.A ip.B h.<yer>` | güven · ipucu |
 
-Anlık şeyler durum kanalındadır: `b` (büyüteç yeri), `pr` (sürüklenen parça). Mesajlar: `ping`, `soyle`, `sor`, `not`, `laf`.
+Anlık şeyler durum kanalındadır: `b` (büyüteç yeri), `pr` (sürüklenen parça). Mesajlar: `ping`, `soyle`, `sor`, `not`, `fisil`, `laf`.
 
 ## Kayıt
 
@@ -60,6 +62,10 @@ Her yer değişiminde ve oynarken yaklaşık 9 saniyede bir `ctx.progress` için
 ## Yardımcı ortak
 
 Bot kendi yarısını yavaşça oynar, senin seçimini onaylar, bulamadığın adı söyler, sorguda gözlem notu bırakır; çözümü kendiliğinden söylemez. Tek başına oynarken laboratuvarda “Ortağının yarısı”, olay yerinde ve sorguda çevir düğmesi öteki rolün ekranını açar.
+
+## Bellek
+
+Kartlarda `a/t/` altındaki küçük görseller kullanılır (`kucuk.mjs` üretir; yeni sahne ya da kişi eklenince yeniden çalıştırın). Olay yeri kapanınca 2400 px sahne görselleri önbellekten bırakılır.
 
 ## Deneme
 
