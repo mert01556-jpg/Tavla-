@@ -2,7 +2,7 @@
 const c = (title, sub, color, needStars, rows) => ({ title, sub, color, needStars, levels: rows.map(([title, tag, boss]) => ({ title, tag, boss: !!boss })) });
 export const chapters = [
   c('Kristal Geçit', 'İki kuş, tek ışık bağı', '#6fdcf5', 0, [
-    ['İlk Kanat', 'Basılı tut, yüksel; bırak, süzül'], ['Altın İplik', 'Yeni: altınları bağınızla süpürün'], ['Dolanma', 'Yeni: bağın takıldığı kayalar'], ['Cam Perde', 'Yeni: çift dokun, atıl, kır'],
+    ['İlk Kanat', 'Basılı tut, yüksel; bırak, süzül'], ['Altın İplik', 'Yeni: altınları bağınızla süpürün'], ['Dolanma', 'Yeni: bağın takıldığı kayalar'], ['Cam Perde', 'Yeni: atıl, camı kır'],
     ['Uykulu Yarasalar', 'Yeni: üstünüze gelen yarasalar'], ['Senin Kapın, Benim Kapım', 'Yeni: renk kapıları'], ['Hepsi Bir Nefeste', 'Öğrendiğiniz ne varsa'], ['Yarasa Kraliçesi', 'Bekçi: dört yakut kalbi kesin', 1]]),
   c('Mantar Ormanı', 'Işınlar güzel, dokunması değil', '#7ff0b2', 10, [
     ['Nefes Alan Işınlar', 'Yeni: boyu değişen ışın sütunları'], ['Zıpla Bakalım', 'Yeni: zıplatan mantarlar'], ['Çılgın Fener', 'Yeni: dönen ışın'], ['Sis ve Spor', 'Kayalar yerinde durmuyor'],

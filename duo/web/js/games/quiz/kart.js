@@ -4,6 +4,7 @@ import { avatar, icon } from '../../core/ui.js';
 import { ikon, JOK } from './ikon.js';
 import { KAT, BICIM } from './soru/banka.js';
 import { bahisMiktar, JOKER } from './motor.js';
+const RT = { A: '#6fdcf5', B: '#ff8fc4' };
 
 const HARF = 'ABCD';
 /** cb: {sec(v), goz(v|null), joker(j), gec(), ses(ad, o)} */
@@ -20,8 +21,8 @@ export function createKart(ctx, root, cb) {
   const sigdirSec = () => { for (const b of op) if (b) { const t = b.querySelector('.qz-yz'); if (t) sigdir(t, +b.dataset.fs || 18, 14, () => b.clientHeight - 8); } };
 
   /* ---------- kurulum ---------- */
-  function kur(adim, soru, dz, g = {}) {
-    temizle(); a = adim; q = soru; dizi = dz || []; const kt = a.k && KAT[a.k]; let f = q?.f || a.t; const bi = q && BICIM[q.f];
+  let g_ = {}; function kur(adim, soru, dz, g = {}) {
+    temizle(); g_ = g; a = adim; q = soru; dizi = dz || []; const kt = a.k && KAT[a.k]; let f = q?.f || a.t; const bi = q && BICIM[q.f];
     if (a.t === 'hizli') f = 'dy'; root.dataset.f = f; root.dataset.t = a.t; const renk = a.t === 'final' || a.t === 'bahis' ? '#ffd27a' : a.t === 'hizli' ? '#7fe0a6' : a.t === 'altin' ? '#ffd23f' : a.t === 'kat' ? '#a58bff' : kt?.r || '#ff9ad0'; alan.style.setProperty('--k', renk);
     const ad = a.t === 'kat' ? 'Kategorini seç' : a.t === 'bahis' ? 'Ya hep ya hiç' : a.t === 'hizli' ? 'Hızlı soru' : a.t === 'altin' ? 'Altın soru' : bi?.ad || kt?.ad || '', ic = a.t === 'kat' ? 'kure' : a.t === 'bahis' ? 'alev' : a.t === 'hizli' || a.t === 'altin' ? 'simsek' : bi?.ic || kt?.ic;
     et.replaceChildren(ikon(ic, renk), h('b', ad), a.cift ? h('em', '2×') : ''); dur.textContent = ''; ciz.replaceChildren(); metin.textContent = '';
@@ -30,14 +31,14 @@ export function createKart(ctx, root, cb) {
   }
   function goster() { // soru metni
     kart.querySelector('.qz-buyuk')?.remove(); kart.classList.remove('giris'); kart.classList.add('soru');
-    if (a.t === 'kat') metin.textContent = 'Hangi konuda iddialısın?'; else if (a.t === 'bahis') metin.append('Son sorunun konusu ', h('b', { style: { color: KAT[a.k].r } }, KAT[a.k].ad), '. Ne kadar koyuyorsun?'); else metin.textContent = q.s;
+    if (a.t === 'kat') metin.append('Hangi konuda iddialısın?', g_.durum ? h('small', g_.durum) : ''); else if (a.t === 'bahis') metin.append('Son sorunun konusu ', h('b', { style: { color: KAT[a.k].r } }, KAT[a.k].ad), '. Ne kadar koyuyorsun?', g_.durum && h('small', g_.durum)); else metin.replaceChildren(q.s, q.f === 'once' ? h('small', BICIM.once.yon) : '');
     if (q?.ciz) { ciz.innerHTML = q.ciz(); ciz.className = 'qz-ciz ' + q.tur; } metin.style.flex = 'none'; sigdir(metin, q?.f === 'gorsel' ? 18 : a.t === 'bahis' || a.t === 'kat' ? 19 : 23, 15, () => kart.clientHeight - et.parentNode.offsetHeight - (ciz.offsetHeight ? ciz.offsetHeight + 10 : 0) - 21); metin.style.flex = '';
   }
   const dugme = (i, cls, ...ic) => { const b = h('button.qz-op', { class: cls, type: 'button', dataset: { i } }, ...ic, h('span.qz-imler')); op[i] = b; return b; };
   function ac(bilgi = {}) { // seçenekler
     acik = true; op = []; sec.replaceChildren(); const f = q?.f;
-    if (a.t === 'kat') a.o.forEach((k, j) => { const b = dugme(j, 'karo', ikon(KAT[k].ic, KAT[k].r), h('span.qz-yz', KAT[k].kisa || KAT[k].ad)); b.style.setProperty('--k', KAT[k].r); b.dataset.fs = 17; b.dataset.v = k; });
-    else if (a.t === 'bahis') [[0, 'Pas'], [25, 'Çeyrek'], [50, 'Yarısı'], [100, 'Hepsi']].forEach(([v, t], j) => { const b = dugme(j, 'karo bahis b' + v, h('span.qz-yz', t), h('strong', v ? fmt(bahisMiktar(bilgi.top || 0, v)) : '0')); b.dataset.v = v; b.dataset.fs = 18; });
+    if (a.t === 'kat') a.o.forEach((k, j) => { const b = dugme(j, 'karo', ikon(KAT[k].ic, KAT[k].r), h('span.qz-yz', KAT[k].kisa || KAT[k].ad)), sahip = bilgi.taht?.[k]; if (sahip) b.append(h('span.qz-taht', { class: sahip, 'aria-label': ctx.players[sahip].name + ' bu konunun tahtında' }, avatar(ctx.players[sahip], 26), ikon('tac', RT[sahip]))); b.style.setProperty('--k', KAT[k].r); b.dataset.fs = 17; b.dataset.v = k; });
+    else if (a.t === 'bahis') [[0, 'Pas'], [25, 'Çeyrek'], [50, 'Yarısı'], [100, 'Hepsi']].forEach(([v, t], j) => { const b = dugme(j, 'karo bahis b' + v, h('span.qz-yz', t), h('strong', v ? fmt(bahisMiktar(bilgi.top || 0, v, bilgi.rakip)) : '0'), h('small', v ? 'bilirsen ' + fmt((bilgi.top || 0) + bahisMiktar(bilgi.top || 0, v, bilgi.rakip)) : 'puanın güvende')); b.dataset.v = v; b.dataset.fs = 18; });
     else if (f === 'dy') [0, 1].forEach(i => dugme(i, 'karo dy ' + (i ? 'y' : 'd'), h('span.qz-dy', icon(i ? 'x' : 'check', 44)), h('span.qz-yz', q.o[i])));
     else if (f === 'once') dizi.forEach(i => { const b = dugme(i, 'karo once', h('span.qz-yz', q.o[i])); b.dataset.fs = 20; });
     else if (f === 'tahmin') { tahminKur(); return; }
@@ -70,7 +71,7 @@ export function createKart(ctx, root, cb) {
     const yil = !q.birim && q.ust > 1000 && q.ust < 2200; th = { v: 0, oynadi: false, yol, goster_, bic: v => yil || (!q.birim && q.ust <= 2200) ? String(Math.round(v)) : fmt(v) };
     const koy = (v, el) => { th.v = clamp(Math.round((v - q.en) / q.adim) * q.adim + q.en, q.en, q.ust); say.textContent = th.bic(th.v); const p = (th.v - q.en) / (q.ust - q.en) * 100; dol.style.width = p + '%'; top.style.left = p + '%'; yol.setAttribute('aria-valuenow', th.v); if (el) { th.oynadi = true; cb.goz(th.v); } }; th.koy = koy;
     const cek = e => { const r = yol.getBoundingClientRect(); koy(q.en + clamp((e.clientX - r.left) / r.width) * (q.ust - q.en), true); }; let pid = null, son = 0;
-    yol.addEventListener('pointerdown', e => { if (kilitli || buzK) return; pid = e.pointerId; try { yol.setPointerCapture(pid); } catch {} yol.classList.add('tut'); cek(e); }); yol.addEventListener('pointermove', e => { if (pid !== e.pointerId || kilitli) return; cek(e); const n = performance.now(); if (n - son > 70) { son = n; cb.ses('tick', { vol: .2, pitch: 1 + (th.v - q.en) / (q.ust - q.en) }); } }); for (const t of ['pointerup', 'pointercancel']) yol.addEventListener(t, () => { pid = null; yol.classList.remove('tut'); });
+    yol.addEventListener('pointerdown', e => { if (kilitli || buzK) return; pid = e.pointerId; try { yol.setPointerCapture(pid); } catch {} yol.classList.add('tut'); cek(e); }); yol.addEventListener('pointermove', e => { if (pid !== e.pointerId || kilitli || buzK) return; cek(e); const n = performance.now(); if (n - son > 70) { son = n; cb.ses('tick', { vol: .2, pitch: 1 + (th.v - q.en) / (q.ust - q.en) }); } }); for (const t of ['pointerup', 'pointercancel']) yol.addEventListener(t, () => { pid = null; yol.classList.remove('tut'); });
     yol.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && !kilitli) koy(th.v + d * q.adim, true); });
     for (const [b, d] of [[eks, -1], [art, 1]]) { let tm, hiz; const dur_ = () => { clearTimeout(tm); }; b.addEventListener('pointerdown', () => { if (kilitli || buzK) return; hiz = 260; const g = () => { koy(th.v + d * q.adim, true); cb.ses('tick', { vol: .3 }); hiz = Math.max(45, hiz * .8); tm = setTimeout(g, hiz); }; g(); }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, dur_); bekleyen.push(() => dur_()); }
     koy(q.en + Math.round((q.ust - q.en) * .5 / q.adim) * q.adim); sec.append(h('div.qz-tah', goster_, h('div.qz-tr', eks, yol, art), h('div.qz-tu', h('span', th.bic(q.en)), h('span', th.bic(q.ust))), on)); void sec.offsetWidth; sec.classList.add('ac'); th.on = on;
@@ -117,10 +118,10 @@ export function createKart(ctx, root, cb) {
   }
 
   /* ---------- alt çubuk ---------- */
-  let jEl = {}, gecB = null;
+  let jEl = {}, gecB = null, uzun = false, uzT; // basılı tut: jokerin ne yaptığını söyler
   function altCubuk(mod, v) {
     if (altMod === mod && mod !== 'bilgi' && mod !== 'yer') return; altMod = mod; alt.className = 'qz-alt ' + mod;
-    if (mod === 'joker') { jEl = {}; alt.replaceChildren(...JOKER.map(j => jEl[j] = h('button.qz-jk', { type: 'button', style: { '--k': JOK[j].r }, 'aria-label': JOK[j].ad + ': ' + JOK[j].d, onclick: e => cb.joker(j, e.currentTarget) }, ikon(j, JOK[j].r), h('span', j === 'yari' ? 'Yarı' : JOK[j].ad)))); jokerCiz(); }
+    if (mod === 'joker') { jEl = {}; alt.replaceChildren(...JOKER.map(j => jEl[j] = h('button.qz-jk', { type: 'button', style: { '--k': JOK[j].r }, 'aria-label': JOK[j].ad + ': ' + JOK[j].d, onclick: () => { if (uzun) { uzun = false; return; } cb.joker(j); }, onpointerdown: () => { uzun = false; clearTimeout(uzT); uzT = setTimeout(() => { uzun = true; cb.ses('page', { vol: .5 }); ipucu(JOK[j].d, 2.8); }, 380); }, onpointerup: () => clearTimeout(uzT), onpointerleave: () => clearTimeout(uzT), oncontextmenu: e => e.preventDefault() }, ikon(j, JOK[j].r), h('span', j === 'yari' ? 'Yarı' : JOK[j].ad)))); jokerCiz(); }
     else if (mod === 'yer') alt.replaceChildren(...(v ? [h('p.qz-not', v)] : []));
     else if (mod === 'onay') alt.replaceChildren(h('button.qz-onay', { type: 'button', onclick: () => { if (secilir() && sir.length === 4) cb.sec(sir.slice()); } }, icon('lock', 20), h('span', 'Sıram bu, kilitle')));
     else if (mod === 'bilgi') { gecB = h('button.qz-gec', { type: 'button', 'aria-label': 'Geç', onclick: () => cb.gec() }, h('span', 'Geç'), h('i.A'), h('i.B')); alt.replaceChildren(h('div.qz-bilgi', ikon('ampul', '#ffd23f'), h('p', v)), gecB); const p = alt.querySelector('p'); sigdir(p, 16, 14, () => alt.clientHeight - 8); }
@@ -136,6 +137,6 @@ export function createKart(ctx, root, cb) {
     el: alan, kart, sec, alt, kur, goster, ac, kilitle, goz, yari, karistir, buz, sis, calUyari, cevaplar, dogru, altCubuk, jokerCiz, gectiCiz, ipucu, ipucuKapat: () => ip.classList.remove('on'), siraDokun, kap,
     durum: t => { if (dur.textContent !== t) dur.textContent = t; }, sure: k => { cub.style.transform = `scaleX(${clamp(k).toFixed(4)})`; }, acil: on => kart.classList.toggle('acil', on),
     get kilitli() { return kilitli; }, get tahmin() { return th?.v; }, get oynadi() { return !!th?.oynadi; }, get sira() { return sir.length === 4 ? sir.slice() : null; }, get donuk() { return !!buzK; }, tahminKoy: v => th?.koy(v, true), jokerEl: j => jEl[j],
-    destroy() { temizle(); clearTimeout(ipT); removeEventListener('pointerup', birak); removeEventListener('pointercancel', birak); removeEventListener('pointermove', surukle); },
+    destroy() { temizle(); clearTimeout(ipT); clearTimeout(uzT); removeEventListener('pointerup', birak); removeEventListener('pointercancel', birak); removeEventListener('pointermove', surukle); },
   };
 }

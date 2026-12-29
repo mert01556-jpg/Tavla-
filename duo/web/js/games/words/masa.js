@@ -11,7 +11,7 @@ export const surprizIkon = (k, b = 64) => el('i.kk-ik', { style: { width: b + 'p
 export function createMasa(ctx, { N, takim = 'fildisi', kare }) {
   const kok = ctx.root, bg = el('div.kk-bg'), cv = el('canvas.kk-cv'), g = cv.getContext('2d'), prob = el('i.kk-pr'); kok.append(bg, cv, prob);
   let W = 0, H = 0, D = 1, kat = null, katPx = 0, kirli = true, son = 0, t = 0, sars = 0, oldu = false; const L = {}, kam = { x: N / 2, y: N / 2, z: 1, tx: N / 2, ty: N / 2, tz: 1 };
-  const M = { N, L, kam, taslar: new Map(), eller: Array(EL).fill(null), koyulan: [], hayalet: new Map(), ucan: [], tut: null, uzaktanTut: null, yildiz: [], yildizDog: new Map(), bulut: null, mayin: [], hedef: null, imlec: null, buzlu: null, son: null, onizleme: null, mini: 7, miniKalk: -1, miniTit: 0, sonuk: 0, parla: null, ustCiz: null, alma: null, patlak: null };
+  const M = { cv, N, L, kam, taslar: new Map(), eller: Array(EL).fill(null), koyulan: [], hayalet: new Map(), ucan: [], tut: null, uzaktanTut: null, yildiz: [], yildizDog: new Map(), bulut: null, mayin: [], hedef: null, imlec: null, buzlu: null, son: null, onizleme: null, mini: 7, miniKalk: -1, miniTit: 0, sonuk: 0, parla: null, ustCiz: null, alma: null, patlak: null };
   function olc() {
     const w = kok.clientWidth || innerWidth, hh = kok.clientHeight || innerHeight, d = Math.min(2, devicePixelRatio || 1), cs = getComputedStyle(prob), st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0; if (w === W && hh === H && d === D && L.st === st && L.sb === sb) return false;
     W = w; H = hh; D = d; cv.width = Math.round(W * D); cv.height = Math.round(H * D); const kucuk = H < 720; Object.assign(L, { W, H, st, sb, kucuk });
@@ -49,7 +49,7 @@ export function createMasa(ctx, { N, takim = 'fildisi', kare }) {
     for (const x of M.hayalet.values()) ciz(g, x, X(x.x), Y(x.y), k * .985 * x.s, D, takim, { sirt: true, op: .92 * x.op });
     if (M.son) cerceveKel(M.son.c, RENK[M.son.kim], M.son.a * (.72 + Math.sin(t * 3) * .18)); for (const x of l) if (x.par > 0) { const S = k * 2.3; g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, x.par); g.drawImage(isik(), X(x.x) - S / 2, Y(x.y) - S / 2, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     if (M.parla) cerceveKel(M.parla.c, M.parla.renk, M.parla.a, 1.5);
-    if (M.bulut) { const c = M.bulut.m, x = X(c % N + 2) - k * .1, y = Y((c / N | 0) - 1) + k * .1 + Math.sin(t * 1.7) * 2; surprizCiz(g, 'bulut', x, y, Math.max(30, k * 1.25)); g.font = `800 ${Math.max(11, k * .36)}px "Baloo 2"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(110,60,0,.85)'; g.strokeText('×2', x, y + 1); g.fillStyle = '#fff8e0'; g.fillText('×2', x, y + 1); }
+    if (M.bulut) { const c = M.bulut.m, bb = Math.max(30, k * 1.25) * .5, x = Math.min(L.ix + L.ic - bb, X(c % N + 2) - k * .1), y = Math.max(L.iy + bb * .8, Y((c / N | 0) - 1) + k * .1) + Math.sin(t * 1.7) * 2; surprizCiz(g, 'bulut', x, y, Math.max(30, k * 1.25)); g.font = `800 ${Math.max(11, k * .36)}px "Baloo 2"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(110,60,0,.85)'; g.strokeText('×2', x, y + 1); g.fillStyle = '#fff8e0'; g.fillText('×2', x, y + 1); }
     g.restore(); g.drawImage(resim('cerceve'), L.tx, L.ty, L.dis, L.dis);
     for (const x of [...M.taslar.values(), ...M.koyulan]) if (x.k >= .1) ciz(g, x, X(x.x), Y(x.y), k * .985 * x.s, D, takim, { op: x.op });
     if (M.onizleme) onizle(k);
@@ -81,10 +81,10 @@ export function createMasa(ctx, { N, takim = 'fildisi', kare }) {
     kayma(dx, dy) { kam.tx -= dx / (L.k * kam.z); kam.ty -= dy / (L.k * kam.z); sinir(); kam.x = kam.tx; kam.y = kam.ty; kirli = true; },
     /** (x,y) ekran noktası sabit kalarak yakınlaş */
     yakinlas(z, x, y, ani) { z = clamp(z, 1, 2.3); const a = Xt(x), b = Yt(y); kam.tz = z; kam.tx = a - (x - L.ix - L.ic / 2) / (L.k * z); kam.ty = b - (y - L.iy - L.ic / 2) / (L.k * z); sinir(); if (ani) { kam.z = kam.tz; kam.x = kam.tx; kam.y = kam.ty; } kirli = true; },
-    uzaklas() { kam.tz = 1; kam.tx = kam.ty = N / 2; }, get z() { return kam.tz; },
+    uzaklas() { kam.tz = 1; kam.tx = kam.ty = N / 2; },
     /** Albüm için: kelimenin taşlarından küçük tablo */
     tablo(kelime, alt, kim) { const c = document.createElement('canvas'); c.width = 900; c.height = 560; const q = c.getContext('2d'), im = new Image(); const G = q.createLinearGradient(0, 0, 0, 560); G.addColorStop(0, '#16463c'); G.addColorStop(1, '#0a1f2a'); q.fillStyle = G; q.fillRect(0, 0, 900, 560); q.globalAlpha = .8; q.drawImage(isik(), 60, -120, 780, 780); q.globalAlpha = 1; void im; const n = kelime.length, e = Math.min(118, 800 / n), x0 = 450 - (n - 1) * e / 2; [...kelime].forEach((k, i) => { const s = gorsel(k, 0, takim, kim, e), S = e * 1.36; q.save(); q.translate(x0 + i * e, 250 + Math.sin(i * 1.3) * 7); q.rotate(Math.sin(i * 2.1) * .04); q.drawImage(s, -S / 2, -S / 2, S, S); q.restore(); }); q.font = '800 54px "Baloo 2"'; q.textAlign = 'center'; q.fillStyle = '#ffd27a'; q.fillText(alt, 450, 440); return c.toDataURL('image/jpeg', .86); },
     yok() { oldu = true; cv.width = cv.height = 1; kat = null; },
   });
-  return M;
+  Object.defineProperty(M, 'z', { get: () => kam.tz }); return M;
 }

@@ -2,11 +2,14 @@
 // Her olayı yalnız o an sırası olan taraf yazar. Zarlar iki tarafın mühürlü zincirinden çıkar (adalet.js).
 //   {k:'a', d}        açılış zarları (kurucu yazar)         {k:'z', p, d, v}  zar atıldı (v: atış [x,z,vx,vz])
 //   {k:'h', p, m}     hamle onaylandı (m boş: gele)         {k:'y'}           sonraki el (kurucu)
+// Günlük halka biçiminde durur: i. olay e/<i mod 256> anahtarındadır ve i'yi taşır. Kurucu her 96 olayda bir 'kok' anlık görüntüsünü yazar;
+// uzun maçta da ortak kayıt ≈ 25 KB'yi geçmez, yeniden bağlanan telefon hemen yetişir.
 import { baslangic, uygula, sonuc, kirar, kapilar, zarlar, adimlar, evde, enUzak, mesafe, oyna } from './motor.js';
 import { zincir, tohum, dogru, zar } from './adalet.js';
 import { local } from '../../core/store.js';
 
-const RI = { A: 0, B: 1 }, IR = ['A', 'B'];
+const RI = { A: 0, B: 1 }, IR = ['A', 'B'], HALKA = 256, KOK = 96;
+const paketle = D => ({ ...D, s: Array.from(D.s) }), ac_ = o => ({ ...o, s: Int8Array.from(o.s) });
 export function bosDurum(V) { return { i: 0, el: 1, puan: [0, 0], evre: 'acilis', s: baslangic(V), sira: null, zar: null, n: 0, at: 0, son: null, eller: [], ist: { kir: [0, 0], cift: [0, 0], gele: [0, 0], zarT: [0, 0], zarN: [0, 0], say: {} } }; }
 
 /** Bir olayı uygula → yeni durum + anlatılacak anlar */
@@ -25,7 +28,7 @@ export function isle(D, o, { V, hedef }) {
     const e = sonuc(s, p, V); d.zar = null; d.gele = false;
     if (e) { d.son = e; d.puan = d.puan.slice(); if (e.w != null) d.puan[e.w] += e.p; d.eller = [...d.eller, e.w == null ? { A: 0, B: 0 } : { A: e.w ? 0 : e.p, B: e.w ? e.p : 0 }]; const bit = Math.max(...d.puan) >= hedef; d.evre = bit ? 'bitti' : 'elsonu'; an.push({ k: e.w == null ? 'berabere' : e.mars ? 'mars' : 'elbitti', kim: e.w, p: e.p, ana: e.ana, bit }); }
     else { d.evre = 'zar'; d.sira = r; }
-  } else if (o.k === 'y') { d.el++; d.s = baslangic(V); d.zar = null; if (D.son?.w == null) { d.evre = 'acilis'; d.sira = null; } else { d.evre = 'zar'; d.sira = D.son.w; } d.son = null; an.push({ k: 'yeniel', kim: d.sira }); }
+  } else if (o.k === 'y') { d.el++; d.sonHamle = null; d.s = baslangic(V); d.zar = null; if (D.son?.w == null) { d.evre = 'acilis'; d.sira = null; } else { d.evre = 'zar'; d.sira = D.son.w; } d.son = null; an.push({ k: 'yeniel', kim: d.sira }); }
   else return null;
   return { d, an };
 }
@@ -42,16 +45,18 @@ export class Mac {
     this.kaydet = n0 => { this.n0 = n0; local.set(key, { t: this.t, h: this.z[0] }); ctx.shared.set('c/' + this.rol, { h: this.z[0], n0 }); };
     const ds = local.get('tavla/son', []); if (!ds.includes(key)) { for (const k of ds.slice(3)) local.set(k, null); local.set('tavla/son', [key, ...ds.slice(0, 3)]); }
     this.oku(true);
-    ctx.onCleanup(ctx.shared.on('*', k => { if (this.basladi) this.oku(); else if (/^[eco]/.test(k)) this.oku(true); }));
+    ctx.onCleanup(ctx.shared.on('*', k => { if (this.basladi) this.oku(); else if (/^(e|c|o|kok)\b/.test(k)) this.oku(true); }));
   }
   basla() { this.oku(true); this.basladi = true; if (this.n0 == null) this.kaydet(this.D.n); this.ac(); this.on('hazir', this.D); }
   /** Günlükte yeni olay varsa işle */
   oku(sessiz) {
-    if (this.mesgul) return; this.mesgul = true; let e;
-    while ((e = this.ctx.shared.get('e/' + this.D.i))) { if (e.k === 'z' || e.k === 'a') this.denetle(this.D.n, e.d); const r = isle(this.D, e, { V: this.V, hedef: this.hedef }); if (!r) { console.warn('tavla: geçersiz olay', e); break; } const once = this.D; this.D = r.d; if (!sessiz) this.on('olay', e, once, r.d, r.an); }
-    this.mesgul = false; if (this.basladi) this.ac();
+    if (this.mesgul) return; this.mesgul = true; const S = this.ctx.shared, kok = S.get('kok'); let e;
+    // Baştan kurarken ya da çok geride kalınca anlık görüntüden başla
+    if (kok && kok.i > this.D.i && (sessiz || S.get('e/' + this.D.i % HALKA)?.i !== this.D.i)) { const once = this.D; this.D = ac_(kok); this.kontrol.ok = Math.max(this.kontrol.ok, kok.ok || 0); if (!sessiz) this.on('atla', null, once, this.D, []); }
+    while ((e = S.get('e/' + this.D.i % HALKA)) && e.i === this.D.i) { if (e.k === 'z' || e.k === 'a') this.denetle(this.D.n, e.d); const r = isle(this.D, e, { V: this.V, hedef: this.hedef }); if (!r) { console.warn('tavla: geçersiz olay', e); break; } const once = this.D; this.D = r.d; if (!sessiz) this.on('olay', e, once, r.d, r.an); }
+    this.mesgul = false; if (this.rol === 'A' && this.D.i - (kok?.i || 0) >= KOK) S.set('kok', { ...paketle(this.D), ok: this.kontrol.ok }); if (this.basladi) this.ac();
   }
-  yaz(o) { const ek = { ...o, t: Math.round(this.ctx.time() * 10) / 10 }; this.ctx.shared.set('e/' + this.D.i, ek); this.oku(); }
+  yaz(o) { const i = this.D.i; this.ctx.shared.set('e/' + i % HALKA, { ...o, i, t: Math.round(this.ctx.time() * 10) / 10 }); this.oku(); }
   halkam(n) { return this.z[n - this.n0 + 1]; }
   /** Sıradaki zar için halkamı aç (rakip atacaksa hemen; ben atacaksam atarken) */
   ac(zorla) {

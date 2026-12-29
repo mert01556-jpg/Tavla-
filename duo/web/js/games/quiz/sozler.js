@@ -36,6 +36,15 @@ export const SOZLER = {
   konu: {
     ben: ['Benim sahama hoş geldin', 'Konuyu seçtim, keyfini çıkar', 'Bu konuda kitap yazdım sayılır', '!Ders notlarımı ister misin?'],
     o: ['Senin sahanda da yenerim', 'Konuya da konuğa da hazırım', 'Bunu sen istedin {ad}', '!Ev sahibi avantajı yetmez'] },
+  boz: {
+    ben: ['Serinin fişini ben çektim', 'Balon güzeldi, iğne bendeydi', 'Dur bakalım, nereye böyle?', 'O alevi ben üfledim {ad}', '!Seri mi? Hangi seri?', '!Güzel rüyaydı, uyandırdım'],
+    o: ['Tam da ısınmıştım!', 'Serimin katili bulundu', 'Nazar değdi işte, biliyordum', 'Bozan yapar, gel barışalım', '!Kıskançlığın bu kadarı {ad}', '!Yenisini yaparım, malzeme bende'] },
+  taht: {
+    ben: ['Bu taht tek kişilik, kusura bakma', 'Tacım düz mü {ad}?', 'Kraliyet selamımı yolluyorum', 'Koltuğu ısıttım, sakın kalkma', '!El öpme saatleri: her an', '!Tahtın bu yanı bana ayrıldı'],
+    o: ['Koltuğa alışma, sıradaki benim', 'Yanına bir sandalye çekeyim', 'Taç yakıştı, hakkını vereyim', 'Kraliyet kahvesi nasıl olsun?', '!O taç emanet, bil', '!Tahtlar da sallanır {ad}'] },
+  devirdi: {
+    ben: ['Saltanat bitti, cumhuriyet geldi', 'Tahtını aldım, gönlün kalsın', 'Kalkar mısın? Orası benim', 'Taç el değiştirdi {ad}', '!Eşyalarını kapıya koydurdum', '!Devrim dediğin böyle olur'],
+    o: ['İsyan var! Hem de evin içinde', 'Tacımı çaldın, kalbimi geri ver', 'Sürgüne de beraber gideriz', 'Bir raunt sonra geri alırım', '!Tahtı al, faturaları da öde', '!Tarih bunu yazacak {ad}'] },
   gecti: {
     ben: ['Merhaba, ben geçiyordum da', 'Öne geçtim, arkadan el salla', 'Yol ver {ad}, acelem var', '!Dikiz aynasında güzelsin'],
     o: ['Az önce geçen sen miydin?', 'Manzarayı izle, geliyorum', 'Seni öne ben buyur ettim', '!Bu şerit uzun, acele etme'] },

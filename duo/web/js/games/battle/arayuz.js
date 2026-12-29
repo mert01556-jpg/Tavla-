@@ -42,8 +42,9 @@ export function arayuzKur(root, { ben, o, A, renk, olay }) {
     /** Tahtanın altında kısa bilgi (radar/sonar sonucu, partnerin hamlesi) */
     yaz(metin, { ton = '', ms = 2200 } = {}) { clearTimeout(ytm); yazi.textContent = metin; yazi.dataset.ton = ton; sar(yazi, 'on'); ytm = setTimeout(() => yazi.classList.remove('on'), ms); },
     ipucu(metin, ms = 6500) { clearTimeout(itm); if (!metin) return ipucu.classList.remove('on'); ipucu.replaceChildren(icon('hand', 18), h('span', metin)); sar(ipucu, 'on'); itm = setTimeout(() => ipucu.classList.remove('on'), ms); },
-    tehlike(v) { vin.style.opacity = v; }, tur(a, b) { if (cok) { tur.children[0].textContent = a; tur.children[2].textContent = b; } },
+    firtina(v) { root.classList.toggle('bt-fir', v); }, tehlike(v) { vin.style.opacity = v; }, tur(a, b) { if (cok) { tur.children[0].textContent = a; tur.children[2].textContent = b; } },
     dizilis(metin, hazir, sn) { diz.querySelector('.bt-du span').textContent = metin; hzr.disabled = krs.disabled = don.disabled = hazir; hzr.querySelector('b').textContent = hazir ? 'Gizlendi' : 'Hazırım'; hzr.querySelector('small').textContent = hazir ? 'Filon mühürlendi' : sn; diz.classList.toggle('tamam', hazir); },
+    /** Söz şeridi silah rafının üstünde dursun (raf o an kapalı olsa bile) */ serit: H => H - alt.offsetTop - (A.silah ? raf : ates.parentNode).offsetTop - 3 - Math.max(0, parseFloat(getComputedStyle(alt).paddingBottom) - (H <= 700 ? 8 : 12)),
     dondurAcik(v) { don.classList.toggle('sol', !v); },
     /** Oyun alanı: üst şerit ile alt raf arasındaki boşluk */
     alan() { const H = root.clientHeight || innerHeight, W = root.clientWidth || innerWidth, st = parseFloat(getComputedStyle(ust).paddingTop) || 0, a = alt.offsetHeight || 170, u = Math.max(st + 166, ust.offsetHeight + 4); return { W, H, tahta: { x0: 5, x1: W - 5, y0: u, y1: Math.max(u + 200, Math.min(H - a - 10, u + W * 1.02)) }, dizilis: { x0: 5, x1: W - 5, y0: u - 20, y1: Math.max(u + 200, Math.min(H - (diz.offsetHeight || 130) - 14, u + W * 1.1)) } }; },

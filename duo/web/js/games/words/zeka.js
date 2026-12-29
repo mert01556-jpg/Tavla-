@@ -3,9 +3,9 @@ import { sozluk, lower, upper } from '../../shared/sozluk.js';
 import { bak, oynanir, puan, EL, orta, komsu, SESLI } from './motor.js';
 
 export const AYAR = {
-  kolay: { yay: .6, uz: 5, sec: [.30, .72], dusun: [6, 13], hizli: { uz: 5, yay: .6, ara: [9, 16] } },
-  orta: { yay: .35, uz: 8, sec: [0, .26], dusun: [5, 12], hizli: { uz: 6, yay: .35, ara: [7, 13] } },
-  zor: { yay: 0, uz: 15, sec: [0, 0], dusun: [4, 10], hizli: { uz: 9, yay: .12, ara: [5, 10] } },
+  kolay: { yay: .6, uz: 5, sec: [.18, .55], dusun: [6, 13], hizli: { uz: 5, yay: .6, ara: [9, 16] } },
+  orta: { yay: .4, uz: 7, sec: [.09, .62], dusun: [5, 12], hizli: { uz: 6, yay: .35, ara: [7, 13] } },
+  zor: { yay: .2, uz: 9, sec: [0, .1], dusun: [4, 10], hizli: { uz: 8, yay: .2, ara: [5, 10] } },
 };
 const nefes = () => new Promise(r => setTimeout(r, 0));
 
@@ -34,7 +34,7 @@ export async function karar(s, p, zor = 'orta', rnd = Math.random, dur) {
   if (zor === 'kolay') l = l.filter(x => x.koy.length < 6); // büyük bonusu acemi göremez
   if (l.length) {
     const el = s.el[p], sonlar = !s.torba.length; for (const x of l) { const kl = kalanEl(el, x.koy); x.v = x.p + (s.surpriz ? x.yildiz * 9 : 0) + (sonlar ? (kl.length ? 0 : 12) - 0 : zor === 'kolay' ? 0 : kalan(kl) * .8) - (x.koy.some(k => k[2]) && x.p < 25 && !sonlar ? 9 : 0); }
-    l.sort((a, b) => b.v - a.v || (a.k < b.k ? -1 : 1)); const [a, b] = A.sec, i = Math.min(l.length - 1, Math.floor(l.length * (a + (b - a) * rnd() ** (zor === 'orta' ? 2.4 : 1)))), x = l[zor === 'orta' ? Math.min(i, 24) : i];
+    l.sort((a, b) => b.v - a.v || (a.k < b.k ? -1 : 1)); const [a, b] = A.sec, i = Math.min(l.length - 1, Math.floor(l.length * (a + (b - a) * rnd() ** (zor === 'orta' ? 2.4 : 1)))), x = l[zor === 'orta' ? Math.min(i, 110) : i];
     if (zor === 'zor' && x.p < 9 && s.torba.length > 14 && rnd() < .5) return degis(s, p, rnd); return { t: 'k', p: x.koy, k: x.k, puan: x.p };
   }
   return s.torba.length >= EL ? degis(s, p, rnd) : { t: 'p' };

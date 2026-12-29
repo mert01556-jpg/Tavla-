@@ -36,7 +36,7 @@ export function createBuilder(stage, world, P, M, { low }) {
   // ── durağan taban: ağaç, güverte, kendiliğinden büyüyen bitkiler ──
   function decor(lv, visits) {
     const st = stageOf(lv), R = world.R, r = rng('doğa'), out = [], n = 34 + st * 9, flowers = Math.min(70, 14 + visits * 2 + st * 5), hits = (x, z, rad) => obst.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + rad) || onDeck(x * .9, z * .86) || Math.hypot(x - TREE.x, z - TREE.z) < 1.9 || (Math.abs(x) < 1.1 && z > 1.5);
-    for (let i = 0; i < n; i++) { const a = (i + r() * .8) / n * 6.283, d = R - 1.0 - r() * 1.0, x = Math.cos(a) * d, z = -1.2 + Math.sin(a) * d, t = r(), k = .75 + r() * .5, ry = r() * 6.28; if (z > 4.6 && Math.abs(x) < 3.2) continue; const m = t < .42 ? 'cali' : t < .68 ? 'egrelti' : t < .85 ? 'tasdemet' : 'cali'; if (!hits(x, z, .5)) out.push([m, x, z, ry, k * (m === 'cali' ? 1.05 : 1)]); }
+    for (let i = 0; i < n; i++) { const a = (i + r() * .8) / n * 6.283, d = R - 1.0 - r() * 1.0, x = Math.cos(a) * d, z = -1.2 + Math.sin(a) * d, t = r(), k = .75 + r() * .5, ry = r() * 6.28; if (z > 4.6 && Math.abs(x) < 3.2) continue; const m = t < .42 ? 'cali' : t < .68 ? 'egrelti' : t < .85 ? 'tasdemet' : 'cali'; if (!hits(x, z, .5)) out.push([m, x, z, ry, k * (m === 'cali' ? 1.05 : 1)]); } api.cali = out.slice();
     for (let i = 0; i < flowers; i++) { const a = r() * 6.283, d = 2.6 + (R - 4) * Math.sqrt(r()), x = Math.cos(a) * d, z = -1.2 + Math.sin(a) * d * .95, t = r(), ry = r() * 6.28, k = .7 + r() * .45; if (world.inland(x, z) < 1.1 || hits(x, z, .25)) continue; out.push([t < .4 ? 'kir2' : t < .72 ? 'kir1' : 'kir3', x, z, ry, k]); }
     return out;
   }
@@ -80,6 +80,8 @@ export function createBuilder(stage, world, P, M, { low }) {
   function release(id) { const hh = held.get(id); if (!hh) return; held.delete(id); scene.remove(hh.g, hh.rg); hh.g.traverse(m => m.geometry?.dispose()); hh.rg.geometry.dispose(); sig = ''; }
 
   const api = {
+    /** Kıyıdaki çalılar (çarpması yok): [model, x, z, r, k] */
+    cali: [],
     /** Bölge eşyasının canlı parçaları (kanat, alev, su): {g, fx} */ canli: e => makeDyn({ p: e.p, x: e.x, y: e.y, z: e.z, r: e.rot, k: e.k, d: {}, dis: 1 }), sizeOf: t => P[itemById(t)?.m]?.h || 0, items, held, why, place, groundY, get obstacles() { return obst; }, get dyn() { return dyn; }, onDyn: null, onSync: null,
     set extra(e) { extra = e; decorSig = ''; }, hold, release,
     /** Yerleşimi uygula. rows: layout(store) */

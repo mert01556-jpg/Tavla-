@@ -110,4 +110,14 @@ export default `
 1|Sünger Bob nerede yaşar?|Bir ananasın içinde|Bir gemide|Bir kabukta|Bir taşın altında
 1|James Bond’un kod numarası nedir?|007|009|700|070
 2|İlk sinema filmi gösterimleriyle tanınan kardeşler kimlerdir?|Lumière|Wright|Grimm|Montgolfier
+3|“Titanik”te Rose’un resmini çizen eller gerçekte kimindir?|Yönetmen James Cameron’ın|Leonardo DiCaprio’nun|Kate Winslet’ın|Bir güzel sanatlar öğrencisinin
+3|“Sapık”ın siyah beyaz duş sahnesinde kan yerine ne kullanılmıştır?|Çikolata şurubu|Ketçap|Vişne suyu|Kırmızı boya
+1|“Terminatör”ün en ünlü sözü hangisidir?|Geri döneceğim|Beni unutma|Görev tamam|Hoşça kal dünya
+2|“Hababam Sınıfı” hangi okulda okur?|Özel Çamlıca Lisesi|Galatasaray Lisesi|Kabataş Lisesi|Özel Yıldız Koleji
+2|“Yüzüklerin Efendisi” filmleri hangi ülkede çekilmiştir?|Yeni Zelanda|İskoçya|İzlanda|Kanada
+3|“Yıldız Savaşları”nda Chewbacca hangi türdendir?|Wookiee|Ewok|Jawa|Hutt
+3|“Matrix”in akan yeşil kodları aslında nereden alınmıştır?|Suşi tariflerinden|Eski şiirlerden|Telefon rehberinden|Hava raporlarından
+2|“Selvi Boylum Al Yazmalım”da kamyoncu İlyas’ı kim oynar?|Kadir İnanır|Tarık Akan|Cüneyt Arkın|Ahmet Mekin
+2|“WALL-E” filmindeki küçük robotun işi nedir?|Çöp toplamak|Yemek pişirmek|Mektup taşımak|Nöbet tutmak
+1|“Evde Tek Başına”da Kevin hangi tatilde evde unutulur?|Noel|Paskalya|Cadılar Bayramı|Yaz tatili
 `;

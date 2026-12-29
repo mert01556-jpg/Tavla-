@@ -15,4 +15,8 @@ export const SOZ = {
   one: { ben: ['Öndeyim, manzara güzel', 'İddia bana göz kırptı {ad}', 'Ödülümü hayal ediyorum', 'Biraz yavaşlayayım mı?', '!Borç defterini hazırla'], o: ['Kısa sürer, tadını çıkar', 'Daha soru çok, sakin ol', 'Seni sevindirmek istedim', 'Son gülen kim, görürüz', '!Beni tanımak öyle kolay değil'] },
   iddia: { ben: ['İddia iddiadır, kaçmak yok', 'Bu ödül bana çok yakışacak', 'Şimdiden teşekkürler {ad}', 'Söz verdin, duydum', '!Kaybedince unutma hastalığı yok'], o: ['Borcuma sadığım, merak etme', 'O ödülü ben alacağım', 'Kalbinle değil, aklınla oyna', 'Kaybedersem bile kazanırım', '!Önce beni bil, sonra konuş'] },
 };
+Object.assign(SOZ, {
+  yakalandi: { ben: ['Gözlerin ele verdi {ad}', 'Yalan makinesi gibi kalbim var', 'Adalet yerini buldu', 'İtirafın çok tatlıydı', '!Bana yalan söyleyemezsin, bil'], o: ['Tamam, küçük bir blöftü', 'Yakalandım, öp de barışalım', 'Dürüstlük puanı isterim', 'Beni fazla iyi tanıyorsun', '!Az daha yutuyordun ama'] },
+  yemin: { ben: ['Şüphemi geri alıyorum', 'Peki, kalbine inanıyorum', 'Bunu akşam bir daha sorarım', 'Hakkım da gitti, puanım da', '!Gözüm üstünde, haberin olsun'], o: ['Yeminim yemin {ad}', 'Bana güvenmeliydin', 'Dürüstüm ben, dürüst!', 'Bir özür öpücüğü alırım', '!Dedektifliğin burada bitti'] },
+});
 export const PH = ['Aklını okudum!', 'Yok artık!', 'Beni hiç tanımıyorsun', 'Tek kalbiz biz', 'Düşün biraz', 'Kopya mı çektin?', 'İddiaya var mısın?', 'Bunu unutmam'];

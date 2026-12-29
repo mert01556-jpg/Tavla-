@@ -13,6 +13,7 @@ import { kurHud, MUZIP } from './hud.js';
 import { cal, sesYukle, muzik } from './sesler.js';
 import { SOZLER, SOZ_YELPAZE } from './sozler.js';
 import { Oyuncu } from './oyuncu.js';
+import { konumDegeri } from './zeka.js';
 
 const FAUL_AD = { beyaz: 'Beyaz top cebe girdi', bos: 'Hiçbir topa değmedi', yanlis: 'Önce yanlış topa değdi', bant: 'Banda değen top olmadı', zayif: 'Açılış zayıf: dört top banda değmeli', sure: 'Süre doldu' };
 const LAMBA_SURE = 2600;
@@ -22,7 +23,7 @@ function olustur(ctx) {
   let S, D, olu = false, basladi = false, dolu = 0, sira = Promise.resolve(), oynar = null, olay0 = '', oto = null, sonAt = -9, bitti = false, kiyas = 0;
   /** Nişan: benimki ve partnerin yayınladığı aynı biçimde. c,s yön; g güç; a,b falso; x,y beyaz; */
   const niy = { c: 0, s: 1, g: 0, a: 0, b: 0, x: 0, y: BAS_Y, cep: null, sec: null, gor: 0, hed: 0 }, ox = { i: -1 }; let tut = null, tutG = null, tutT = null, tutF = null, ince = 0, tekX = 0, geriG = 0, lamba = 0, ip = null, sonYayin = '';
-  const hud = kurHud(ctx, { muzip: k => muzipYap(k) }), fx = createFx(ctx, { zIndex: 6 }), at = createAtisma(ctx, { sozler: SOZLER, y: 40, capa: () => hud.plaka[oRol].av, capaYon: 'alt' }); ctx.phrases(SOZ_YELPAZE);
+  const hud = kurHud(ctx, { muzip: k => muzipYap(k), iddia: v => iddiaKoy(v) }), fx = createFx(ctx, { zIndex: 6 }), at = createAtisma(ctx, { sozler: SOZLER, y: 40, capa: () => hud.plaka[oRol].av, capaYon: 'alt' }); ctx.phrases(SOZ_YELPAZE);
   const mac = new Mac(ctx, (e, once, d, an) => { sirala(() => olayOyna(e, once, d, an)); }); D = mac.D;
   const sirala = f => { dolu++; sira = sira.then(async () => { if (!olu) try { await f(); } catch (e) { console.error(e); } }).finally(() => { dolu--; if (!dolu && !olu) hazirla(); }); return sira; };
   const bekle = ms => new Promise(r => ctx.after(ms, r)), bosta = () => basladi && !dolu && !oynar && !olu, benim = () => bosta() && D.evre === 'oyun' && D.sira === ben && mac.D.i === D.i;
@@ -46,10 +47,11 @@ function olustur(ctx) {
   }
   function durumYaz() {
     if (D.evre !== 'oyun') return; const bn = D.sira === ben, p = ctx.partner.name; let t, c = bn ? 'ben' : '';
-    if (D.tip === 'h') { const m = NUMARALAR[D.num]; t = bn ? m.ip : `${p} deniyor: ${m.ad}`; }
-    else if (D.eld) t = bn ? D.kir ? 'Açılış senin: beyazı yerleştir, patlat' : 'Top elde: beyazı istediğin yere koy' : D.kir ? `Açılış vuruşu: ${p}` : `Top ${ctx.ek('de')}`;
+    if (!bn && !mac.tahmin(D.i) && ogr('iddia') < 2) t = D.tip === 'h' ? 'Sence bu numara olur mu? Seç' : D.kir ? 'Sence açılışta top girer mi? Seç' : 'Sence bu vuruş girer mi? Seç'; // ilk kez: bekleyenin işi
+    else if (D.tip === 'h') { const m = NUMARALAR[D.num]; t = bn ? m.ip : `${p} deniyor: ${m.ad}`; }
+    else if (D.eld) t = bn ? D.kir ? 'Açılış senin: beyazı yerleştir, patlat' : 'Top elde: beyazı istediğin yere koy' : D.kir ? `Açılış vuruşu: ${p}` : `Top elde: ${p} yerleştiriyor`;
     else if (D.tip === '9') { const n = hedefler(D)[0]; t = bn ? `Önce ${n} numaraya vur` : `${ctx.ek('in')} hedefi: ${n}`; }
-    else if (sekizde(D)) t = bn ? 'Siyah 8: cebine dokun, sonra sok' : `${p} siyaha oynuyor`; else if (!D.grup[D.sira]) t = bn ? 'Açık masa: istediğin topa vur' : `${p} nişan alıyor`; else { const g = D.grup[D.sira], k = kalan(D.toplar, g).length; t = bn ? `Sen ${GRUP_AD[g]} topları sok: ${k} kaldı` : `${p}: ${GRUP_AD[g]}, ${k} top kaldı`; }
+    else if (sekizde(D)) t = bn ? 'Siyah 8: önce cebine dokun, sonra vur' : `${p} siyaha oynuyor`; else if (!D.grup[D.sira]) t = bn ? 'Açık masa: istediğin topa vur' : `${p} nişan alıyor`; else { const g = D.grup[D.sira], k = kalan(D.toplar, g).length; t = bn ? `${g === 'd' ? 'Düzler' : 'Çizgililer'} senin: ${k} top kaldı` : `${p}: ${GRUP_AD[g]}, ${k} top kaldı`; }
     hud.durum(t, c);
   }
   
@@ -72,7 +74,7 @@ function olustur(ctx) {
   ctx.listen(ctx.root, 'pointerdown', e => {
     if (e.target.closest?.('button,.pl-guc,.pl-tk,.pl-fpk,.at-l') || !benim() || tut) return; const [cx, cy, x, y] = yer(e); if (!ustunde(x, y)) return; const m = S.masaya(cx, cy, _p), b = S.ekrana(niy.x, niy.y), d = Math.hypot(b.x - x, b.y - y);
     if (mac.cepSoyle || (D.tip === '8' && sekizde(D))) { const c = CEPLER.find(c => { const p = S.ekrana(c.x, c.y, .03); return Math.hypot(p.x - x, p.y - y) < 34; }); if (c) { niy.sec = c.n; niy.cep = c.n; ctx.audio.sfx('tick'); ctx.haptic.tap(); return; } }
-    tut = { id: e.pointerId, x, y, x0: x, y0: y, t: performance.now(), tasi: elde() && d < 46, dx: niy.x - m.x, dy: niy.y - m.y, yol: 0 }; try { ctx.root.setPointerCapture(e.pointerId); } catch {}
+    tut = { id: e.pointerId, x, y, x0: x, y0: y, t: e.timeStamp, tasi: elde() && d < 46, dx: niy.x - m.x, dy: niy.y - m.y, yol: 0 }; try { ctx.root.setPointerCapture(e.pointerId); } catch {}
   });
   ctx.listen(ctx.root, 'pointermove', e => {
     if (!tut || e.pointerId !== tut.id || !benim()) return; const [cx, cy, x, y] = yer(e), m = S.masaya(cx, cy, _p);
@@ -81,12 +83,13 @@ function olustur(ctx) {
     // parmak beyazdan uzaklaştıkça aynı hareket daha ince döndürür; çok yakında ise en az 80 px yarıçap say
     const d = Math.hypot(vx, vy), k = Math.min(1, d / 80); let da = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy) * k; if (Math.abs(da) < .6) dondur(-da); ince = Math.max(ince, d > 130 || Math.abs(da) < .02 ? 1 : ince); if (ip?.k === 'nisan' && tut.yol > 30) ipKapat(true);
   });
-  const birak = e => { if (!tut || (e && e.pointerId !== tut.id)) return; const t = tut; tut = null; if (!benim() || t.tasi || t.yol >= 7 || performance.now() - t.t > 400 || e?.type === 'pointercancel') { if (t.tasi) ctx.haptic.tap(); return; } const r = ctx.root.getBoundingClientRect(), m = S.masaya(t.x0 + r.left, t.y0 + r.top, _p), dx = m.x - niy.x, dy = m.y - niy.y, d = Math.hypot(dx, dy); if (d < R * 1.6) return; ctx.audio.sfx('tick', { vol: .5 }); hedefeDon(Math.atan2(dy, dx)); if (ip?.k === 'nisan') ipKapat(true); };
+  const birak = e => { if (!tut || (e && e.pointerId !== tut.id)) return; const t = tut; tut = null; if (!benim() || t.tasi || t.yol >= 7 || e.timeStamp - t.t > 450 || e?.type === 'pointercancel') { if (t.tasi) ctx.haptic.tap(); return; } const r = ctx.root.getBoundingClientRect(), m = S.masaya(t.x0 + r.left, t.y0 + r.top, _p), dx = m.x - niy.x, dy = m.y - niy.y, d = Math.hypot(dx, dy); if (d < R * 1.6) return; ctx.audio.sfx('tick', { vol: .5 }); hedefeDon(Math.atan2(dy, dx)); if (ip?.k === 'nisan') ipKapat(true); };
   ctx.listen(ctx.root, 'pointerup', birak); ctx.listen(ctx.root, 'pointercancel', birak);
   let donus = null; const hedefeDon = a => { donus = { a }; }; const dondur = da => { donus = null; const c = Math.cos(da), s = Math.sin(da), x = niy.c * c - niy.s * s, y = niy.s * c + niy.c * s, d = Math.hypot(x, y); niy.c = x / d; niy.s = y / d; };
   // güç kolu
-  ctx.listen(hud.guc, 'pointerdown', e => { e.stopPropagation(); if (!benim() || tutG) return; tutG = { id: e.pointerId, y: e.clientY, g: 0 }; try { hud.guc.setPointerCapture(e.pointerId); } catch {} hud.gucYaz(0, true); ctx.haptic.tap(); });
-  ctx.listen(hud.guc, 'pointermove', e => { if (!tutG || e.pointerId !== tutG.id) return; if (!benim()) return gucBirak(null); const g = clamp((e.clientY - tutG.y) / (hud.kolBoy * .92)); if ((g * 20 | 0) !== (tutG.g * 20 | 0)) ctx.haptic(6 + g * 10 | 0); tutG.g = niy.g = g; hud.gucYaz(g, true); });
+  ctx.listen(hud.guc, 'pointerdown', e => { e.stopPropagation(); if (!benim() || tutG) return; const gr = hud.guc.getBoundingClientRect(); tutG = { id: e.pointerId, y: e.clientY, g: 0, boy: clamp(gr.bottom - 34 - e.clientY, 150, hud.kolBoy * .92) }; // aşağıdan tutulursa yol kısalır: başparmak tam güce hep yetişir
+    try { hud.guc.setPointerCapture(e.pointerId); } catch {} hud.gucYaz(0, true); ctx.haptic.tap(); });
+  ctx.listen(hud.guc, 'pointermove', e => { if (!tutG || e.pointerId !== tutG.id) return; if (!benim()) return gucBirak(null); const g = clamp((e.clientY - tutG.y) / tutG.boy); if ((g * 20 | 0) !== (tutG.g * 20 | 0)) ctx.haptic(6 + g * 10 | 0); tutG.g = niy.g = g; hud.gucYaz(g, true); });
   const gucBirak = e => { if (!tutG || (e && e.pointerId !== tutG.id)) return; const g = tutG.g; tutG = null; if (e && e.type !== 'pointercancel' && benim() && g > .035) { if (ip?.k === 'guc') ipKapat(true); vur(); } else { niy.g = 0; hud.gucYaz(0); } };
   ctx.listen(hud.guc, 'pointerup', gucBirak); ctx.listen(hud.guc, 'pointercancel', gucBirak);
   // ince ayar tekeri: 1 px ≈ 0,03°
@@ -107,36 +110,50 @@ function olustur(ctx) {
 
   // ---------- muziplik ----------
   const muzAcik = P.muz !== 'kapali'; const mk = k => `z/${benRol}/${mac.D.el}/${k}`;
-  function muzipYaz() { const l = muzAcik && basladi && D.evre === 'oyun' && D.sira !== ben ? MUZIP.map(m => m.k).filter(k => !ctx.shared.get(mk(k))) : []; hud.muzipYaz(l); }
+  let tahI = -1; // tahminimin işlendiği olay
+  /** Bekleyenin iddiası: vuruş girer mi, kaçar mı? Üç doğru tahmin muziplikleri tazeler */
+  function iddiaYaz() {
+    const oyun = basladi && D.evre === 'oyun', bek = oyun && D.sira !== ben, t = oyun ? mac.tahmin(D.i) : null, kapali = !!oynar || mac.D.i !== D.i; ctx.root.classList.toggle('pl-bek', bek); hud.iddiaYaz(bek ? t : null, bek && !t && !kapali, D.tip === 'h', mac.falci(ben) % 3);
+    hud.rozet(D.sira === ben ? oRol : benRol, oyun && t ? (t === 'e' ? D.tip === 'h' ? 'Olur diyor' : 'Girer diyor' : D.tip === 'h' ? 'Olmaz diyor' : 'Kaçar diyor') : null, t === 'e');
+  }
+  function iddiaKoy(v) { if (!bosta() || mac.D.i !== D.i || !mac.tahminEt(v)) return false; ctx.audio.sfx('pop', { pitch: v ? 1.15 : .85 }); ctx.haptic(14); ogrArt('iddia'); iddiaYaz(); durumYaz(); return true; }
+  ctx.onCleanup(ctx.shared.on('*', k => { if (basladi && k === 't/' + D.i && D.sira === ben && !oynar) { iddiaYaz(); ctx.audio.sfx('pop'); ctx.haptic(16); } }));
+  function iddiaSonuc(i, once) { // vuruş bitti: kim bildi?
+    const b = mac.bildi(i); if (b == null || i === tahI) return; tahI = i; const kim = 1 - once.sira, r = 'AB'[kim]; hud.rozet(r, b ? 'Bildi!' : 'Tutmadı', b, true); if (kim !== ben) return;
+    const n = mac.falci(ben), k = ctx.root.clientWidth / 2; hud.etiket(b ? `Bildin! ${n % 3 || 3}/3` : 'Tutmadı', k * .52, alan.alt + 18, b ? '' : 'k'); if (!b) return; ctx.audio.chime(2 + n % 3 * 2); ctx.haptic([12, 30, 12]);
+    if (n % 3 === 0) { if (muzAcik) for (const m of MUZIP) if (ctx.shared.get(mk(m.k))) ctx.shared.set(mk(m.k), 0); ctx.audio.sfx('star'); fx.confetti(); hud.durum(muzAcik ? 'Üç doğru tahmin: muziplikler tazelendi!' : 'Üç doğru tahmin: tam falcısın!', 'ben'); }
+  }
+  function muzipYaz() { iddiaYaz(); const l = muzAcik && basladi && D.evre === 'oyun' && D.sira !== ben ? MUZIP.map(m => m.k).filter(k => !ctx.shared.get(mk(k))) : []; hud.muzipYaz(l); }
   function muzipYap(k) { if (!bosta() || D.evre !== 'oyun' || D.sira === ben || ctx.shared.get(mk(k))) return false; ctx.shared.set(mk(k), 1); ctx.send('muz', { k }); muzipOyna(k, benRol); muzipYaz(); return true; }
   function muzipOyna(k, kim) { const b = S.ekrana(ox.i === D.i ? ox.x : niy.x, ox.i === D.i ? ox.y : niy.y); if (k === 'opucuk') { const x = clamp(b.x + (Math.random() - .5) * 90, 70, alan.sol + 240), y = clamp(b.y - 60 - Math.random() * 60, alan.ust + 60, alan.alt - 60); hud.opucuk(x, y); ctx.audio.sfx('react', { pitch: .8 }); fx.hearts(x, y); ctx.haptic([12, 30, 12]); } else if (k === 'lamba') { lamba = performance.now() + LAMBA_SURE; cal('salter', { vol: .9 }); ctx.haptic(15); } else { hud.kedi(clamp(b.y, alan.ust + 50, alan.alt - 60), Math.random() < .5); cal('mirr', { vol: .8 }); ctx.haptic([20, 60, 20]); } at.an('muzip', { kim }); }
-  ctx.on('muz', m => { if (basladi && MUZIP.some(x => x.k === m?.k)) { muzipOyna(m.k, oRol); if (bosta()) hud.durum(m.k === 'opucuk' ? `${ctx.partner.name} öpücük attı, odaklan!` : m.k === 'lamba' ? `${ctx.partner.name} ışığı kıstı!` : `${ctx.partner.name} kediyi saldı!`, D.sira === ben ? 'ben' : ''); } });
+  ctx.on('muz', m => { if (basladi && MUZIP.some(x => x.k === m?.k)) { muzipOyna(m.k, oRol); if (bosta()) { hud.durum(m.k === 'opucuk' ? `${ctx.partner.name} öpücük attı, odaklan!` : m.k === 'lamba' ? `${ctx.partner.name} ışığı kıstı!` : `${ctx.partner.name} kediyi saldı!`, D.sira === ben ? 'ben' : ''); ctx.after(2600, () => { if (bosta()) durumYaz(); }); } } });
 
   // ---------- ipuçları ----------
   const ipKapat = tamam => { if (!ip) return; if (tamam) ogrArt(ip.k); ip = null; hud.ipucu(null, ''); };
   function ipBak() { if (!benim() || tutG) { if (ip) { ip = null; hud.ipucu(null, ''); } return; } if (ip) { if (ip.k === 'el' || ip.k === 'cep') { const o = ip.k === 'el' ? S.ekrana(niy.x, niy.y) : S.ekrana(0, 0); hud.ipucu(ip.t, ip.y, { x: clamp(o.x, 130, 300), y: o.y }); } return; } const ac = (k, tx, y) => { ip = { k, t: tx, y }; hud.ipucu(tx, y, y.startsWith('nokta') ? S.ekrana(niy.x, niy.y) : null); };
-    if (D.eld && !D.kir && ogr('el') < 2 && !tut) return ac('el', 'Beyazı sürükle, istediğin yere koy', 'nokta ust'); if (ogr('nisan') < 1) return ac('nisan', 'Masada parmağını gezdir: nişan al', 'masa'); if (ogr('guc') < 1) return ac('guc', 'Kolu aşağı çek, bırak: vur!', 'guc'); if (ogr('vurus') >= 3 && ogr('falso') < 1) return ac('falso', 'Beyaza dokun: falso ver', 'falso'); if (D.tip === '8' && sekizde(D) && ogr('cep') < 1 && niy.sec == null) return ac('cep', 'Siyahı sokacağın cebe dokun', 'nokta'); }
+    if (D.eld && !D.kir && ogr('el') < 2 && !tut) return ac('el', 'Beyazı sürükle, istediğin yere koy', 'nokta ust'); if (ogr('nisan') < 1) return ac('nisan', 'Masada parmağını gezdir: nişan al', 'masa'); if (ogr('guc') < 1) return ac('guc', D.kir ? 'Kolu sonuna kadar çek, bırak: patlat!' : 'Kolu aşağı çek, bırak: vur!', 'guc'); if (ogr('vurus') >= 3 && ogr('falso') < 1) return ac('falso', 'Falso için buraya dokun', 'falso'); if (D.tip === '8' && sekizde(D) && ogr('cep') < 1 && niy.sec == null) return ac('cep', 'Siyahı yollayacağın cebe dokun', 'nokta'); }
 
   // ---------- olay oynatma ----------
   async function olayOyna(e, once, d, an) {
-    const gec = mac.D.i - d.i; // geride kaldıysak hızlı geç
-    if (e.k === 'v') await vurusOyna(e, once, d, gec > 0 ? 4 : 1); else if (e.k === 's') { cal('salter'); } if (olu) return; muzipYaz();
+    const gec = mac.D.i - d.i, yd = an.some(a => a.k === 'yenidiz'); // gec: geride kaldıysak hızlı geç
+    if (e.k === 'v') await vurusOyna(e, once, d, gec > 0 ? 4 : 1); else if (e.k === 's') { cal('salter'); } if (olu) return; iddiaSonuc(once.i, once); hud.muzipYaz([]);
     if (e.k === 'y') { hud.kartKapat(); D = d; olay0 = ''; S.cepler([]); S.halka([]); S.diz(d.toplar, rng(ctx.seed + ':q' + d.el)); hud.toplar(d, sekizde); hud.skor(d); dizilisSes(); hud.durum(D.tip === 'h' ? 'Yeni numara' : `${ad('AB'[d.sira])} açıyor`); if (D.tip !== 'h') at.duyur(`${d.el}. EL`, { alt: d.sira === ben ? 'Açılış senin' : 'Açılış {ad}', ton: 'altin' }); await bekle(1100); return; }
     const ap = d.toplar; if (d.evre === 'oyun' && d.tip === 'h' && d.deneme === 1) { await anlat(an, once, d, e, gec); await bekle(500); S.diz(ap, rng(ctx.seed + ':q' + d.el)); D = d; S.toplar[0].var || S.tek(0, ap[0].x, ap[0].y); dizilisSes(); return; }
+    if (yd) { await anlat(an, once, d, e, gec); if (olu) return; S.toparla(ap, .6); D = d; dizilisSes(); hud.durum('Toplar yeniden diziliyor'); await bekle(gec ? 250 : 800); S.diz(ap); hud.toplar(d, sekizde); return; }
     // fiziğin son hâline yumuşakça otur; geri dönen top (8/9/beyaz) yerine konur
     for (let n = 0; n < N; n++) { const p = ap[n], b = S.toplar[n]; if (p && !b.var && (n || d.evre === 'oyun')) { S.tek(n, p.x, p.y); const k = S.ekrana(p.x, p.y); fx.ring(k.x, k.y, { r: 34, color: '#ffffff' }); } else if (p && b.var) { b.x = p.x; b.y = p.y; } else if (!p) b.var = false; } S.diz(ap.map((p, n) => n || d.evre === 'oyun' ? p : null)); D = d; hud.toplar(d, sekizde); await anlat(an, once, d, e, gec);
   }
   const dizilisSes = () => { for (let i = 0; i < 4; i++) setTimeout(() => !olu && cal('tik', { vol: .25 + i * .06, pitch: .8 }), i * 60); };
   function vurusOyna(e, once, d, hizK) {
     return new Promise(res => {
-      const v = girdi(e, once.kir), t0 = vurusOncesi(once, e), r = vurus(t0, v, { kayit: true }); for (let n = 0; n < N; n++) { const a = r.son[n], b = d.toplar[n]; if (once.tip !== 'h' && a && b && n && Math.hypot(a.x - b.x, a.y - b.y) > .002 && !(n === 8 || n === 9)) kiyas++; }
-      S.tek(0, e.x, e.y); niy.x = e.x; niy.y = e.y; niy.c = v.c; niy.s = v.s; niy.a = v.a; niy.b = v.b; S.halka([]); hud.kontrol(false, false); hud.ipucu(null, ''); ip = null; const tb = S.yonler(), o = r.olay.slice(), son = r.kareN - 1; hud.durum(once.kir ? 'Açılış!' : ''); ctx.root.classList.remove('pl-muz');
+      const v = girdi(e, once.kir), t0 = vurusOncesi(once, e), r = vurus(t0, v, { kayit: true }); for (let n = 0; n < N; n++) { const a = r.son[n], b = d.toplar[n]; if (once.tip !== 'h' && !d.kir && a && b && n && Math.hypot(a.x - b.x, a.y - b.y) > .002 && !(n === 8 || n === 9)) kiyas++; }
+      S.tek(0, e.x, e.y); niy.x = e.x; niy.y = e.y; niy.c = v.c; niy.s = v.s; niy.a = v.a; niy.b = v.b; S.halka([]); hud.kontrol(false, false); hud.ipucu(null, ''); ip = null; const tb = S.yonler(), o = r.olay.slice(), son = r.kareN - 1; hud.durum(once.kir ? 'Açılış!' : '');
       // sinema anı: siyah (ya da 9, hüner hedefi) cebe giderken yavaşla ve yaklaş
       const ana = once.tip === '8' && sekizde(once) ? 8 : once.tip === '9' ? 9 : null; let sin = null; if (ana && hizK === 1) { const p = r.pot.find(x => x.n === ana), y = !p && r.olay.find(x => x.k === 'b' && x.i === ana && !x.burun); if (p) sin = { t: p.t, x: CEPLER[p.cep].x, y: CEPLER[p.cep].y }; else if (y) sin = { t: y.t, x: y.x, y: y.y }; } if (once.tip === 'h' && hizK === 1) { const p = r.pot.filter(x => NUMARALAR[once.num].h.some(h => h[0] === x.n)).pop(); if (p) sin = { t: p.t, x: CEPLER[p.cep].x, y: CEPLER[p.cep].y }; }
       if (hizK === 1) { S.bak(0, 0, 1, 0, 2); } let kalpT = 0, yav = 1;
-      oynar = { t: -.11, geri: .03 + v.g * .20, adim(dt) {
+      hud.muzipYaz([]); oynar = { t: -.11, geri: .03 + v.g * .20, adim(dt) {
         if (this.t < 0) { this.t += dt * hizK; const k = clamp(1 + this.t / .11); S.istaka(e.x, e.y, v.c, v.s, this.geri * (1 - k * k), 1, v.a, v.b); S.nisan(null); if (this.t >= 0) { cal('istaka', { vol: .35 + v.g * .65, pitch: 1.1 - v.g * .15, pan: e.x }); ctx.haptic(10 + v.g * 26 | 0); if (once.kir) { S.stage.shake(.35 * v.g, .3); } this.t = 0; } return; }
-        let hz = hizK; if (sin) { const q = this.t - sin.t; if (q > -.75 && q < .12) { yav = damp(yav, .34, 9, dt); S.bak(sin.x * .72, sin.y * .82, 1.75, .16, 4.5); if (this.t - kalpT > .2) { kalpT = this.t; ctx.audio.sfx('heart', { vol: .8 }); ctx.haptic(14); } } else { yav = damp(yav, 1, 6, dt); if (q > .5) S.geriBak(2.4); } } if (this.t > 6) hz *= 1.35; this.t += dt * hz * yav;
+        let hz = hizK; if (sin) { const q = this.t - sin.t; if (q > -.75 && q < .12) { yav = damp(yav, .34, 9, dt); S.bak(sin.x * .5, sin.y * .66, 1.7, .16, 4.5); if (this.t - kalpT > .2) { kalpT = this.t; ctx.audio.sfx('heart', { vol: .8 }); ctx.haptic(14); } } else { yav = damp(yav, 1, 6, dt); if (q > .5) S.geriBak(2.4); } } if (this.t > 6) hz *= 1.35; this.t += dt * hz * yav;
         const ist_ = clamp(1 - this.t / .32); S.istaka(e.x + v.c * .02 * Math.min(1, this.t * 12), e.y + v.s * .02 * Math.min(1, this.t * 12), v.c, v.s, this.t * .32, ist_, v.a, v.b);
         while (o.length && o[0].t <= this.t) { const q = o.shift(); olayFx(q, r, once); } const f = this.t * HZ; S.kare(r.kare, Math.min(f, son), son, tb); if (f >= son + 4 && !S.dusuyor()) { oynar = null; S.istaka(0, 0, 0, 1, 0, 0); if (sin) S.geriBak(2.4); res(); } } };
     });
@@ -154,16 +171,16 @@ function olustur(ctx) {
       switch (a.k) {
         case 'kiris': at.duyur('ÇAT!', { alt: a.n + ' top içeride', kim }); at.an('kiris', K); break; case 'kirissuper': at.duyur('BOMBA AÇILIŞ!', { alt: a.n + ' top birden', ton: 'altin' }); at.an('kirissuper', { ...K, onem: true }); fx.confetti(); break; case 'kirisbos': at.an('kirisbos', K); break;
         case 'grup': { const g = a.g; at.duyur(bn ? (g === 'd' ? 'DÜZLER SENİN' : 'ÇİZGİLİLER SENİN') : g === 'd' ? 'SENDE ÇİZGİLİLER' : 'SENDE DÜZLER', { alt: bn ? (g === 'd' ? '1 – 7 arası' : '9 – 15 arası') : g === 'd' ? '9 – 15 arası' : '1 – 7 arası', kim: benRol }); break; }
-        case 'geri': hud.durum(`${a.n} numara masaya geri kondu`); break; case 'soktu': at.an('soktu', K); break; case 'cift': at.duyur(a.n > 2 ? 'ÜÇÜ BİRDEN!' : 'İKİSİ BİRDEN!', { ton: 'altin' }); at.an('cift', K); break;
-        case 'banko': at.duyur('BANKO!', { alt: 'Banttan döndü, girdi', kim }); at.an('banko', { ...K, onem: true }); break; case 'kombo': at.duyur('KOMBO!', { alt: 'Top topu soktu', kim }); at.an('kombo', K); break;
+        case 'yenidiz': at.an('yenidiz', { kim: 'AB'[once.sira], onem: true }); break; case 'geri': hud.durum(`${a.n} numara masaya geri kondu`); break; case 'soktu': at.an('soktu', K); break; case 'cift': at.duyur(a.n > 2 ? 'ÜÇÜ BİRDEN!' : 'İKİSİ BİRDEN!', { ton: 'altin' }); at.an('cift', K); break;
+        case 'banko': at.duyur('BANKO!', { alt: 'Banttan döndü, girdi', kim }); at.an('banko', { ...K, onem: true }); break; case 'kombo': at.duyur('KOMBO!', { alt: 'Top topu cebe yolladı', kim }); at.an('kombo', K); break;
         case 'seri': if (a.n === 3 || a.n === 5 || a.n === 7) at.duyur(`${a.n} TOPLUK SERİ`, { kim, alt: a.n > 4 ? 'Kim durduracak?' : undefined }); at.an('seri', K); break; case 'kacti': at.an(once.tip === '8' && sekizde(once) ? 'sekizkacti' : 'kacti', K); break; case 'kilpayi': if (!kisa) { hud.durum('Kıl payı!', 'kotu'); at.duyur('KIL PAYI!', { ton: 'pembe', sure: 1000 }); } at.an(once.tip === '8' && sekizde(once) ? 'sekizkacti' : 'kilpayi', K); break;
-        case 'hediye': hud.durum(bn ? 'Partnerinin topunu soktun!' : `${ctx.partner.name} senin topunu soktu`); at.an('hediye', K); break; case 'sekizde': at.duyur('SIRA SİYAHTA', { alt: bn ? '8’i sok, eli kapat' : '{ad} siyaha kaldı', kim }); at.an('sekizde', { ...K, onem: true }); break;
-        case 'faul': ctx.haptic.bad(); hud.durum(FAUL_AD[a.ad] || 'Faul', 'kotu'); if (!kisa) { at.duyur('FAUL!', { alt: FAUL_AD[a.ad], ton: 'kirmizi', sure: 1700 }); } at.an(a.ad === 'beyaz' ? 'faulbeyaz' : a.ad === 'sure' ? 'sure' : 'faul', { ...K, onem: a.ad === 'beyaz' }); await bekle(kisa ? 200 : 1500); break;
-        case 'numara': at.duyur('NEFİS!', { alt: `+${a.n} puan`, kim }); { const k = S.ekrana(0, .2); fx.success(k.x, k.y); } at.an('numara', K); await bekle(kisa ? 200 : 1300); break; case 'numarayok': hud.durum(bn ? 'Olmadı, sıra partnerinde' : 'Olmadı!'); at.an('numarayok', K); await bekle(kisa ? 200 : 900); break;
+        case 'hediye': hud.durum(bn ? 'Bu top partnerinindi, hediye oldu!' : `${ctx.partner.name} senin topunu cebe yolladı`); at.an('hediye', K); break; case 'sekizde': at.duyur('SIRA SİYAHTA', { alt: bn ? '8’i cebe yolla, eli kapat' : '{ad} siyaha kaldı', kim }); at.an('sekizde', { ...K, onem: true }); break;
+        case 'faul': ctx.haptic.bad(); hud.durum(FAUL_AD[a.ad] || 'Faul', 'kotu'); if (!kisa) { at.duyur('FAUL!', { alt: FAUL_AD[a.ad], ton: 'kirmizi', sure: 1700 }); } if (!an.some(x => x.k === 'yenidiz')) at.an(a.ad === 'beyaz' ? 'faulbeyaz' : a.ad === 'sure' ? 'sure' : 'faul', { ...K, onem: a.ad === 'beyaz' }); await bekle(kisa ? 200 : 1500); break;
+        case 'numara': at.duyur(['NEFİS!', 'USTA İŞİ!', 'ŞAHANE!', 'BAYILDIM!'][d.i % 4], { alt: `+${a.n} puan`, kim }); { const k = S.ekrana(0, .2); fx.success(k.x, k.y); } at.an('numara', K); await bekle(kisa ? 200 : 1300); break; case 'numarayok': hud.durum(bn ? 'Olmadı, sıra partnerinde' : 'Olmadı!'); at.an('numarayok', K); await bekle(kisa ? 200 : 900); break;
         case 'numarabitti': await bekle(kisa ? 200 : 1200); if (a.uzat) { at.duyur('ALTIN NUMARA', { alt: 'Eşitlik! Bir numara daha', ton: 'altin' }); await bekle(1300); } if (a.bit) await macSonu(d); else { S.halka([]); S.cepler([]); hud.numara(null); await bekle(300); sonrakiEl(500); } break;
         case 'elbitti': await elSonu(a, once, d, e, kisa); break;
       } if (olu) return;
-    } if (an.length && !kisa && d.evre === 'oyun') await bekle(an.some(a => ['grup', 'seri', 'banko', 'kombo', 'cift', 'sekizde', 'kiris', 'kirissuper', 'kilpayi'].includes(a.k)) ? 700 : 260);
+    } if (mac.bildi(once.i)) at.an('tahmin', { kim: 'AB'[1 - once.sira] }); if (an.length && !kisa && d.evre === 'oyun') await bekle(an.some(a => ['grup', 'seri', 'banko', 'kombo', 'cift', 'sekizde', 'kiris', 'kirissuper', 'kilpayi'].includes(a.k)) ? 700 : 260);
   }
   const NEDEN = { sekiz: 'Siyah doğru cepte', dokuz: 'Dokuzu kapan eli kapar', altin: 'Açılışta 9: altın vuruş!', erken: 'Siyah vaktinden önce girdi', beyazla: 'Siyahla beyaz birlikte girdi', faulle: 'Siyah faulle girdi', cep: 'Siyah söylenen cebe girmedi' };
   async function elSonu(a, once, d, e, kisa) {
@@ -175,8 +192,8 @@ function olustur(ctx) {
   const resim = () => { try { return S.stage.snapshot(720); } catch { return undefined; } };
   const sonrakiEl = ms => { if (ctx.isHost || ctx.solo) ctx.after(ms, () => { if (!olu && mac.D.evre === 'arasi') (ctx.isHost ? mac : botMac)?.sonraki(); }); }; let botMac = null;
   async function macSonu(d) {
-    if (bitti) return; bitti = true; hud.kontrol(false, false); S.cepler([]); hud.durum('Maç bitti'); await bekle(900); if (!ctx.isHost && !ctx.solo) return; const A = d.ist[0], B = d.ist[1], w = d.puan[0] === d.puan[1] ? null : d.puan[0] > d.puan[1] ? 'A' : 'B', yz = x => x.vur ? Math.round((x.vur - x.bos) / x.vur * 100) + '%' : '0%', y2 = (k, f = x => x[k]) => `${f(A)} – ${f(B)}`;
-    ctx.finish({ winner: w, points: { A: d.puan[0], B: d.puan[1] }, rounds: d.eller, stats: d.tip === 'h' ? [{ label: 'Başarılan numara', value: y2('sok') }, { label: 'En uzun seri', value: y2('seri') }] : [{ label: 'Sokulan top', value: y2('sok') }, { label: 'En uzun seri', value: y2('seri') }, { label: 'İsabet', value: `${yz(A)} – ${yz(B)}` }, { label: 'Faul', value: y2('faul') }, { label: 'Banttan', value: y2('banko') }, { label: 'Kombo', value: y2('kombo') }], text: d.tip === 'h' ? undefined : d.son?.sildi ? 'Son eli masayı silerek kapattı.' : NEDEN[d.son?.neden] });
+    if (bitti) return; bitti = true; hud.kontrol(false, false); S.cepler([]); hud.durum('Maç bitti'); await bekle(900); if (!ctx.isHost && !ctx.solo) return; const A = d.ist[0], B = d.ist[1], w = d.puan[0] === d.puan[1] ? null : d.puan[0] > d.puan[1] ? 'A' : 'B', yz = x => '%' + (x.vur ? Math.round((x.vur - x.bos) / x.vur * 100) : 0), y2 = (k, f = x => x[k]) => `${f(A)} – ${f(B)}`, f0 = mac.falci(0), f1 = mac.falci(1), tah = f0 + f1 ? [{ label: 'Doğru tahmin', value: `${f0} – ${f1}` }] : [];
+    ctx.finish({ winner: w, points: { A: d.puan[0], B: d.puan[1] }, rounds: d.eller, stats: d.tip === 'h' ? [{ label: 'Başarılan numara', value: y2('sok') }, { label: 'En uzun seri', value: y2('seri') }, ...tah] : [{ label: 'Cebe giren top', value: y2('sok') }, { label: 'En uzun seri', value: y2('seri') }, { label: 'İsabet', value: `${yz(A)} – ${yz(B)}` }, ...tah, { label: 'Faul', value: y2('faul') }, { label: 'Banttan', value: y2('banko') }, { label: 'Kombo', value: y2('kombo') }], text: d.tip === 'h' ? undefined : d.son?.sildi ? 'Son eli masayı silerek kapattı.' : NEDEN[d.son?.neden] });
   }
 
   // ---------- kare ----------
@@ -214,13 +231,15 @@ function olustur(ctx) {
 export default {
   create: olustur,
   createBot(ctx, view) {
-    let o, m, iptal; return {
+    let o, m, iptal, iddia; return {
       start() {
         const zor = ctx.params.bot || 'orta'; ctx.shared.set('i/' + ctx.role, { kolay: 'gul', orta: 'gece', zor: 'ejder' }[zor] || 'gece'); m = new Mac(ctx); m.basla(); view.botBagla(m); let son = { c: 0, s: 1 };
         o = new Oyuncu(ctx, m, { hazir: () => view.bosta() && view.test.D.i === m.D.i, nerede: () => son, goster(v) { son = v; ctx.state('n', [m.D.i, Math.round(v.c * 1e4), Math.round(v.s * 1e4), Math.round(v.g * 100), Math.round(v.a * 100), Math.round(v.b * 100), Math.round(v.x * 1e4), Math.round(v.y * 1e4), v.cep ?? -1]); }, vur: v => m.vur(v) }, { zor });
-        // sıra insandayken arada bir muziplik
+        // sıra insandayken masaya bakıp iddiaya girer
+        let bakI = -1; iddia = ctx.every(900, () => { const D = m.D; if (D.evre !== 'oyun' || D.sira === m.ben || !view.bosta() || view.test.D.i !== D.i || bakI === D.i || ctx.time() - D.at < 2.2) return; bakI = D.i; if (Math.random() < .55) m.tahminEt(D.kir || D.tip === 'h' ? Math.random() < .5 : konumDegeri(D, D.toplar, D.toplar[0].x, D.toplar[0].y, .7, D.sira) > .35 + Math.random() * .3); });
+        // arada bir muziplik
         if (view.muzikAcik) iptal = ctx.every(4000, () => { const D = m.D; if (D.evre !== 'oyun' || D.sira === m.ben || !view.bosta() || Math.random() > .10 || ctx.time() - D.at < 4) return; const l = ['opucuk', 'lamba', 'kedi'].filter(k => !ctx.shared.get(`z/${ctx.role}/${D.el}/${k}`)); if (!l.length) return; const k = l[Math.random() * l.length | 0]; ctx.shared.set(`z/${ctx.role}/${D.el}/${k}`, 1); ctx.send('muz', { k }); });
-      }, pause() {}, resume() {}, destroy() { o?.destroy(); iptal?.(); },
+      }, pause() {}, resume() {}, destroy() { o?.destroy(); iptal?.(); iddia?.(); },
     };
   },
 };

@@ -59,14 +59,28 @@ export function kartSec(ctx) {
 
 /** Kim kimi bildi: {A:[bilinen, sorulan], B:[…]} — A satırı A'nın partnerini tanıması */
 export function bilgi(plan, res) {
-  const o = { A: [0, 0], B: [0, 0] }; plan.r.forEach((e, i) => { const x = res[i]; if (!x) return; if (e.k === 'k' || e.k === 'd') { const g = other(e.s); o[g][1]++; if (x.m === 1) o[g][0]++; } else if (e.k === 'c') for (const g of ['A', 'B']) { o[g][1]++; if (x['h' + g]) o[g][0]++; } }); return o;
+  const o = { A: [0, 0], B: [0, 0] }; plan.r.forEach((e, i) => { const x = res[i]; if (!x) return; if (e.k === 'k' || e.k === 'd') { const g = other(e.s); o[g][1]++; if (x.m === 1 || x.itz) o[g][0]++; } else if (e.k === 'c') for (const g of ['A', 'B']) { o[g][1]++; if (x['h' + g]) o[g][0]++; } }); return o;
 }
-/** İddia puanı: bilen 1 alır, altın turda 2; “Kalbim Emin” iki katı, ama yanılırsa puan partnere gider */
+/** İddia puanı: bilen 1 alır, altın turda 2; “Kalbim Emin” iki katı, ama yanılırsa puan partnere gider. İtirazda yakalanan (itz) puanı tahmin edene verir */
 export function puanTur(e, x) {
   const o = { A: 0, B: 0 }; if (!x) return o; const alt = e.m.includes('x') ? 2 : 1; if (e.k === 'c') { o.A = x.hA * alt; o.B = x.hB * alt; return o; }
-  if (!e.s) return o; const g = other(e.s); if (x.m === 1) o[g] = x.w; else if (x.w > alt) o[e.s] = alt; return o;
+  if (!e.s) return o; const g = other(e.s); if (x.itz) o[g] = alt; else if (x.m === 1) o[g] = x.w; else if (x.w > alt) o[e.s] = alt; return o;
 }
 export function puan(plan, res) { const o = { A: 0, B: 0, son: 0 }; let on = null; plan.r.forEach((e, i) => { if (!res[i]) return; const p = puanTur(e, res[i]); o.A += p.A; o.B += p.B; const y = o.A > o.B ? 'A' : o.B > o.A ? 'B' : null; if (y && y !== on) { o.gecti = i === plan.r.findLastIndex((_, k) => res[k]) && on !== null; on = y; } else o.gecti = false; }); return o; }
+
+// ---------- itiraz ----------
+// Kendi cevabını çarpıtıp puan kaçırmak bedava olmasın: tahmin edenin oyun başına bir itiraz hakkı var. Cevabın sahibi yemin eder ya da yakalandığını kabul eder.
+// Ortak anahtarlar: it<rol> {i,t} itiraz (tahmin eden) · iy<rol> {i,v} karar: 1 yakalandım, 0 yemin (cevap sahibi) · sonuç r<i>.itz / r<i>.itt (kurucu)
+export const ITS = 14;
+/** Bu turda açık (karara bağlanmamış) itiraz: {o: itiraz eden, t} */
+export function itirazAcik(S, i) { if (S.get('r' + i)?.itz !== undefined) return null; for (const o of ['A', 'B']) { const x = S.get('it' + o); if (x?.i === i) return { o, t: x.t }; } return null; }
+/** Hakkı duruyor mu: karara bağlanmış bir itirazı yoksa evet */
+export const itirazHak = (S, r) => { const x = S.get('it' + r); return !x || S.get('r' + x.i)?.itz === undefined; };
+/** Cevabın sahibinin önüne gelen soru */
+export function yeminKart({ P, o, soru, cevap, kalan, karar }) {
+  const cub = h('i'), el = h('div.tp-ym', h('div', h('div.tp-yb', avatar(P[o], 54), h('i', h('img', { src: iconUrl('gavel'), alt: '' }))), h('h3', 'İtiraz var!'), h('p', `${kisa(P[o].name)} bu cevaba inanmıyor:`), h('q', soru), h('b', cevap), h('div.tp-yd', h('button.y', { onclick: () => karar(0) }, icon('heart', 20), h('span', 'Yemin ederim', h('small', 'Gerçek cevabım bu'))), h('button.k', { onclick: () => karar(1) }, icon('laugh', 20), h('span', 'Yakalandım', h('small', `Puan ${ek(kisa(P[o].name), 'in')}`)))), h('div.tp-yk', cub)));
+  cub.style.animationDuration = kalan + 's'; return el;
+}
 
 /** Kalıcı hesaba işle (yalnız kurucu) */
 export function bilYaz(ctx, plan, res) { const b = bilgi(plan, res), e = ctx.progress.get('bil', {}), o = {}; if (!b.A[1] && !b.B[1]) return; for (const k of ['A', 'B']) o[k] = [(e[k]?.[0] || 0) + b[k][0], (e[k]?.[1] || 0) + b[k][1]]; ctx.progress.set('bil', o); }

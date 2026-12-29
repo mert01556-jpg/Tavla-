@@ -1,13 +1,13 @@
 // Bot ve otomatik oyuncu. Masayı yalnız ortak kayıttan kurar; kendi elinden ve açık taşlardan başkasına bakmaz.
 import * as M from './motor.js';
-import { yerdenAl, atilacak, diz } from './zeka.js';
+import { yerdenAl, atilacak, diz, katlaMi, kabulMu } from './zeka.js';
 import { uydur } from './istaka.js';
 
 const HUY = { kolay: { cek: [900, 2300], at: [1500, 3800], kar: .5 }, orta: { cek: [750, 1900], at: [1300, 3400], kar: .35 }, zor: { cek: [550, 1400], at: [900, 2600], kar: .2 } };
 export function createBot(ctx, view) {
-  const sev = HUY[ctx.params?.bot] ? ctx.params.bot : 'orta', S = HUY[sev], R = (a, b) => a + Math.random() * (b - a), ben = ctx.role, o = ctx.partnerRole; let s = null, raf = [[], []], mesgul = false, olu = false, sonDz = 0, cagri = 0;
+  const sev = HUY[ctx.params?.bot] ? ctx.params.bot : 'orta', tavan = M.katTavan(ctx.params?.hedef ?? 6, ctx.params?.kat), S = HUY[sev], R = (a, b) => a + Math.random() * (b - a), ben = ctx.role, o = ctx.partnerRole; let s = null, raf = [[], []], mesgul = false, olu = false, sonDz = 0, cagri = 0;
   const yolla = (sur = null) => ctx.state('rk', { r: raf, s: sur });
-  const oku = () => { const no = ctx.shared.get('no', -1); if (no < 0) return false; if (!s || s.no !== no) { s = M.yeniEl(ctx.seed, no); raf = diz([...s.el[ben]].sort(() => Math.random() - .5), s.ok); if (Math.random() < S.kar) raf = [raf[0].sort(() => Math.random() - .5), raf[1]]; yolla(); mesgul = false; } for (let m; (m = ctx.shared.get(`h/${no}/${s.n}`)) && M.gecerli(s, s.sira, m);) M.uygula(s, s.sira, m); return true; };
+  const oku = () => { const no = ctx.shared.get('no', -1); if (no < 0) return false; if (!s || s.no !== no) { s = M.yeniEl(ctx.seed, no, tavan); raf = diz([...s.el[ben]].sort(() => Math.random() - .5), s.ok); if (Math.random() < S.kar) raf = [raf[0].sort(() => Math.random() - .5), raf[1]]; yolla(); mesgul = false; } for (let m; (m = ctx.shared.get(`h/${no}/${s.n}`)) && M.gecerli(s, s.sira, m);) M.uygula(s, s.sira, m); return true; };
   const yaz = m => { ctx.shared.set(`h/${s.no}/${s.n}`, { ...m, z: Math.round(ctx.time() * 100) / 100 }); oku(); raf = uydur(raf, s.el[ben], s.ok, false); yolla(); };
   const sonra = (ms, f) => { const c = ++cagri; ctx.after(ms, () => { if (!olu && c === cagri) f(); }); };
   /** Taşı ıstakadan masaya parmakla götürür gibi: partner canlı izler */
@@ -18,6 +18,8 @@ export function createBot(ctx, view) {
     if (s.sira !== ben) { if (t - sonDz > 5 && Math.random() < .02) { sonDz = t; const a = [...raf[0]], b = [...raf[1]], r = Math.random() < .5 ? a : b; if (r.length > 2) { const x = Math.random() * r.length | 0, i = r[x]; r.splice(x, 1); mesgul = true; let k = 0; const f = () => { if (olu) return; if (k++ < 5) { yolla([i, .3 + k * .07, .12]); ctx.after(80, f); } else { r.splice(Math.random() * (r.length + 1) | 0, 0, i); raf = [a, b]; yolla(); mesgul = false; } }; f(); } } return; }
     mesgul = true; const n = s.n, gec = f => () => { mesgul = false; if (s && s.n === n && s.sira === ben && !s.bitti) f(); };
     if (M.gosterebilir(s, ben) && Math.random() < (sev === 'kolay' ? .6 : 1)) return sonra(R(900, 1700), gec(() => yaz({ t: 'g' })));
+    if (s.faz === 'kat') return sonra(R(1900, 4200), gec(() => yaz({ t: 'v', k: kabulMu(s, ben, sev, view?.skor?.()[ben]) ? 1 : 0 })));
+    if (M.katlayabilir(s, ben) && katlaMi(s, ben, sev)) return sonra(R(1300, 2600), gec(() => yaz({ t: 'k' })));
     if (s.faz === 'cek') { const al = yerdenAl(s, ben, sev); return sonra(R(...S.cek) * (al ? 1.15 : 1), gec(() => yaz({ t: 'c', k: al ? 'y' : 'd' }))); }
     const a = atilacak(s, ben, sev), zor = (a.sira?.length || 1) > 2 ? 1.25 : 1; if (Math.random() < .4) { raf = diz(s.el[ben], s.ok); yolla(); }
     sonra(a.bit ? R(900, 1500) : R(...S.at) * zor, gec(() => { mesgul = true; surukle(a.i, a.bit, gec(() => yaz({ t: a.bit ? 'b' : 'a', i: a.i }))); }));

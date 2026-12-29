@@ -47,7 +47,7 @@ export class Tas {
 }
 /** Taşı çiz. X,Y ekran (css px) merkezi, en: taş eni css px, D: piksel oranı */
 export function ciz(g, t, X, Y, en, D, tk, { buzlu, sirt, op = 1, golgeli = true } = {}) {
-  if (t.bek > 0 && t.gizli) return; const k = t.k, e = en * (1 + k * .06), arka = sirt || t.cev < .5, sx = Math.abs(Math.cos(Math.PI * Math.min(1, Math.max(0, t.cev)))), im_ = gorsel(arka ? '' : t.h, t.j, t.altin ? 'altin' : tk, t.kim, en * D * (t.keskin || 1), buzlu && !arka), S = e * ORAN;
+  if (t.bek > 0 && t.gizli) return; const k = t.k, e = en * (1 + k * .06), arka = sirt || t.cev < .5, sx = Math.abs(Math.cos(Math.PI * Math.min(1, Math.max(0, t.cev)))), im_ = gorsel(arka ? '' : t.h, t.j, t.altin && !arka ? 'altin' : tk, t.kim, en * D * (t.keskin || 1), buzlu && !arka), S = e * ORAN;
   if (golgeli) { g.globalAlpha = op * (.62 - k * .22); const q = e * (1.62 + k * .34), dy = e * (.10 + k * .62), dx = e * (.02 + k * .16); g.drawImage(golge(), X - q / 2 + dx, Y - q / 2 + dy, q, q); }
   g.globalAlpha = op; if (t.r || sx < .999) { g.save(); g.translate(X, Y); g.rotate(t.r); g.scale(Math.max(.04, sx), 1); g.drawImage(im_, -S / 2, -S / 2, S, S); g.restore(); } else g.drawImage(im_, X - S / 2, Y - S / 2, S, S);
   g.globalAlpha = 1;

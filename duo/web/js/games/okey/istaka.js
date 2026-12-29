@@ -8,6 +8,12 @@ export function gruplari(sira, ok, ciftli) {
   for (let i = n - 1; i >= 0; i--) { v[i] = v[i + 1]; sec[i] = null; if (ciftli) { if (i + 2 <= n && ciftMi(sira[i], sira[i + 1], ok) && 2.1 + v[i + 2] > v[i]) { v[i] = 2.1 + v[i + 2]; sec[i] = i + 2; } } else for (let L = 3; i + L <= n; L++) if (gecerliGrup(sira.slice(i, i + L), ok) && L + .1 + v[i + L] > v[i]) { v[i] = L + .1 + v[i + L]; sec[i] = i + L; } }
   const l = []; for (let i = 0; i < n;) if (sec[i]) { l.push({ a: i, b: sec[i], cift: !!ciftli }); i = sec[i]; } else i++; return l;
 }
+/** Bir taş bekleyen komşu ikililer (tam grupların dışında kalanlar) → [{a, b, yarim}] */
+export function yarimlar(sira, gr, ok) {
+  const l = [], dolu = new Array(sira.length).fill(false); for (const g of gr) for (let i = g.a; i < g.b; i++) dolu[i] = true;
+  for (let i = 0; i + 1 < sira.length; i++) { if (dolu[i] || dolu[i + 1]) continue; const x = tur(sira[i], ok), y = tur(sira[i + 1], ok); if (x < 0 || y < 0) continue; const s = x % 13, q = y % 13, f = Math.abs(s - q); if ((x / 13 | 0) === (y / 13 | 0) ? f === 1 || f === 2 || (Math.min(s, q) === 0 && f >= 11) : f === 0) { l.push({ a: i, b: i + 2, yarim: true }); i++; } }
+  return l;
+}
 /** Sıradaki taşların merkezleri (birim: taş eni; sol kenardan). en: kullanılabilir genişlik. bos: açılacak yuva */
 export function yerler(n, en, gr = [], bos = -1) {
   const m = n + (bos >= 0 ? 1 : 0), adim = m > 1 ? Math.min(1.02, (en - 1) / (m - 1)) : 1.02, kal = Math.max(0, en - 1 - adim * (m - 1)), ara = new Array(n).fill(0); let bosluk = 0;

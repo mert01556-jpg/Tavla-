@@ -11,6 +11,7 @@ export const BOLGE = {
   koy: { ad: 'Köy Meydanı', ic: 'store', x: 3, z: 39, r: 14, seed: 3, kur: 1, kisa: 'Köy', duz: 1 },
   plaj: { ad: 'İnci Plajı', ic: 'waves', x: -34, z: 38, r: 13.5, seed: 4, kum: 1, kur: 1, kisa: 'Plaj', duz: 1 },
   maden: { ad: 'Kristal Maden', ic: 'pickaxe', x: -36, z: -36, r: 13.5, seed: 5, tas: 1, kur: 1, kisa: 'Maden' },
+  otlak: { ad: 'Papatya Otlağı', ic: 'paw-print', x: 38, z: 38.5, r: 13.2, seed: 7, kur: 1, kisa: 'Otlak', duz: 1 },
   tepe: { ad: 'Yıldız Tepesi', ic: 'mountain', x: 38, z: -36, r: 14, seed: 6, tas: .35, kur: 1, kisa: 'Tepe' },
 };
 export const BIDS = Object.keys(BOLGE);
@@ -20,9 +21,12 @@ export const EVX = 12.6, EVZ = 11.8, EVR = 9.2, EV_ROT = -2.45;
 export const KOPRU = {
   tarla: { a: [12.5, 4], b: [28, 5], ad: 'Tarla Köprüsü' }, orman: { a: [-6, -1], b: [-28, 0], ad: 'Orman Köprüsü' }, koy: { a: [8.5, 16], b: [5, 28], ad: 'Köy Köprüsü' },
   plaj: { a: [-7, 38.5], b: [-24, 38], ad: 'Plaj Köprüsü', bagis: { odun: 24, lif: 10 } }, orplaj: { a: [-38, 12], b: [-35, 28], ad: 'Sahil Geçidi', bagli: 'plaj' },
+  otlak: { a: [40, 14], b: [39, 30], ad: 'Otlak Köprüsü' }, otkoy: { a: [12, 38.5], b: [30, 38.5], ad: 'Papatya Geçidi' },
   maden: { a: [-38, -10], b: [-36, -26], ad: 'Maden Köprüsü', bagis: { odun: 30, tas: 24 } }, tepe: { a: [40, -6], b: [38.5, -26], ad: 'Tepe Köprüsü', bagis: { odun: 40, tas: 30, kulce: 4 } },
 };
 export const KWID = .74; // köprünün yürünebilir yarı genişliği
+/** Otlak çiti: [orta x, orta z, yarı en, yarı boy] */
+export const OTLAK = [40, 40, 6.25, 5];
 /** İskele: plajdan açığa */
 export const ISKELE = { a: [-44, 42], b: [-56.5, 45.5] };
 

@@ -47,9 +47,10 @@ export function drawFace(el, L, i, o = {}) {
 }
 /** Soru ve cevap karta sığana kadar birlikte küçülür; el yazısı okunaklı boyun altına inmez (kalanı kaydırılır) */
 function fitBody(body, q, big) {
-  const hs = [...body.querySelectorAll('.sd-hand')], over = () => body.scrollHeight > body.clientHeight + 1, B = e => e.classList.contains('rB') ? .8 : 1; let s = big, k = 27;
+  const hs = [...body.querySelectorAll('.sd-hand')], over = () => body.scrollHeight > body.clientHeight + 1 || q.scrollWidth > q.clientWidth + 1, B = e => e.classList.contains('rB') ? .8 : 1; let s = big, k = 27; q.style.overflowWrap = 'normal'; // uzun sözcük ortadan bölünmesin, yazı küçülsün
   const set = () => { q.style.fontSize = s + 'px'; for (const e of hs) e.style.fontSize = k * B(e) + 'px'; }; set();
-  for (let n = 0; n < 40 && over(); n++) { if (k > 21 && hs.length && (k > s || s <= 16)) k--; else if (s > 15) s--; else if (k > 20 && hs.length) k--; else break; set(); }
+  const yz = ['500 29px SdT', q.textContent]; if (!q.dataset.f && document.fonts && !document.fonts.check(...yz)) { q.dataset.f = 1; document.fonts.load(...yz).then(() => q.isConnected && fitBody(body, q, big)); } // el yazısı geç gelirse ölçü yeniden alınır
+  for (let n = 0; n < 40 && over(); n++) { if (k > 21 && hs.length && (k > s || s <= 16)) k--; else if (s > 15) s--; else if (k > 20 && hs.length) k--; else break; set(); } q.style.overflowWrap = '';
 }
 function duelView(L, i, c, fresh) {
   const w = L.winner(i), a = L.rec(i, 'A').du, b = L.rec(i, 'B').du; let mid;

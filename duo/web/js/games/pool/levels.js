@@ -4,7 +4,7 @@ import { audio } from '../../core/audio.js';
 import { haptic } from '../../core/native.js';
 export const setup = {
   options: [
-    { key: 'tip', label: 'Oyun', def: '8', items: [{ v: '8', t: '8 Top', d: 'Grubunu bitir, siyahı söylediğin cebe sok', ic: 'target' }, { v: '9', t: '9 Top', d: 'Hep en küçük sayıya vur; 9’u sokan alır. Hızlı biter', ic: 'zap' }, { v: 'h', t: 'Hüner', d: 'Aynı numarayı ikiniz de tek vuruşta deneyin', ic: 'wand-sparkles' }] },
+    { key: 'tip', label: 'Oyun', def: '8', items: [{ v: '8', t: '8 Top', d: 'Grubunu bitir, siyahı söylediğin cebe yolla', ic: 'target' }, { v: '9', t: '9 Top', d: 'Hep en küçük sayıya vur; 9’u cebe atan alır. Hızlı biter', ic: 'zap' }, { v: 'h', t: 'Hüner', d: 'Aynı numarayı ikiniz de tek vuruşta deneyin', ic: 'wand-sparkles' }] },
     { key: 'tur', label: 'Kaç el?', def: 3, items: [{ v: 1, t: 'Tek el', d: 'Hüner modunda 4 numara' }, { v: 3, t: '3 el', d: 'İki el alan kazanır; Hüner’de 8 numara' }, { v: 5, t: '5 el', d: 'Üç el alan kazanır; Hüner’de 12 numara' }] },
     { key: 'nisan', label: 'Nişan çizgisi', def: 'normal', items: [{ v: 'uzun', t: 'Uzun', d: 'Topun yolu ve bant dönüşü görünür' }, { v: 'normal', t: 'Normal', d: 'Topun gideceği yön görünür' }, { v: 'usta', t: 'Usta', d: 'Yalnız ıstakanın ucu: açıyı sen gör' }] },
     { key: 'muz', label: 'Muziplik', def: 'acik', items: [{ v: 'acik', t: 'Açık', d: 'Sıra ondayken öpücük at, ışığı kıs, kediyi sal', ic: 'smile' }, { v: 'kapali', t: 'Kapalı', d: 'Yalnız bilardo', ic: 'target' }] },

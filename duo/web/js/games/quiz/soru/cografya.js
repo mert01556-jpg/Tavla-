@@ -113,4 +113,14 @@ export default `
 3|Portekizcenin resmî dil olduğu Afrika ülkesi hangisidir?|Angola|Senegal|Kenya|Mısır
 2|Meksika’da resmî işlerde ve günlük yaşamda ağırlıkla hangi dil konuşulur?|İspanyolca|Portekizce|İngilizce|Fransızca
 2|Brezilya’da hangi dil konuşulur?|Portekizce|İspanyolca|İtalyanca|Fransızca
+3|Dünya’nın merkezine en uzak zirve hangi dağdadır?|Chimborazo|Everest|Kilimanjaro|K2|Ekvator’daki şişkinlik sayesinde Everest’i geçer.
+3|Adı “-stan” ile biten en büyük ülke hangisidir?|Kazakistan|Pakistan|Afganistan|Özbekistan
+2|Sürekli akan hiçbir nehri olmayan ülke hangisidir?|Suudi Arabistan|Irak|Mısır|Suriye
+3|Dünya’nın en kuzeydeki ülke başkenti hangisidir?|Reykjavik|Oslo|Helsinki|Stockholm
+3|ABD, Alaska’yı hangi ülkeden satın almıştır?|Rusya|Kanada|İngiltere|İspanya
+2|Paskalya Adası neyiyle ünlüdür?|Dev taş heykelleriyle|Pembe kumuyla|Buz mağaralarıyla|Tavşanlarıyla
+3|Paskalya Adası hangi ülkeye bağlıdır?|Şili|Peru|Fransa|Ekvador
+3|İstanbul ile yaklaşık aynı enlemde olan şehir hangisidir?|New York|Londra|Kahire|Berlin
+2|Lut Gölü’nde (Ölü Deniz) neden kolayca batılmaz?|Suyu çok tuzludur|Suyu çok soğuktur|Çok sığdır|Dibinden hava çıkar
+3|Fransa’nın en uzun kara sınırı hangi ülkeyledir?|Brezilya|İspanya|Almanya|Belçika|Güney Amerika’daki Fransız Guyanası sayesinde.
 `;

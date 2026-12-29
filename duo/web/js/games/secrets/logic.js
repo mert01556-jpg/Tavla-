@@ -5,7 +5,7 @@
 //   r.<i>.A / r.<i>.B        o rolün i. kartta yaptığı her şey (tek nesne, tek yazar)
 import { CARDS, fill, pileOf } from './cards.js';
 import { cark, DON } from './ceza.js';
-export const PASS = 3, SWAP = 2, WIN = .3, TWO = .62, THREE = .82;
+export const PASS = 3, SWAP = 2, MEYDAN = 2, WIN = .3, TWO = .62, THREE = .82;
 export const other = r => r === 'A' ? 'B' : 'A';
 const RPS = { t: 'm', k: 't', m: 'k' }; // taş makası, kâğıt taşı, makas kâğıdı yener
 
@@ -44,8 +44,16 @@ export class Logic {
   // ---------- seri ve cesaret ----------
   /** i. kartla birlikte üst üste kaç kart pas geçilmeden bitti */
   seri(i = this.idx) { let s = 0; const n = Math.min(i, (this.plan?.n || 0) - 1); for (let j = 0; j <= n; j++) { const st = this.stage(j); if (st !== 'done') { if (st === 'ceza') s = 0; break; } s = this.rec(j, 'A').pass || this.rec(j, 'B').pass ? 0 : s + 1; } return s; }
+  // ---------- meydan okuma ----------
+  /** Kalan meydan okuma hakkı (oturum başına MEYDAN) */
+  meydanlar(role = this.me) { let s = 0; const n = this.plan?.n || 0; for (let i = 0; i < n; i++) if (this.rec(i, role).mo != null) s++; return Math.max(0, MEYDAN - s); }
+  /** i. kartta geçerli meydan okuma var mı? Pasla aynı anda (sonra) basılan sayılmaz. */
+  meydanli(i) { if (!this.plan?.cz || this.plan.slots[i] !== 'q') return false; const P = this.performer(i), a = this.rec(i, P), mo = this.rec(i, other(P)).mo; return mo != null && (a.pt == null || mo < a.pt); }
+  /** Bekleyen partner: “Yapamazsın!” Yaparsa yapana, pas geçerse meydan okuyana +2 cesaret */
+  meydan() { const i = this.idx; if (!this.meydanOlur()) return false; this.put(i, { mo: +this.ctx.time().toFixed(2) }); return true; }
+  meydanOlur() { const i = this.idx; return !!this.plan?.cz && this.stage() === 'answer' && !this.mine && this.card(i)?.type === 'c' && this.rec(i, this.me).mo == null && this.meydanlar() > 0; }
   /** Cesaret puanı: doğruluk kartı derinliği kadar, cesaret kartı bir fazlası, kalbi eriten cevap +1, düello +2 */
-  cesur(role) { const p = this.plan; let s = 0; if (!p) return 0; for (let i = 0; i <= Math.min(this.idx, p.n - 1); i++) { if (this.stage(i) !== 'done') continue; const t = p.slots[i]; if (t === 'q' && this.performer(i) === role) { if (this.rec(i, role).pass) continue; const c = this.card(i); s += c.depth + (c.type === 'c' ? 1 : 0) + (this.rec(i, other(role)).rate === 3 ? 1 : 0); } else if (t === 'm' && this.winner(i) === role) s += 2; } return s; }
+  cesur(role) { const p = this.plan; let s = 0; if (!p) return 0; for (let i = 0; i <= Math.min(this.idx, p.n - 1); i++) { if (this.stage(i) !== 'done') continue; const t = p.slots[i]; const md = this.meydanli(i); if (t === 'q' && this.performer(i) !== role) { if (md && this.rec(i, other(role)).pass) s += 2; } else if (t === 'q') { if (this.rec(i, role).pass) continue; const c = this.card(i); s += (md ? 2 : 0) + c.depth + (c.type === 'c' ? 1 : 0) + (this.rec(i, other(role)).rate === 3 ? 1 : 0); } else if (t === 'm' && this.winner(i) === role) s += 2; } return s; }
   // ---------- düello ----------
   duelStart(i) { const a = this.rec(i, 'A').rd, b = this.rec(i, 'B').rd; return a != null && b != null ? Math.max(a, b) + 3.4 : null; }
   rpsScore(i) { const a = this.rec(i, 'A').du || '', b = this.rec(i, 'B').du || ''; let A = 0, B = 0; const n = Math.min(a.length, b.length); for (let k = 0; k < n; k++) { if (RPS[a[k]] === b[k]) A++; else if (RPS[b[k]] === a[k]) B++; if (A === 2 || B === 2) break; } return { A, B, n, a, b }; }

@@ -44,4 +44,26 @@ export default `
 2|Soğuktan sıcağa sırala|Mutlak sıfır|Buz|İnsan vücudu|Kaynar su
 2|Sayıca azdan çoğa sırala (sahadaki takım)|Basketbol|Voleybol|Hentbol|Futbol|5, 6, 7, 11
 2|Eskiden yeniye sırala (insanlık)|Taş Devri|Tunç Devri|Demir Devri|Uzay Çağı
+2|Alçaktan yükseğe sırala (kuleler)|Kız Kulesi|Galata Kulesi|Eyfel Kulesi|Burj Khalifa
+2|Eskiden yeniye sırala (iletişim)|Telgraf|Telefon|Televizyon|Web sitesi
+2|Eskiden yeniye sırala (sosyal ağlar)|Facebook|Twitter|Instagram|TikTok|2004, 2006, 2010, 2016
+2|Eskiden yeniye sırala (oyunlar)|Pong|Pac-Man|Tetris|Minecraft
+2|Kısa ömürlüden uzuna sırala|Karasinek|Kedi|İnsan|Grönland köpek balığı|Bu köpek balığı yüzyıllarca yaşar.
+2|Dünya’ya yakından uzağa sırala|Ay|Güneş|Neptün|Kutup Yıldızı
+1|Kısadan uzuna sırala (koşular)|100 metre|400 metre|5.000 metre|Maraton
+3|Acısı azdan çoğa sırala|Dolmalık biber|Jalapeno|Habanero|Saf kapsaisin
+3|Doğumlarına göre sırala (ressamlar)|Leonardo da Vinci|Rembrandt|Van Gogh|Picasso|1452, 1606, 1853, 1881
+3|Doğumlarına göre sırala (besteciler)|Bach|Mozart|Chopin|Çaykovski|1685, 1756, 1810, 1840
+3|Eskiden yeniye sırala (camiler)|Süleymaniye|Selimiye|Sultanahmet|Ortaköy|1557, 1575, 1616, 1850’ler
+2|Eskiden yeniye sırala (uygarlıklar)|Sümerler|Hititler|Roma İmparatorluğu|Osmanlı
+3|Cumhurbaşkanlarını göreve geliş sırasıyla diz|Atatürk|İsmet İnönü|Celâl Bayar|Cemal Gürsel
+3|Açılış sırasıyla diz (köprüler)|15 Temmuz Şehitler|Fatih Sultan Mehmet|Yavuz Sultan Selim|1915 Çanakkale|1973, 1988, 2016, 2022
+3|Evlilik yıl dönümlerini sırala|Kâğıt|Gümüş|Altın|Elmas|1, 25, 50 ve 60. yıl
+1|Geleneksel sırasıyla diz|Kız isteme|Nişan|Kına gecesi|Düğün
+2|Sessizden gürültülüye sırala|Fısıltı|Sohbet|Elektrikli süpürge|Jet motoru
+3|Kısadan uzuna sırala (akarsular)|Sakarya|Kızılırmak|Fırat|Nil
+3|Uydu sayısı azdan çoğa sırala|Merkür|Dünya|Mars|Jüpiter|0, 1, 2 ve onlarca
+2|Eskiden yeniye sırala (Türk sineması)|Hababam Sınıfı|Eşkıya|G.O.R.A.|Ayla|1975, 1996, 2004, 2017
+2|Masalın sırasıyla diz (Kırmızı Başlıklı Kız)|Evden çıkış|Ormanda kurt|Büyükannenin evi|Avcının gelişi
+1|Çay demleme sırasıyla diz|Suyu kaynat|Çayı at, suyu dök|Demlenmesini bekle|Bardağa doldur
 `;

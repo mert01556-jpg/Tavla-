@@ -100,8 +100,15 @@ Menüde “Yarış” sekmesi (bölüm 0, `params:{yaris:1|3|5}` = tur sayısı)
 | `yaris.js` | Yarış mantığı: labirent üretimi, tur, puan, güçler |
 | `yarisgor.js` | Yarış görünümü ve HUD |
 | `guc.js` | Güç tanımları ve simgeleri |
-| `soz.js` | Atışma sözleri (birlikte 12, yarış 13 an) |
+| `soz.js` | Atışma sözleri (birlikte 12, yarış 14 an) |
+| `gen/yaris.mjs` | Ekransız yarış denemesi: `node gen/yaris.mjs [maç] [gecikmeMs] [B hızı]`; takılma, skor farkı, geri dönüş ve güç sayımı yazar |
 | `menu.js` | “Birlikte” ve “Yarış” sekmeleri |
 
-Birlikte oynanan bölümlerin sonucunda kimin daha çok harf topladığı ve kimin daha az tökezlediği dostça gösterilir.
+**Kapan** (beşinci güç): bulunduğun taşa tuzak kurar (en çok 2 açık tuzak). Yalnız kuran görür; rakip arada bir soluk yeşil bir pırıltı seçer, basarsa 1,7 sn takılır. Anahtarlar: `tz.<rol>` kurulan tuzaklar, `ty.<rol>` basılan tuzaklar.
+
+**Dokunma sınırı:** yarışta taşa dokunmak yalnız 5 adım içinde yol bulur; daha uzağa dokununca yalnız o yöne koşulur. Uzaktaki harfe dokunmak labirenti çözmesin diye.
+
+**Hakem payı:** kalbe varışlar 1 sn beklenerek karşılaştırılır, gecikmesi yüksek telefon haksız kaybetmez.
+
+Birlikte oynanan bölümlerin sonucunda en hızlı toplayan kutuda; daha çok yol açan ve daha az tökezleyen sonuç cümlesinde dostça anılır (kutular tek satırda kalır, kısa ekranda başlık kesilmez).
 Menü görselleri `assets/games/maze/b-<biyom>.webp` oyunun kendi sahnesinden alınmıştır.

@@ -76,7 +76,7 @@ export default `
 3|İlk Roma imparatoru kimdir?|Augustus|Jül Sezar|Neron|Trajan
 1|Kleopatra hangi ülkenin kraliçesiydi?|Mısır|Yunanistan|Pers|Roma
 3|Filleriyle Alpleri aşan komutan kimdir?|Hannibal|Sezar|Spartaküs|Pirus
-2|Roma’da köle isyanına önderlik eden gladyatör kimdir?|Spartaküs|Crixus|Brutus|Maximus
+2|Roma’da köle isyanına önderlik eden gladyatör kimdir?|Spartaküs|Kommodus|Brutus|Maximus
 2|MS 79’da Vezüv’ün küllerine gömülen kent hangisidir?|Pompeii|Kartaca|Atina|Efes
 3|Napolyon son büyük savaşını nerede kaybetmiştir?|Waterloo|Austerlitz|Trafalgar|Leipzig
 3|Napolyon hangi adada ölmüştür?|Saint Helena|Elba|Korsika|Sicilya
@@ -104,4 +104,15 @@ export default `
 3|Aztek uygarlığının başkenti bugünkü hangi şehrin yerindedir?|Meksiko|Lima|Bogota|Havana
 2|“Rönesans” hangi ülkede başlamıştır?|İtalya|Fransa|İngiltere|Hollanda
 2|Fatih’in gemileri karadan yürüterek indirdiği yer neresidir?|Haliç|Marmara Adası|Tuna|Çanakkale
+3|“Yüz Yıl Savaşları” gerçekte kaç yıl sürmüştür?|116|100|99|81
+1|Truva Savaşı’nı bitirdiği anlatılan hile nedir?|Tahta at|Gizli tünel|Sahte bayrak|Yalancı elçi
+3|Kahve ve tütün yasağıyla anılan padişah kimdir?|IV. Murad|III. Ahmed|II. Selim|II. Bayezid
+3|Osmanlı ilk dış borcunu hangi savaş sırasında almıştır?|Kırım Savaşı|Balkan Savaşları|Trablusgarp Savaşı|I. Dünya Savaşı
+2|Roma’nın büyük yangınıyla adı anılan imparator kimdir?|Neron|Augustus|Trajan|Hadrianus
+3|Kundaktaki bebeğiyle cepheye mermi taşıyan Kastamonulu kahraman kimdir?|Şerife Bacı|Nene Hatun|Kara Fatma|Halide Onbaşı
+3|Nene Hatun hangi şehrin savunmasıyla anılır?|Erzurum|Gaziantep|Çanakkale|Edirne
+2|Antik Mısır’da kutsal sayılıp mumyalanan evcil hayvan hangisidir?|Kedi|Tavşan|Tavuk|Hamster
+2|14. yüzyılda Avrupa’yı kasıp kavuran salgın hangisidir?|Veba|Kolera|Çiçek|Grip
+2|II. Mehmed İstanbul’u fethettiğinde kaç yaşındaydı?|21|17|29|35
+3|“Mona Lisa” 1911’de çalınınca sorguya çekilen ünlü ressam kimdir?|Pablo Picasso|Claude Monet|Salvador Dalí|Henri Matisse|Suçsuzdu, tabloyu müzenin eski bir çalışanı almıştı.
 `;

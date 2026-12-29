@@ -12,6 +12,7 @@
 // Oyunlar için:  const s = await voice.openMic({music, hold}); … voice.analyser (fftSize 2048) … voice.releaseMic({music, hold})
 //    music: gürültü bastırma ve otomatik kazanç kapanır (şarkı, perde)     hold: bu sırada sesin partnere gitmez (sesli not kaydı)
 //    releaseMic'e openMic'teki seçeneklerin aynısı verilir. Hat açıkken de mikrofon ortaktır, ikinci kez izin istenmez.
+// voice.partnerCall  partner telefonla görüşüyor (hat o bitince kendiliğinden açılır), olay 'call'
 // Olaylar: 'change' (durum, partner, yol, kalite)   'state' (yeni, eski)   'talk' (partner konuşuyor mu; müzik buna göre kısılır)
 // Ayar: local 'voiceAuto' (varsayılan açık; ?dev'de kapalı, ?dev&ses ile açık), local 'volVoice' 0..1. Arayüz: voice-ui.js
 import { Emitter, clamp } from './util.js';
@@ -32,10 +33,11 @@ class Voice extends Emitter {
     this.on_ = false; this.users = 0; this.raw = 0; this.holds = 0; this.perm = null; this.state = 'off'; this.path = null; this.quality = { bars: 0, label: LABEL[0], path: null }; this.partnerOn = false; this.partnerWhy = null; this.held = false; this.err = null; this._pt = false; this._pu = 0; this._mu = 0; this._bad = 0;
     this.muted = !this.auto || now() - local.get('voiceMute', 0) < MUTE_KEEP; // yeniden açılışta susturma korunur, saatler sonra unutulup kalmaz
     session.on('stream', s => this._remote(s)); session.on('link', l => this._link(l)); if (session.link) this._link(session.link);
-    session.on('online', () => { this._bg = false; this._tell(true); this._sync(); }); session.on('offline', () => { this.remoteLevel = 0; this.partnerOn = false; this.partnerWhy = null; this.peerRelay = undefined; this._sync(); });
-    session.on('rtc', v => { if (v) this.relay?.flush(); this._route(); }); session.on('unpaired', () => this._sync()); session.on('partner', () => this.emit('change'));
+    session.on('online', () => { this._bg = false; this._tell(true); this._sync(); }); session.on('offline', () => { this.remoteLevel = 0; this.partnerOn = false; this.partnerWhy = null; this.partnerCall = false; this.peerRelay = undefined; this._sync(); });
+    session.on('rtc', v => { if (v) this.relay?.flush(); this._route(); }); session.on('unpaired', () => this._sync()); session.on('paired', () => { this.muted = !this.auto; local.set('voiceMute', 0); this._sync(); }); // eşleşmeyi kaldırırken kapanan mikrofon yeni eşleşmede susuk başlamasın
+    session.on('partner', () => this.emit('change'));
     session.onMsg('mic', v => { this.partnerOn = v === true || v === 1; if (this.partnerOn) this.partnerWhy = null; this.emit('change'); });
-    session.onMsg('vx', d => { if (!d || typeof d !== 'object') return; this.partnerWhy = typeof d.why === 'string' ? d.why : null; this.peerRelay = !!d.relay; this._bg = d.why === 'bg'; if (d.hi) this._tell(false); this._sync(); });
+    session.onMsg('vx', d => { if (!d || typeof d !== 'object') return; this.partnerWhy = typeof d.why === 'string' ? d.why : null; this.peerRelay = !!d.relay; this._bg = d.why === 'bg'; if (this.partnerCall !== !!d.call) { this.partnerCall = !!d.call; this.emit('call', this.partnerCall); } if (d.hi) this._tell(false); this._sync(); });
     local.on('voiceAuto', v => { this.muted = !v; local.set('voiceMute', 0); this._sync(); }); local.on('volVoice', v => this.setVolume(v)); store.on('sameRoom', (v, remote) => { this._roomWas = this.room; this._sync(); if (remote) this.emit('room', this.room); });
     document.addEventListener('visibilitychange', () => this._visible()); addEventListener('pageshow', () => this._visible()); addEventListener('pagehide', () => { this._close(true); });
     for (const ev of ['pointerup', 'click', 'keydown']) addEventListener(ev, () => { if (this.ac && this.ac.state === 'suspended' && !document.hidden) this.ac.resume().catch(() => {}); if (this.el?.paused && this.el.srcObject) this.el.play().catch(() => {}); }, { capture: true, passive: true });
@@ -127,7 +129,7 @@ class Voice extends Emitter {
     const s = this._calc(), old = this.state; this.state = s; this._out(); this._tell(); const sig = [s, this.path, this.partnerOn, this.partnerWhy, this.quality.bars, this.room, this.perm].join(); if (s !== old) this.emit('state', s, old); if (sig !== this._sig) { this._sig = sig; this.emit('change'); }
   }
   /** Partnere mikrofon durumu. İlk sürüm yalnız 'mic' (bool) anlar. */
-  _tell(hi) { if (!session.online) return; const on = this.enabled, w = this._why(), why = on ? null : w === 'bg' || w === 'call' ? 'bg' : w || (this.state === 'denied' ? 'denied' : this.state === 'ask' ? 'ask' : null), sig = on + '|' + why + '|' + !!this.relayOk; if (hi === undefined && sig === this._told) return; this._told = sig; session.send('mic', on); session.send('vx', { why: why === 'away' ? null : why, relay: this.relayOk ? 1 : 0, hi: hi ? 1 : 0 }); }
+  _tell(hi) { if (!session.online) return; const on = this.enabled, w = this._why(), why = on ? null : w === 'bg' || w === 'call' ? 'bg' : w || (this.state === 'denied' ? 'denied' : this.state === 'ask' ? 'ask' : null), sig = on + '|' + why + '|' + !!this.relayOk + this.held; if (hi === undefined && sig === this._told) return; this._told = sig; session.send('mic', on); session.send('vx', { why: why === 'away' ? null : why, relay: this.relayOk ? 1 : 0, hi: hi ? 1 : 0, call: this.held ? 1 : undefined }); }
   _visible() {
     if (document.hidden) { if (this._opening) return; this._close(true); this._sync(); this.ac?.suspend().catch(() => {}); return; }
     this._retry = 0; this._bad = 0; this.ac?.resume().catch(() => {}); if (this.perm === 'none') this.perm = null; this._perm().then(() => { if (this.users && !this.stream) this._get().catch(e => this._fail(e)); this._sync(); });
@@ -180,10 +182,15 @@ class Voice extends Emitter {
     if (!this.enabled || !this.partnerOn || this.users) { this._ev = null; return; } const t = this._lt, E = this._ev ||= { t: 0, m: [], r: [], h: 0, c: 0, chk: t };
     const peak = w => { let k = 0, s = 0; for (let i = 6; i < 128; i++) { s += w[i]; if (w[i] > w[k]) k = i; } return w[k] > 205 && w[k] - s / 122 > 75 && a > .12 && r > .12 ? k : -1; }, p1 = peak(this.wave), p2 = peak(this.remoteWave);
     if (p1 > 0 && Math.abs(p1 - p2) <= 1) { E.h ||= t; if (t - E.h > 1600) { E.h = 0; this._soft = t + 6000; this._out(); return this._near('howl'); } } else if (E.h && t - (E.hl || 0) > 250) E.h = 0; if (p1 > 0 && Math.abs(p1 - p2) <= 1) E.hl = t;
-    if (t - E.t < 50) return; E.t = t; E.m.push(a); E.r.push(r); if (E.m.length > 120) { E.m.shift(); E.r.shift(); } if (E.m.length < 100 || t - E.chk < 1000) return; E.chk = t;
-    const dev = x => { const m = x.reduce((s, v) => s + v, 0) / x.length; return [m, Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / x.length)]; }, [ma, sa] = dev(E.m), [mb, sb] = dev(E.r); if (sa < .035 || sb < .035) { E.c = 0; return; } let best = 0;
-    for (let L = -16; L <= 16; L++) { let s = 0, n = 0; for (let i = Math.max(0, -L); i < E.m.length && i + L < E.r.length; i++) { s += (E.m[i] - ma) * (E.r[i + L] - mb); n++; } best = Math.max(best, s / n / (sa * sb)); }
-    E.c = best > .8 ? E.c + 1 : Math.max(0, E.c - 1); if (E.c >= 4) { E.c = 0; this._near('echo'); }
+    // Yan yanayken iki mikrofon da ikinizi duyar: benim duyduğum her şey 0,1–1 sn sonra partnerden de gelir. Ses düzeyleri değil biçimi (log) kıyaslanır.
+    // Uzaktayken kötü yankı önleme bunu taklit edemesin: kendi hoparlörümün sızıntısı ters yönde gecikir, partnerinki belirgin kısık döner (kazanç koşulu).
+    E.a = Math.max(E.a || 0, a); E.b = Math.max(E.b || 0, r); if (t - E.t < 50) return; E.t = t; const lg = x => Math.log(Math.max(x, .015) / .015); E.m.push(lg(E.a)); E.r.push(lg(E.b)); E.a = E.b = 0;
+    if (E.m.length > 140) { E.m.shift(); E.r.shift(); } if (E.m.length < 100 || t - E.chk < 1000) return; E.chk = t; const M = E.m, R = E.r, n = M.length; let best = 0, gain = 0, lag = 0;
+    for (let L = 2; L <= 20; L++) {
+      const k = n - L; let x = 0, y = 0, xx = 0, yy = 0, xy = 0, g = 0, gn = 0; for (let i = 0; i < k; i++) { const u = M[i], w = R[i + L]; x += u; y += w; xx += u * u; yy += w * w; xy += u * w; if (u > 1.9) { g += w - u; gn++; } }
+      const va = xx / k - (x / k) ** 2, vb = yy / k - (y / k) ** 2; if (va < .2 || vb < .2 || gn < 12) continue; const c = (xy / k - x * y / k / k) / Math.sqrt(va * vb); if (c > best) { best = c; gain = g / gn; lag = L; }
+    }
+    E.best = best; E.gain = gain; const hit = best > .68 && gain > -1.5; E.c = !hit ? Math.max(0, E.c - 1) : Math.abs(lag - E.lag) <= 2 ? E.c + 1 : 1; if (hit) E.lag = lag; if (E.c >= 5) { E.c = 0; this._near('echo'); }
   }
   _near(why) { const t = now(); if (t < (local.get('nearNo', 0)) || t - (this._nearAt || 0) < 12e5 && why !== 'howl' || t - (this._nearAt || 0) < 15000) return; this._nearAt = t; this.emit('near', why); }
 }

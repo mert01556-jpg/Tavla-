@@ -9,8 +9,8 @@ export const ORTU = [['yesil', 'Zümrüt', '#1a7c52'], ['bordo', 'Nar', '#8e1f38
 
 export const setup = {
   options: [
-    { key: 'hedef', label: 'Kaçta biter?', def: 51, items: [{ v: 1, t: 'Tek el', d: 'Tek dağıtımda hızlı hesaplaşma' }, { v: 51, t: '51', d: 'İki üç el, kahve arası boyunda' }, { v: 101, t: '101', d: 'Klasik uzunluk, geri dönüşlere yer var' }, { v: 151, t: '151', d: 'Uzun gece, büyük masa' }] },
-    { key: 'tarz', label: 'Nasıl oynansın?', def: 'klasik', items: [{ v: 'klasik', t: 'Klasik', d: 'Eşini at, yeri topla', ic: 'layers' }, { v: 'hileli', t: 'Hileli', d: 'Kartı kapalı atıp “Eşi bende” diyebilirsin. İnanmayan “Yalan!” der', ic: 'eye-off' }] },
+    { key: 'hedef', label: 'Ne kadar sürsün?', def: 51, items: [{ v: 1, t: 'Tek el', d: 'Tek dağıtımda hızlı hesaplaşma' }, { v: 51, t: 'Kısa', d: 'Klasikte 51, hilelide 101 puan' }, { v: 101, t: 'Orta', d: 'Klasikte 101, hilelide 201 puan' }, { v: 151, t: 'Uzun', d: 'Klasikte 151, hilelide 301 puan' }] },
+    { key: 'tarz', label: 'Nasıl oynansın?', def: 'klasik', items: [{ v: 'klasik', t: 'Klasik', d: 'Eşini at, yeri topla', ic: 'layers' }, { v: 'hileli', t: 'Hileli', d: 'Kartı kapalı atıp “Eşi bende” diyebilirsin. İnanmayan “Yalan!” der', ic: 'eye-off' }, { v: 'kahve', t: 'Kahvehane', d: 'Hile serbest. Her elin ayrı kuralı var, geride kalan seçer', ic: 'dices' }] },
     { key: 'yardim', label: 'Hafıza yardımı', def: 'acik', items: [{ v: 'acik', t: 'Açık', d: 'Çıkanlar sayılır, alan kart parlar', ic: 'lightbulb' }, { v: 'kapali', t: 'Kapalı', d: 'Her şey aklında; unutan yanar', ic: 'flame' }] },
   ],
   extra(el, api) {

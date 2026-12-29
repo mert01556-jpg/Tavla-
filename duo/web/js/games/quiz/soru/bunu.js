@@ -101,4 +101,14 @@ export default `
 2|Meke Gölü’nün eşsiz görünümü neden kaynaklanır?|Krater içindeki krater gölü olmasından|İnsan yapımı olmasından|Buzdan oluşmasından|Yer altında olmasından
 2|“Dünya’nın nazar boncuğu” diye anılan göl hangisidir?|Meke Gölü|Tuz Gölü|Abant|Salda
 1|“Türkiye’nin Maldivleri” denen beyaz kumlu göl hangisidir?|Salda|Van|İznik|Sapanca
+2|İsviçre’de yalnız kalmasın diye tek başına beslenmesi yasak olan hayvan hangisidir?|Kobay|Kedi|Kaplumbağa|Tavuk
+2|Sevdiğine sarılınca salgılanan “bağlanma hormonu” hangisidir?|Oksitosin|Adrenalin|İnsülin|Melatonin
+2|Eşine bağlılığıyla aşkın simgesi olan kuş hangisidir?|Kuğu|Guguk|Karga|Tavus kuşu
+2|Yüzük neden dördüncü parmağa takılır, eski inanç ne der?|Oradan kalbe giden bir damar vardır|En güçlü parmak odur|Uğursuzluğu orası çeker|En kısa parmak odur
+3|Japonya’da Sevgililer Günü’nde geleneksel olarak kim çikolata verir?|Kadınlar erkeklere|Erkekler kadınlara|Çocuklar annelerine|Patronlar çalışanlara|Karşılığı bir ay sonra, 14 Mart’ta verilir.
+2|Yetişkin kediler miyavlamayı en çok kime saklar?|İnsanlara|Başka kedilere|Kuşlara|Köpeklere
+3|Astronotlar uzayın kokusunu en çok neye benzetir?|Yanık et ve kızgın metale|Lavantaya|Deniz havasına|Taze ekmeğe
+3|Orta boy pamuk gibi bir bulutta yaklaşık ne kadar su vardır?|Yüzlerce ton|Birkaç kilo|Bir kova|Bir bardak
+1|“İki ayağı bir pabuca girmek” ne demektir?|Telaşa kapılmak|Barışmak|Çok yürümek|Kilo almak
+2|“Pabucu dama atılmak” ne demektir?|Gözden düşmek|Zengin olmak|Evden kaçmak|Dam onarmak
 `;

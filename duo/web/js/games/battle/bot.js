@@ -19,7 +19,7 @@ export function botKur(ctx, view) {
   function tek(id) { const m = dusun({ ...bil() }, C.A, zor, r, { ben: { filo: C.filo, vur: C.vur } }); if (m.w === 'sis') return void ctx.after(sn(1, 2), () => C.sisle(m.i, m.g)); tara(m, id, () => { C.hamle(m.w, m.c); hedef = null; }); }
   function salvo(id) { const b = bil(), l = [], dolu = []; let en = b.en, ilk = dusun(b, C.A, zor, r, { ben: { filo: C.filo, vur: C.vur } }); if (ilk.w === 'sis') return void ctx.after(sn(1, 2), () => C.sisle(ilk.i, ilk.g)); if (SILAH[ilk.w].bilgi) return tara(ilk, id, () => C.hamle(ilk.w, ilk.c));
     for (let q = 0; q < C.A.atis; q++) { let m = q ? dusun({ ...b, en }, C.A, zor, r, { dolu, silahsiz: true }) : ilk; if (!atilir(b.K, m.c) && m.w === 'top' || dolu.includes(m.c)) continue; l.push(m); en -= SILAH[m.w].en; dolu.push(...(m.w === 'bomba' ? arti(m.c, N) : [m.c])); }
-    let k = 0; const adim = () => { if (son !== id) return; if (k < l.length) { gez(l[k++].c); ctx.after(sn(.7, 1.5), adim); } else C.emirVer(l); }; adim(); }
+    let k = 0; const adim = () => { if (son !== id) return; if (k < l.length) { gez(l[k++].c); ctx.after(sn(1.2, 2.6), adim); } else C.emirVer(l); }; adim(); }
   C.on('durum', dusunce);
   ctx.loop((dt, t) => { if (hedef) { const k = 1 - Math.exp(-dt * hiz); u += (hedef.u - u) * k; v += (hedef.v - v) * k; } ctx.state('n', hedef ? { u: +(u + Math.sin(t * 1.7) * .12).toFixed(2), v: +(v + Math.cos(t * 1.3) * .12).toFixed(2), on: 1 } : { on: 0 }); });
   return { start() { C.yenile(); }, pause() {}, resume() {}, destroy() { hedef = null; } };

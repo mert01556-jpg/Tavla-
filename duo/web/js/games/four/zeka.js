@@ -60,19 +60,19 @@ function klasikKok(b, ms, enDer) {
 // ───────── Güçlü oyun: genel arama ─────────
 const AGIRLIK = [0, 1, 6, 34];
 function degG(b, p) { // sıradaki p açısından
-  let s = 0; const q = 3 - p; for (let k = 0; k < 69; k++) { const l = DORT[k]; let a = 0, z = 0; for (let j = 0; j < 4; j++) { const v = b[l[j]]; if (v === p) a++; else if (v) z++; } if (a && z) continue; if (a) { s += AGIRLIK[a]; if (a === 3) { for (let j = 0; j < 4; j++) { const i = l[j]; if (!b[i]) { const c = i / 6 | 0; if (i % 6 === b[YUK + c] && !b[BUZ + c]) s += 400; } } } } else if (z) { s -= AGIRLIK[z]; if (z === 3) for (let j = 0; j < 4; j++) { const i = l[j]; if (!b[i] && i % 6 === b[YUK + (i / 6 | 0)]) s -= 26; } } }
+  let s = 0; const q = 3 - p; for (let k = 0; k < 69; k++) { const l = DORT[k]; let a = 0, z = 0; for (let j = 0; j < 4; j++) { const v = b[l[j]]; if (v === p) a++; else if (v === 3) a = z = 9; else if (v) z++; } if (a && z) continue; if (a) { s += AGIRLIK[a]; if (a === 3) { for (let j = 0; j < 4; j++) { const i = l[j]; if (!b[i]) { const c = i / 6 | 0; if (i % 6 === b[YUK + c] && !b[BUZ + c]) s += 400; } } } } else if (z) { s -= AGIRLIK[z]; if (z === 3) for (let j = 0; j < 4; j++) { const i = l[j]; if (!b[i] && i % 6 === b[YUK + (i / 6 | 0)]) s -= 26; } } }
   for (let r = 0; r < 6; r++) { const v = b[18 + r]; if (v) s += v === p ? 3 : -3; } for (let j = 0; j < 2; j++) { if (b[CEP + p * 2 - 2 + j]) s += 30; if (b[CEP + q * 2 - 2 + j]) s -= 30; } return s;
 }
-const SES = { sessiz: true, guclu: true }, ON = { k: 5, bomba: 2, agir: 3, renk: 4, kaydir: 1, buz: 0 };
+const SES = { sessiz: true, guclu: true }, ON = { cek: 1, k: 5, bomba: 2, agir: 3, renk: 4, kaydir: 1, buz: 0 };
 function araG(b, d, al, be) {
   if ((++dugum & 255) === 0 && saat() > bitis) { dur = true; return 0; } const p = b[SIRA]; if (d <= 0) return degG(b, p); const L = M.hamleler(b); if (!L.length) { const y = b.slice(); M.uygula(y, { t: 'pas' }, SES); return -araG(y, d - 1, -be, -al); }
   // önce tek taşla biten hamleler ve zorunlu kesişler
-  let en = -99999; const V = []; for (const m of L) { const y = b.slice(), e = M.uygula(y, m, SES); if (e.kazanan) { if (m.t !== 'k') continue; return 9000 + d; } const ayni = m.t === 'buz'; V.push({ y, ayni, v0: e.bitti ? 0 : null, s: d > 1 ? (ayni ? degG(y, p) : -degG(y, 3 - p)) + ON[m.t] : ON[m.t] }); }
+  let en = -99999; const V = []; for (const m of L) { const y = b.slice(), e = M.uygula(y, m, SES); if (e.kazanan) { if (e.kazanan === p) { if (m.t !== 'k' && m.t !== 'cek') continue; return 9000 + d; } if (m.t !== 'cek') continue; V.push({ y, v0: -9000 - d, s: -9999 }); continue; } const ayni = m.t === 'buz'; V.push({ y, ayni, v0: e.bitti ? 0 : null, s: d > 1 ? (ayni ? degG(y, p) : -degG(y, 3 - p)) + ON[m.t] : ON[m.t] }); }
   if (d > 1) V.sort((x, y) => y.s - x.s); const enFazla = d > 3 ? 12 : d > 2 ? 16 : 99; for (let i = 0; i < V.length && i < enFazla; i++) { const x = V[i]; const v = x.v0 !== null ? x.v0 : x.ayni ? araG(x.y, d - 1, al, be) : -araG(x.y, d - 1, -be, -al); if (dur) return 0; if (v > en) en = v; if (v > al) al = v; if (al >= be) break; }
   return en;
 }
 function gucluKok(b, ms, enDer) {
-  const p = b[SIRA], L = M.hamleler(b); bitis = saat() + ms; dur = false; dugum = 0; let l = L.map(m => { const y = b.slice(), e = M.uygula(y, m, SES); return { m, y, yok: e.kazanan && m.t !== 'k', d: e.kazanan ? 9999 : e.bitti ? 0 : null, ayni: m.t === 'buz' }; }).filter(x => !x.yok); for (const x of l) x.son = x.d !== null; if (l.some(x => x.d === 9999)) return { list: l.map(x => ({ m: x.m, d: x.d ?? 0 })), der: 1 };
+  const p = b[SIRA], L = M.hamleler(b); bitis = saat() + ms; dur = false; dugum = 0; let l = L.map(m => { const y = b.slice(), e = M.uygula(y, m, SES); return { m, y, yok: e.kazanan && m.t !== 'k' && m.t !== 'cek', d: e.kazanan ? (e.kazanan === p ? 9999 : -9999) : e.bitti ? 0 : null, ayni: m.t === 'buz' }; }).filter(x => !x.yok); for (const x of l) x.son = x.d !== null; if (l.some(x => x.d === 9999)) return { list: l.map(x => ({ m: x.m, d: x.d ?? 0 })), der: 1 };
   let cik = l.map(x => ({ m: x.m, d: x.son ? x.d : x.ayni ? degG(x.y, p) : -degG(x.y, 3 - p) })), der = 0;
   for (let d = 1; d <= enDer; d++) { for (const x of l) { if (!x.son) x.d = x.ayni ? araG(x.y, d - 1, -99999, 99999) : -araG(x.y, d - 1, -99999, 99999); if (dur) break; } if (dur) break; l.sort((x, y) => y.d - x.d); cik = l.map(x => ({ m: x.m, d: x.d })); der = d; if (cik[0].d > 8900) break; }
   return { list: cik, der, dugum };
@@ -82,18 +82,20 @@ function gucluKok(b, ms, enDer) {
 /** Bir tehdidin gözden kaçma payı: çapraz zor görülür, dikey hemen */
 function gorunur(b, i, p) { for (const k of M.GECEN[i]) { const l = DORT[k]; let n = 0; for (const j of l) if (b[j] === p) n++; if (n !== 3) continue; const f = l[1] - l[0]; if (f === 1) return 'dik'; if (f === 6) return 'yatay'; } return 'capraz'; }
 /** b durumunda sıradaki oyuncu için hamle. zor: 'kolay'|'orta'|'zor'. R: 0..1 rastgele üretici. Döner: {m, der, d} */
-export function sec(b, { guclu = false, zor = 'orta', R = Math.random, ms } = {}) {
-  const p = b[SIRA], q = 3 - p, L = M.hamleler(b, guclu).filter(m => m.t === 'k' || M.gecerli(b, m)); if (!L.length) return { m: { t: 'pas' } }; const kon = L.filter(m => m.t === 'k'), n = b.slice(0, 42).reduce((a, v) => a + (v ? 1 : 0), 0);
+export function sec(b, { guclu = false, zor = 'orta', R = Math.random, ms, sis } = {}) {
+  if (sis?.length) { const u = { kolay: .20, orta: .08, zor: .015 }[zor]; b = b.slice(); sis.forEach((i, k) => { if (b[i] && b[i] < 3 && R() < u * (1.4 - .8 * k / sis.length)) b[i] = 3 - b[i]; }); } // sisli elde eski taşların sahibini karıştırabilir
+  const p = b[SIRA], q = 3 - p, L = M.hamleler(b, guclu).filter(m => m.t === 'k' || M.gecerli(b, m)); if (!L.length) return { m: { t: 'pas' } }; const kon = L.filter(m => m.t === 'k'), n = b.slice(0, 42).reduce((a, v) => a + (v ? 1 : 0), 0), genel = guclu || !!b[M.CEKME] || b.slice(0, 42).includes(3);
   const K = { kolay: { ben: { dik: .96, yatay: .9, capraz: .66 }, o: { dik: .9, yatay: .78, capraz: .42 } }, orta: { ben: { dik: 1, yatay: 1, capraz: .95 }, o: { dik: 1, yatay: .98, capraz: .86 } }, zor: null }[zor];
   if (K) { // gözüyle gören oyuncu: bazen kaçırır
     for (const [kim, k] of [[p, 'ben'], [q, 'o']]) { const g = M.tehdit(b, kim).filter(t => t.oynanir), gor = g.filter(t => R() < K[k][gorunur(b, t.i, kim)]); if (gor.length) return { m: { t: 'k', c: gor[R() * gor.length | 0].c }, der: 1 }; }
   }
   if (zor === 'kolay') { // kabaca ortayı sever, kendi üçlüsünü kurmak ister, altına oynayınca rakibe yol açtığını her zaman görmez
     if (guclu && L.length > kon.length && R() < .3) { const g = L.filter(m => m.t !== 'k' && m.t !== 'buz'); if (g.length) return { m: g[R() * g.length | 0], der: 0 }; }
+    if (b[M.CEKME] && (!kon.length || R() < .13)) { const g = L.filter(m => m.t === 'cek' && M.uygula(b.slice(), m, SES).kazanan !== q); if (g.length) return { m: g[R() * g.length | 0], der: 0 }; }
     const s = kon.map(m => { const y = b.slice(); M.uygula(y, m, SES); let v = [0, 2, 4, 6, 4, 2, 0][m.c] * .7 + R() * 11; const i = M.hucre(m.c, b[YUK + m.c]); v += M.ucler(y, i).length * 5; if (M.tehdit(y, q).some(t => t.oynanir) && R() < .6) v -= 14; return { m, v }; }).sort((x, y) => y.v - x.v); return { m: (s[0] || { m: L[0] }).m, der: 1 }; }
-  if (zor === 'zor' && !guclu && n < 2 && R() < .85) return { m: { t: 'k', c: 3 }, der: 0 };
-  let r; if (guclu) { r = gucluKok(b, ms ?? (zor === 'zor' ? 1100 : 350), zor === 'zor' ? 7 : 3); } else { r = klasikKok(b, ms ?? (zor === 'zor' ? 1000 : 260), zor === 'zor' ? 42 : 5); r.list = r.list.map(x => ({ m: { t: 'k', c: x.c }, d: x.d })); }
-  const l = r.list, en = l.reduce((a, x) => Math.max(a, x.d), -1e9); const pay = zor === 'zor' ? (n < 8 ? 2 : 0) : guclu ? 26 : 9; // yakın değerler arasında çeşitlilik
+  if (zor === 'zor' && !genel && n < 2 && R() < .85) return { m: { t: 'k', c: 3 }, der: 0 };
+  let r; if (genel) { r = gucluKok(b, ms ?? (zor === 'zor' ? 1100 : 350), zor === 'zor' ? (guclu ? 7 : 11) : guclu ? 3 : 4); } else { r = klasikKok(b, ms ?? (zor === 'zor' ? 1000 : 260), zor === 'zor' ? 42 : 5); r.list = r.list.map(x => ({ m: { t: 'k', c: x.c }, d: x.d })); }
+  const l = r.list, en = l.reduce((a, x) => Math.max(a, x.d), -1e9); const pay = zor === 'zor' ? (n < 8 ? 2 : 0) : genel ? 26 : 9; // yakın değerler arasında çeşitlilik
   let sc = l.filter(x => x.d >= en - pay && (en < 900 ? x.d > -900 || en <= -900 : x.d === en)); if (!sc.length) sc = l.filter(x => x.d === en); const x = sc[R() * sc.length | 0]; return { m: x.m, der: r.der, d: x.d, dugum: r.dugum };
 }
 export { klasikKok as _kok };

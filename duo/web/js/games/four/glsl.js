@@ -33,7 +33,7 @@ void main(){ vec2 g=vec2(vP.x+3.5,vP.y-uB); vec2 s=vE.xy/vE.z*.42; vec2 h=fract(
 /** Taş: içi ışıyan cam. aS: (kabartma no, A→B renk, parlama, karartma)  aT: (altın, buz, beyaz patlama, saydamlık) */
 export const TAS_V = `attribute vec4 aS, aT; varying vec4 vS, vT; varying vec3 vP, vN, vW, vTx, vTy; void main(){ vS=aS; vT=aT; vP=position; mat3 m=mat3(modelMatrix)*mat3(instanceMatrix); vN=normalize(m*normal); vTx=normalize(m*vec3(1.,0.,0.)); vTy=normalize(m*vec3(0.,1.,0.)); vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const TAS_F = ORTAM + `varying vec4 vS, vT; varying vec3 vP, vN, vW, vTx, vTy; uniform sampler2D uAt; uniform float uT; uniform vec3 uA0,uA1,uA2,uB0,uB1,uB2;
-float kab(vec2 p){ vec2 q=clamp(p*.93+.5,0.,1.); float n=floor(vS.x+.5); return texture2D(uAt,(vec2(mod(n,4.),1.-floor(n/4.))+q)/vec2(4.,2.)).r; }
+float kab(vec2 p){ vec2 q=clamp(p*.93+.5,0.,1.); float n=floor(vS.x+.5); return texture2D(uAt,(vec2(mod(n,4.),2.-floor(n/4.))+q)/vec2(4.,3.)).r; }
 void main(){ if(vT.w<.02) discard; vec3 N=normalize(vN), V=normalize(cameraPosition-vW); vec2 p=vP.xy; float r=length(p); float on=smoothstep(.3,.8,abs(normalize(vN).z)); vec2 pp=vec2(p.x*sign(vP.z+1e-4),p.y);
   float k=0.; if(r<.36){ k=kab(pp); float e=.016; vec2 gr=vec2(kab(pp+vec2(e,0.))-kab(pp-vec2(e,0.)),kab(pp+vec2(0.,e))-kab(pp-vec2(0.,e))); N=normalize(N-(vTx*gr.x*sign(vP.z+1e-4)+vTy*gr.y)*.95); }
   float nv=clamp(dot(N,V),0.,1.), fr=pow(1.-nv,3.); vec3 c0=mix(uA0,uB0,vS.y), c1=mix(uA1,uB1,vS.y), c2=mix(uA2,uB2,vS.y);

@@ -57,6 +57,14 @@
 .sf-goals{display:flex;justify-content:center;flex-wrap:wrap;gap:5px 14px;margin:2px 0 10px}.sf-goals span{display:inline-flex;align-items:center;gap:5px;font:600 14px var(--ui);color:#8f9fd8}.sf-goals svg{width:17px;height:17px}.sf-goals .on{color:#fff}.sf-goals .on svg{color:var(--gold);fill:var(--gold)}
 @media(max-height:700px){.sf-light{gap:3px}.sf-hold,.sf-wheel{height:50px}.sf-new{bottom:calc(var(--sb) + 64px);padding:11px 14px 11px 12px}.sf-new p{font-size:14.5px}.sf-goals{margin-bottom:6px}}
 @media(prefers-reduced-motion:reduce){.sf-new,.sf-fail{animation:none}}
-.game[data-game=stars]:has(.at-s.on) .sf-msg{opacity:0;transition:opacity .2s}
+.game[data-game=stars]:has(.at-s.on) .sf-msg{opacity:0;animation:none}
 .sf:has(.sf-new:not([hidden]):not(.bye)) .sf-msg{opacity:0}
 .sf-tools{width:100%}
+
+.sf-lr{display:flex;align-items:center;gap:7px;transition:opacity .5s}.sf.done .sf-lr{opacity:0}
+.sf-lg{display:inline-flex;align-items:center;gap:3px;font:700 14px/1 var(--ui);color:#ffe3a6;text-shadow:0 1px 6px #050820,0 0 2px #050820;font-variant-numeric:tabular-nums}.sf-lg svg{color:var(--gold);fill:var(--gold)}.sf-lg.off{color:#a9b6e6;opacity:.75}.sf-lg.off svg{fill:none;color:#a9b6e6}
+.sf-fp b{font-weight:600;color:#ffe3a6}
+/* Denetim düğmesi yokken tanıtım kartı en alta iner, alttaki yıldızları örtmez */
+.sf-hud:has(.sf-tools:empty) .sf-new{bottom:calc(var(--sb) + 14px)}
+@media(max-height:700px){.sf-rw{-webkit-mask:linear-gradient(rgba(0,0,0,.28) 74px,#000 124px,#000 calc(100% - 170px),transparent calc(100% - 100px));mask:linear-gradient(rgba(0,0,0,.28) 74px,#000 124px,#000 calc(100% - 170px),transparent calc(100% - 100px))}}
+.sf-fr .btn{padding-left:16px;padding-right:16px}.sf-fr .btn.ghost{flex:none}

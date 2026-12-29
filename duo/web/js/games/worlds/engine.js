@@ -1,6 +1,6 @@
 // Oyun motoru: yandan görünüşlü iki kişilik platform. Çizim, DOM ve ağ bilmez; her telefon yalnız kendi karakterini ve kendi sahip olduğu eşyayı yürütür.
 // Birim: 1 kare. (x, y) = ayak ortası, y yukarı. Zamana bağlı her şey t'nin saf fonksiyonudur → otomatik oyuncu geleceği aynı kodla dener.
-export const DT = 1 / 120, G = 28, RUN = 5.4, JUMP = 11.2, CJUMP = 8.3, CW = .54, CH = 1.1, BOX = .43, STUN = 5, CRUM = [.55, 3.4], SYNCW = .9;
+export const DT = 1 / 120, G = 28, RUN = 5.4, JUMP = 11.2, CJUMP = 8.3, CW = .54, CH = 1.1, BOX = .43, STUN = 5, GUARD = 6, CRUM = [.55, 3.4], SYNCW = .9;
 export const opp = r => r === 'A' ? 'B' : 'A';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = k => k * k * (3 - 2 * k), appr = (a, b, d) => a < b ? Math.min(b, a + d) : Math.max(b, a - d), r2 = v => Math.round(v * 100) / 100;
 /** Karo kodları */
@@ -26,7 +26,7 @@ const DIR = { r: [1, 0], l: [-1, 0], u: [0, 1], d: [0, -1] };
 /** Bir telefonun gördüğü dünya. net: {get, set, time, send} (ortak sözlük; anahtarlar dönem numarasıyla ayrılır) */
 export class World {
   constructor(L, net, me, { host = me === 'A' } = {}) {
-    Object.assign(this, { L, net, me, you: opp(me), host, evs: [], fx: null, t: 0 }); this.ep = net.get('ep') | 0; this.sg = {}; this.lit = {}; this.beams = []; this.hist = []; this.press = null; this.last = -1; this.acc = 0; this.over = null; this.dead2 = 0;
+    Object.assign(this, { L, net, me, you: opp(me), host, evs: [], fx: null, t: 0 }); this.ep = net.get('ep') | 0; this.sg = {}; this.lit = {}; this.beams = []; this.hist = []; this.press = null; this.last = -1; this.acc = 0; this.rel = {}; this.yp = ''; this.shT = this.offT = this.flyT = -99; this.over = null; this.dead2 = 0;
     this.c = this.fresh(); this.p = { x: 0, y: 0, vx: 0, vy: 0, f: 1, g: true, on: true, mode: 'ok', hold: null, px: 0 }; const s = this.spawnAt(this.you); this.p.x = this.p.px = s[0]; this.p.y = s[1]; this.phist = []; this.movs = {}; this.crates = []; this.reset(true); this.idle = 0;
   }
   fresh() { const [x, y] = this.spawnAt(this.me); return { x, y, vx: 0, vy: 0, f: 1, g: true, mode: 'ok', ride: null, coy: 0, buf: 0, drop: 0, hold: null, age: 0, jh: false, px: x, cut: false, lx: x, why: '' }; }
@@ -37,14 +37,14 @@ export class World {
   get cp() { return Math.min(this.cpOf('A'), this.cpOf('B')); }
   spawnAt(r) { const n = this.cpOf(r), L = this.L; if (!n) { const s = L.start[r]; return [s[0] + .5, s[1]]; } const c = L.cps.filter(q => q.n === n), q = c.length > 1 ? c[r === 'A' ? 0 : c.length - 1] : c[0]; return [q.x + .5 + (c.length > 1 ? 0 : r === 'A' ? -.22 : .22), q.y]; }
   /** Yeni dönem: bütün düzenekler başa döner */
-  reset(first) { this.ep = this.net.get('ep') | 0; for (const o of [...this.L.movs, ...this.L.scales]) this.movs[o.k] = { p: 0, t: this.t, to: 0 }; this.crates = this.L.crates.map((q, i) => { const s = this.S('c.' + i); return { i, kind: q.kind, x: s ? s[0] : q.x + .5, y: s ? s[1] : q.y, vx: 0, vy: 0, hold: s ? s[2] || null : null, own: s ? s[3] : 'A', s: s ? s[4] | 0 : 0, ride: null, rest: true, dead: 0, sx: 0, sy: 0 }; }); this.press = null; this.hist.length = 0; this.phist.length = 0; if (this.c) this.c.hold = null; for (const o of [...this.L.doors, ...this.L.bridges]) this.movs[o.k] = { p: 0, t: this.t - 9, to: 0 }; this.signals(this.t); for (const o of this.L.list) { const m = this.movs[o.k]; if (m) { const v = this.target(o); m.p = m.to = v; } } if (!first) { Object.assign(this.c, this.fresh()); this.emit('reset'); } }
+  reset(first) { this.ep = this.net.get('ep') | 0; if (!first && this.cpOf(this.me) > this.cp) this.net.set('k.' + this.me, this.cp); for (const o of [...this.L.movs, ...this.L.scales]) this.movs[o.k] = { p: 0, t: this.t, to: 0 }; this.crates = this.L.crates.map((q, i) => { const s = this.S('c.' + i); return { i, kind: q.kind, x: s ? s[0] : q.x + .5, y: s ? s[1] : q.y, vx: 0, vy: 0, hold: s ? s[2] || null : null, own: s ? s[3] : 'A', s: s ? s[4] | 0 : 0, ride: null, rest: true, dead: 0, sx: 0, sy: 0 }; }); this.press = null; this.hist.length = 0; this.phist.length = 0; if (this.c) this.c.hold = null; for (const o of [...this.L.doors, ...this.L.bridges]) this.movs[o.k] = { p: 0, t: this.t - 9, to: 0 }; this.signals(this.t); for (const o of this.L.list) { const m = this.movs[o.k]; if (m) { const v = this.target(o); m.p = m.to = v; } } if (!first) { Object.assign(this.c, this.fresh()); this.emit('reset'); } }
 
   // ───────── sinyaller ─────────
   sig(k) { return this.sg[k]; }
   signals(t) {
-    const L = this.L, sg = this.sg, pr = (this.S('p.A') || '') + (this.S('p.B') || ''), n = {}; for (const c of pr) n[c] = (n[c] || 0) + 1;
+    const L = this.L, sg = this.sg, pr = (this.S('p.A') || '') + (this.S('p.B') || ''), n = {}; for (const c of pr) n[c] = (n[c] || 0) + 1; const yp = this.S('p.' + this.you) || ''; if (yp !== this.yp) { for (const k of this.yp) if (!yp.includes(k)) this.rel[k] = t; this.yp = yp; }
     for (const o of L.list) { const k = o.k; let v; switch (o.t) { case 'plate': v = (n[k] || 0) >= (o.w2 || 1); break; case 'lever': case 'mir': v = !!this.S('v.' + k); break; case 'btn': { const s = this.S('v.' + k); v = s != null && t < s + o.T && t > s - 1; break; } case 'sync': v = this.S('v.' + k) != null; break; case 'recv': v = !!this.lit[k]; break; case 'bug': v = this.stunned(o, t); break; default: continue; } if (o.keep && !v && this.S('l.' + k)) v = true; if (o.lag) { if (v) o.on1 = t; else if (o.on1 != null && t >= o.on1 && t - o.on1 < o.lag) v = true; } if (!!sg[k] !== v) { sg[k] = v; this.emit('sig', { k, o, v }); } if (o.keep && v && this.host && !this.S('l.' + k)) this.put('l.' + k, 1); }
-    const h = (this.S('bs') || [0])[0]; for (let i = 1; i <= 5; i++) sg['h' + i] = h >= i; const cp = this.cp; for (let i = 1; i <= L.ncp; i++) sg['cp' + i] = cp >= i; sg.first = true;
+    const bs = this.S('bs'), h = (bs || [0])[0], az = !!(L.boss && bs && h < L.boss.hits.length && t - bs[1] > (L.boss.guard ?? GUARD)); if (az && !sg.az) this.emit('az'); sg.az = az; for (let i = 1; i <= 5; i++) sg['h' + i] = h >= i; const cp = this.cp; for (let i = 1; i <= L.ncp; i++) sg['cp' + i] = cp >= i; sg.first = true;
   }
   target(o) { if (o.t === 'scale') { const a = this.S('p.A') || '', b = this.S('p.B') || '', n = k => [...a + b].filter(c => c === k).length, q = this.L.objs[o.with]; return clamp((n(o.k) - n(q.k)) * .5 + .5, 0, 1); } return o.on ? (o.on(k => this.sg[k]) ? 1 : 0) : o.t === 'mov' ? 0 : 1; }
   rate(o) { return o.t === 'door' ? (o.sp || 3.2) : o.t === 'bridge' ? 2.6 : o.t === 'scale' ? 1.9 / o.d : o.sp / o.len; }
@@ -57,7 +57,7 @@ export class World {
   stunned(o, t) { const s = this.S('b.' + o.k); return !!s && t >= s[0] - .3 && t < s[0] + STUN; }
   bugPos(o, t) { const s = this.S('b.' + o.k); let q = t; if (s) q = t < s[0] + STUN ? Math.min(t, s[0]) - s[1] : t - s[1] - STUN; const T = o.T || 5; let k = ((q + (o.ph || 0) * T) % T + T) % T / T, dir = k < .5 ? 1 : -1; k = k < .5 ? k * 2 : 2 - k * 2; return [o.x0 + .5 + o.to[0] * k, o.y0 + o.to[1] * k, dir * Math.sign(o.to[0] || 1)]; }
   /** Ezici: 0 yukarıda … 1 yerde; [açıklık, uyarı] */
-  crushAt(o, t) { const T = o.T || 3.2, k = ((t + (o.ph || 0) * T) % T + T) % T / T; if (o.on && !o.on(q => this.sg[q])) return [0, 0]; return k < .42 ? [0, 0] : k < .55 ? [0, (k - .42) / .13] : k < .6 ? [((k - .55) / .05) ** 2, 1] : k < .74 ? [1, 0] : [1 - smooth((k - .74) / .26), 0]; }
+  crushAt(o, t) { const T = o.T || 3.2, k = ((t + (o.ph || 0) * T) % T + T) % T / T; if (o.on && !o.on(q => this.off?.has(q) ? false : this.sg[q])) return [0, 0]; return k < .42 ? [0, 0] : k < .55 ? [0, (k - .42) / .13] : k < .6 ? [((k - .55) / .05) ** 2, 1] : k < .74 ? [1, 0] : [1 - smooth((k - .74) / .26), 0]; }
   laserOn(o, t) { if (o.on && !o.on(k => this.sg[k])) return 0; if (!o.T) return 1; const k = ((t + (o.ph || 0) * o.T) % o.T + o.T) % o.T / o.T, d = o.duty || .5; return k < d ? 1 : k > 1 - .5 / o.T ? .3 : 0; }
   crumbled(i, t) { if (this.pl) return false; const s = this.S('r.' + i); return s != null && t > s + CRUM[0] - (this.mg || 0) && t < s + CRUM[1] + (this.mg || 0); }
   windOn(o) { return !o.on || o.on(k => this.sg[k]); }
@@ -89,11 +89,11 @@ export class World {
     const dt = DT, load = !!c.hold; c.age += dt; c.px = c.x;
     if (c.mode === 'held') { const p = this.p; c.x = p.x; c.y = p.y + CH + .12; c.vx = c.vy = 0; c.g = false; c.f = p.f; if (inp.jp) { c.mode = 'ok'; c.vy = JUMP * .8; c.drop = .15; out?.('free'); } return null; }
     if (c.mode !== 'ok') return null; const sp = load ? 4.7 : RUN;
-    c.buf = inp.jp ? .13 : c.buf - dt; c.drop -= dt; if (c.lock > 0) c.lock -= dt;
+    c.buf = inp.jp ? .13 : c.buf - dt; c.drop -= dt; if (c.lock > 0) c.lock -= dt; c.dn = inp.down && !c.hold && c.g && Math.abs(inp.x) < .3 ? (c.dn || 0) + dt : 0;
     // bindiği yüzey
     let rx = 0, ry = null; if (c.ride) { let ok = false; this.tops(t, dt, c, (id, x0, x1, y, dx) => { if (id === c.ride && c.x > x0 - CW / 2 && c.x < x1 + CW / 2) { ok = true; rx = dx; ry = y; } }); if (!ok || !this.boxFree(c.x, ry, w, t)) { c.ride = null; ry = null; } }
     const wn = this.wind(c.x, c.y + .5), tx = inp.x * sp + (wn ? wn[0] : 0); if (Math.abs(inp.x) > .3) c.f = inp.x > 0 ? 1 : -1;
-    const over = !c.g && Math.abs(c.vx) > sp + .2 && Math.sign(c.vx) === Math.sign(tx || c.vx) && !(wn && wn[0]); c.vx = appr(c.vx, tx, (c.g ? 70 : over ? 5 : 40) * dt);
+    const over = !c.g && Math.abs(c.vx) > sp + .2 && Math.sign(c.vx) === Math.sign(tx || c.vx) && !(wn && wn[0]); if (c.flew && !c.g && Math.abs(inp.x) < .25 && !(wn && wn[0])) { /* fırlatılan dokunmazsa yayını tamamlar */ } else c.vx = appr(c.vx, tx, (c.g ? 70 : over ? 5 : 40) * dt);
     if (c.buf > 0 && c.coy > 0) { c.vy = load ? CJUMP : JUMP; c.coy = c.buf = 0; c.g = false; c.ride = null; ry = null; c.cut = true; c.jh = true; out?.('jump'); } else if (c.cut && !inp.jump && c.vy > 0) { c.vy *= .5; c.cut = false; } if (c.vy <= 0) c.cut = false;
     // yatay
     let nx = c.x + c.vx * dt + rx; const y0 = Math.floor(c.y + .03), y1 = Math.floor(c.y + CH - .03), hw = CW / 2; if (nx !== c.x) { const s = nx > c.x ? 1 : -1, cx = Math.floor(nx + s * hw), was = Math.floor(c.x + s * (hw - .001)); if (cx !== was || cx < 0 || cx >= this.L.W) for (let cy = y0; cy <= y1; cy++) if (this.solid(cx, cy, w, t)) { nx = s > 0 ? cx - hw - .001 : cx + 1 + hw + .001; if (Math.abs(nx - c.x) > .2) nx = c.x; c.vx = 0; break; } } c.x = nx;
@@ -104,11 +104,13 @@ export class World {
       if (c.vy <= 0) {
         const cy = Math.floor(ny - .001); let land = null, tile = 0; if (cy + 1 <= c.y + .011) for (let cx = a; cx <= b; cx++) { if (this.solid(cx, cy, w, t)) { land = cy + 1; tile = 2; } else if (c.drop <= 0 && this.oneway(cx, cy, w, t)) { land = cy + 1; tile = Math.max(tile, 1); const i = this.L.crumI.get(cy * this.L.W + cx); if (i !== undefined) out?.('crum', i); } }
         let rid = null; if (c.drop <= 0) this.tops(t, dt, c, (id, x0, x1, y, dx, dy) => { if (c.x > x0 - hw + .04 && c.x < x1 + hw - .04 && c.y >= y - dy - .06 && ny <= y + .001 && (land === null || y > land)) { land = y; rid = id; tile = 0; } });
-        if (land !== null) { if (tile === 1 && inp.down && inp.jp) { c.drop = .2; } else { ny = land; if (!g0) out?.('land', c.vy); c.vy = 0; c.g = true; c.ride = rid; } }
+        if (land !== null) { if (tile === 1 && inp.down && (inp.jp || c.dn > .3 && this.softBelow(c.x, cy, w, t))) { c.drop = .2; c.dn = 0; } else { ny = land; if (!g0) out?.('land', c.vy); c.flew = 0; c.vy = 0; c.g = true; c.ride = rid; } }
       } else { const cy = Math.floor(ny + CH); let hit = false; for (let cx = a; cx <= b; cx++) if (this.solid(cx, cy, w, t)) hit = true; if (hit) { ny = Math.min(cy - CH - .001, c.y + .02); if (ny < c.y - .3) ny = c.y; c.vy = 0; } }
     } c.y = ny; c.coy = c.g ? .1 : c.coy - dt;
     return this.harm(c, w, t);
   }
+  /** Aşağıya bırakınca basacak sağlam bir yer var mı (çubuğu dalgınlıkla aşağıda tutan zehre düşmesin) */
+  softBelow(x, y, w, t) { const L = this.L, cx = Math.floor(x); for (let q = y - 1; q >= Math.max(0, y - 9); q--) { const k = L.t[q * L.W + cx]; if (k === T.TOX || k === T.LITE && w === 'B' || k === T.SHAD && w === 'A' || k === T.THUP || k === T.PA || k === T.PB) return false; if (this.solid(cx, q, w, t) || this.oneway(cx, q, w, t)) return true; } return false; }
   /** Bu anda ölümcül bir şeye değiyor mu → neden */
   harm(c, w, t, only) {
     const L = this.L; if (c.y < -1.6) return 'fall'; const x0 = c.x - .19, x1 = c.x + .19, y0 = c.y + .06, y1 = c.y + CH - .12; const tile = (cx, cy) => { if (cy < 0 || cy >= L.H || cx < 0 || cx >= L.W) return null; const k = L.t[cy * L.W + cx], u = y0 - cy; if (k === T.LITE && w === 'B' && u < .8) return 'L'; if (k === T.SHAD && w === 'A' && u < .8) return 'S'; if (k === T.TOX && u < .8) return 'T'; if ((k === T.THUP || (k === T.PA && w === 'A') || (k === T.PB && w === 'B')) && u < .55 && x1 > cx + .14 && x0 < cx + .86) return '^'; if (k === T.THDN && y1 - cy > .45 && x1 > cx + .14 && x0 < cx + .86) return '^'; const f = L.fill.get(cy * L.W + cx); if (f) for (const o of f) if (o.t === 'door' && !this.doorOpen(o, t) && x1 > cx + .1 && x0 < cx + .9 && !this.solidWas(o, t)) return 'door'; return null; };
@@ -133,7 +135,7 @@ export class World {
   bodyAt(cx, cy, col) { const hit = (x, y) => Math.abs(x - cx - .5) < .5 && y < cy + .56 && y + CH > cy + .44; const c = this.c, p = this.p; if (this.me === col ? c.mode === 'ok' && hit(c.x, c.y) : p.on && p.mode === 'ok' && hit(p.x, p.y)) return true; if (this.L.echo) { const e = this.echoAt(this.me === col ? this.hist : this.phist, this.t); if (e && hit(e[0], e[1])) return true; } return false; }
   trace(t) {
     const L = this.L; if (!L.lasers.length) return; const lit = {}, out = []; for (const o of L.lasers) { if (o.on && !o.on(k => this.sg[k])) continue; for (const [sx, sy] of o.cells) { let [dx, dy] = DIR[o.dir], cx = sx, cy = sy, x0 = sx + .5, y0 = sy + .5, n = 0; const col = o.col || 'w', on = this.laserOn(o, t); for (;;) { cx += dx; cy += dy; if (++n > 90) break; const end = (k = .5) => out.push({ o, col, x0, y0, x1: cx + .5 - dx * k, y1: cy + .5 - dy * k, dx, dy }); if (cx < 0 || cy < 0 || cx >= L.W || cy >= L.H) { end(-3); break; } const k = L.t[cy * L.W + cx]; if (k === T.ROCK || k === T.CRUM && !this.crumbled(L.crumI.get(cy * L.W + cx), t)) { end(); break; } const f = L.fill.get(cy * L.W + cx); if (f && f.some(q => q.t === 'door' && !this.doorOpen(q, t) || q.t === 'bridge' && dy && this.bridgeOn(q, t))) { end(); break; }
-      if (col !== 'w' && this.bodyAt(cx, cy, col)) { end(dy < 0 ? .8 : .15); break; } const rc = L.recvs.find(q => q.cells.some(c => c[0] === cx && c[1] === cy)); if (rc) { end(0); if (on >= 1 && (!rc.col || rc.col === col)) lit[rc.k] = 1; break; }
+      if (col !== 'w' && this.bodyAt(cx, cy, col)) { if (col === this.you && this.p.on) this.shT = t; end(dy < 0 ? .8 : .15); break; } const rc = L.recvs.find(q => q.cells.some(c => c[0] === cx && c[1] === cy)); if (rc) { end(0); if (on >= 1 && (!rc.col || rc.col === col)) lit[rc.k] = 1; break; }
       let s = 0; const mr = L.mirs.find(q => q.cells.some(c => c[0] === cx && c[1] === cy)); if (mr) s = this.sg[mr.k] !== !!mr.s ? 1 : 2; else { const q = this.crates.find(q => !q.dead && Math.abs(q.x - cx - .5) < .5 && Math.abs(q.y + (q.hold ? .4 : BOX) - cy - .5) < .5); if (q) { if (q.kind === 'm') s = q.s ? 1 : 2; else { end(.4); break; } } }
       if (s) { end(0); x0 = cx + .5; y0 = cy + .5; [dx, dy] = s === 1 ? [dy, dx] : [-dy, -dx]; } } } } // 1: “/”, 2: “\”
     this.beams = out; this.lit = lit;
@@ -162,12 +164,14 @@ export class World {
   }
   stun(o, t) { const s = this.S('b.' + o.k), off = s ? s[1] + STUN : 0; this.put('b.' + o.k, [r2(t), off]); this.emit('stun', { o }); }
 
+  /** Sandık beni yakacak bir havuzun üstünde mi (üstündeyken altımdan çekmeyeyim) */
+  floats(q) { const k = this.L.t[Math.max(0, Math.round(q.y) - 1) * this.L.W + Math.floor(q.x)]; return k === (this.me === 'A' ? T.SHAD : T.LITE) || k === T.TOX; }
   // ───────── eylem ─────────
   /** Düğmenin şimdi ne yapacağı */
   action() {
     const c = this.c, L = this.L; if (c.mode === 'held') return { a: 'free' }; if (c.mode !== 'ok') return null; if (c.hold) return { a: 'throw', o: c.hold };
     let best = null, bd = 9; for (const o of [...L.levers, ...L.btns, ...L.syncs, ...L.mirs]) { if (o.on && !o.on(k => this.sg[k])) continue; if (o.fix) continue; o.cells.forEach(([x, y], i) => { if (Math.abs(c.y - y) > .9) return; const d = Math.abs(c.x - x - .5) + Math.abs(c.y - y) * .3; if (d < (o.t === 'mir' ? 1.3 : .95) && d < bd) { bd = d; best = { a: o.t, o, i, no: o.who && o.who !== this.me }; } }); } if (best) return best;
-    bd = 1.05; for (const q of this.crates) { if (q.hold || q.dead) continue; const d = Math.abs(q.x - c.x), dy = q.y - c.y; if (dy > 1.15 || dy < -1) continue; const e = d + Math.abs(dy) * .4; if (d < 1 && e < bd && (Math.sign(q.x - c.x) === c.f || d < .55)) { bd = e; best = { a: 'take', q, no: q.kind === 'u' && this.me === 'B' || q.kind === 'w' && this.me === 'A' }; } } if (best) return best;
+    bd = 1.05; for (const q of this.crates) { if (q.hold || q.dead || c.ride === 'c:' + q.i && this.floats(q)) continue; const d = Math.abs(q.x - c.x), dy = q.y - c.y; if (dy > 1.15 || dy < -1) continue; const e = d + Math.abs(dy) * .4; if (d < 1 && e < bd && (Math.sign(q.x - c.x) === c.f || d < .55)) { bd = e; best = { a: 'take', q, no: q.kind === 'u' && this.me === 'B' || q.kind === 'w' && this.me === 'A' }; } } if (best) return best;
     const p = this.p; if (p.on && p.mode === 'ok' && !p.hold && c.g && p.g && Math.abs(p.x - c.x) < 1.05 && Math.abs(p.y - c.y) < .6) return { a: 'lift' }; return { a: 'ping' };
   }
   act(t, aim = [0, 0]) {
@@ -180,10 +184,16 @@ export class World {
   toss(aim) { const c = this.c; if (!c.hold) return; if (c.hold === 'P') { const [vx, vy] = this.arc(aim, true); this.net.send('toss', { vx, vy, x: r2(c.x), y: r2(c.y) }); c.hold = null; this.emit('toss', { P: 1 }); return; } const q = this.crates[+c.hold.slice(1)]; c.hold = null; const [vx, vy] = this.arc(aim, false), dn = aim[1] < -.5; q.hold = null; q.own = this.me; if (q.kind === 'm') q.s = c.f > 0 ? 1 : 0; let x = c.x + c.f * (dn ? .85 : .25), y = c.y + (dn ? .15 : 1.12); if (!this.boxFree(x, y, 'o', this.t, BOX * .9, .8)) { x = c.x; if (!this.boxFree(x, y, 'o', this.t, BOX * .9, .8)) y = c.y + .1; } q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.rest = false; q.ride = null; q.cd = 0; this.carry(q.i); this.emit(dn ? 'put' : 'toss', { q }); }
   dropHold() { const c = this.c; if (!c.hold) return; if (c.hold === 'P') { this.net.send('toss', { vx: 0, vy: 3, x: c.x, y: c.y }); c.hold = null; } else { const q = this.crates[+c.hold.slice(1)]; c.hold = null; q.hold = null; q.own = this.me; q.vx = 0; q.vy = 2; q.rest = false; q.x = c.x; q.y = c.y + .3; this.carry(q.i); } }
   /** Partnerden gelen mesaj */
-  onMsg(k, d) { const c = this.c, p = this.p; if (k === 'lift') { if (c.mode === 'ok' && !c.hold && Math.abs(p.x - c.x) < 2.2 && Math.abs(p.y - c.y) < 1.6) { c.mode = 'held'; c.age = 0; c.ride = null; this.net.send('lifted', 1); this.emit('held'); } } else if (k === 'lifted') { if (c.mode === 'ok' && !c.hold) { c.hold = 'P'; this.emit('lift'); } else this.net.send('toss', { vx: 0, vy: 2, x: c.x, y: c.y }); } else if (k === 'free') { if (c.hold === 'P') { c.hold = null; this.emit('freed'); } } else if (k === 'toss') { if (c.mode === 'held') { c.mode = 'ok'; c.age = 0; c.x = d.x; c.y = d.y + CH + .1; if (!this.boxFree(c.x, c.y, this.me, this.t)) c.y = d.y + .02; c.vx = d.vx; c.vy = d.vy; c.g = false; c.coy = 0; c.cut = false; c.drop = .12; c.f = d.vx ? Math.sign(d.vx) : c.f; c.flew = 1; this.emit('thrown', d); } } }
+  onMsg(k, d) { const c = this.c, p = this.p; if (k === 'lift') { if (c.mode === 'ok' && !c.hold && Math.abs(p.x - c.x) < 2.2 && Math.abs(p.y - c.y) < 1.6) { c.mode = 'held'; c.age = 0; c.ride = null; this.net.send('lifted', 1); this.emit('held'); } } else if (k === 'lifted') { if (c.mode === 'ok' && !c.hold) { c.hold = 'P'; this.emit('lift'); } else this.net.send('toss', { vx: 0, vy: 2, x: c.x, y: c.y }); } else if (k === 'free') { if (c.hold === 'P') { c.hold = null; this.emit('freed'); } } else if (k === 'toss') { if (c.mode === 'held') { c.mode = 'ok'; c.age = 0; c.x = d.x; c.y = d.y + CH + .1; if (!this.boxFree(c.x, c.y, this.me, this.t)) c.y = d.y + .02; c.vx = d.vx; c.vy = d.vy; c.g = false; c.coy = 0; c.cut = false; c.drop = .12; c.f = d.vx ? Math.sign(d.vx) : c.f; c.flew = 1; this.flyT = this.t; this.emit('thrown', d); } } }
 
   // ───────── ölüm, doğuş ─────────
-  die(why, t) { const c = this.c; if (c.mode === 'dead') return; this.dropHold(); c.mode = 'dead'; c.why = why; c.dt = t; c.age = 0; c.ride = null; const n = (this.net.get('d.' + this.me) | 0) + 1; this.net.set('d.' + this.me, n); this.net.set('w.' + this.me, [why, r2(t)]); if (this.chasing(t) || this.bothDown(t)) this.net.set('rq', [this.ep, r2(t), this.me]); this.emit('die', { why, n }); }
+  /** Ölümde partnerin payı var mı: az önce plakayı bıraktı, siperi kaldırdı, başını çekti ya da fırlattı → 'door' | 'crush' | 'bridge' | 'beam' | 'toss' | 'head' | 'box' | null */
+  blame(why, t) {
+    const c = this.c, L = this.L, rel = o => !!o.on && o.on.src.some(k => t - (this.rel[k] ?? -99) < 1.7 + (L.objs[k]?.lag || 0)), near = (o, d) => c.x > o.x0 - d && c.x < o.x1 + d; if (why === 'door') return L.doors.some(o => near(o, .6) && rel(o)) ? 'door' : null; if (why === 'crush') return L.crushs.some(o => near(o, .6) && rel(o)) ? 'crush' : null; if (why === 'laser') return t - this.shT < 1 ? 'beam' : null;
+    if (why === '^') { const h = this.me === 'A' ? T.PA : T.PB, y = Math.round(c.y); for (const yy of [y, y - 1]) for (const x of [c.x - .3, c.x + .3]) if (yy >= 0 && L.t[yy * L.W + Math.floor(x)] === h) return 'sus'; }
+    if ('LST^fall'.includes(why)) { if (L.bridges.some(o => near(o, 1.4) && this.movs[o.k].to < .5 && t - this.movs[o.k].t < 1.7 && rel(o))) return 'bridge'; if (t - this.flyT < 2) return 'toss'; if (t - this.offT < 1.2) return this.offK; } return null;
+  }
+  die(why, t) { const c = this.c; if (c.mode === 'dead') return; const b = this.blame(why, t); if (b && b !== 'sus') this.net.set('f.' + this.me, (this.net.get('f.' + this.me) | 0) + 1); this.dropHold(); c.mode = 'dead'; c.why = why; c.dt = t; c.age = 0; c.ride = null; const n = (this.net.get('d.' + this.me) | 0) + 1; this.net.set('d.' + this.me, n); this.net.set('w.' + this.me, [why, r2(t), b || 0]); if (this.chasing(t) || this.bothDown(t)) this.net.set('rq', [this.ep, r2(t), this.me]); this.emit('die', { why, n, b }); }
   chasing(t) { return this.L.chase.some(c => this.chaseAt(c, t) !== null); }
   bothDown(t) { const w = this.net.get('w.' + this.you); return !!this.L.boss && this.S('bs') && !!w && t - w[1] < 2.2 && t >= w[1]; }
   respawn() { const c = this.c; Object.assign(c, this.fresh()); this.hist.length = 0; this.emit('spawn'); }
@@ -196,8 +206,9 @@ export class World {
     let n = Math.min(96, Math.floor((t - this.last) / DT)); if ((t - this.last) / DT > 97) this.last = t - 96 * DT; this.t = t; this.signals(t); this.drive(t); this.trace(t); const L = this.L, c = this.c;
     if (inp.act) { this.act(t, [inp.x || 0, inp.y || 0]); inp.act = false; }
     const out = (e, x) => { if (e === 'crum') { const s = this.S('r.' + x); if (s == null || this.last > s + CRUM[1]) { this.put('r.' + x, r2(this.last)); this.emit('crack', { i: x }); } } else if (e === 'free') { this.net.send('free', 1); this.emit('free'); } else this.emit(e, x); };
-    if (inp.jp) this.jl = true; inp.jp = false; const I = { x: inp.x || 0, jump: !!inp.jump || !!this.jl, jp: !!this.jl, down: (inp.y || 0) < -.6 }; if (n > 0) this.jl = false;
-    while (n-- > 0) { const q = this.last += DT, y0 = c.y; const why = this.step(c, I, q, this.me, out); I.jp = false; if (n % 4 === 3) this.grab(); if (why && !this.over && !this.stomp(q, y0, why)) { this.die(why, q); } for (const k of this.crates) if (k.hold === this.me) { k.x = c.x; k.y = c.y + CH + .04; if (k.kind === 'm' && k.s !== (c.f > 0 ? 1 : 0)) { k.s = c.f > 0 ? 1 : 0; this.carry(k.i); } } else if (k.own === this.me && !k.hold) this.stepCrate(k, q); }
+    if (inp.jp) this.jl = true; inp.jp = false; const ax = Math.abs(inp.x || 0), ay = inp.y || 0; if (c.hold) this.aimed = true; else if (Math.abs(ay) < .45) this.aimed = false; const still = this.aimed && c.g && (ay > .45 && ay > ax * .75 || ay < -.5 && -ay > ax * .75); if (still && ax > .35) c.f = inp.x > 0 ? 1 : -1; /* yukarı/aşağı nişan alırken yerinde durur */
+    const I = { x: still ? 0 : inp.x || 0, jump: !!inp.jump || !!this.jl, jp: !!this.jl, down: (inp.y || 0) < -.6 }; if (n > 0) this.jl = false;
+    while (n-- > 0) { const q = this.last += DT, y0 = c.y, r0 = c.ride; const why = this.step(c, I, q, this.me, out); I.jp = false; if (r0 && c.ride !== r0 && c.vy <= 0 && (r0 === 'P' || r0[0] === 'c' && this.crates[+r0.slice(2)].hold === this.you)) { this.offT = q; this.offK = r0 === 'P' ? 'head' : 'box'; } if (n % 4 === 3) this.grab(); if (why && !this.over && !this.stomp(q, y0, why)) { this.die(why, q); } for (const k of this.crates) if (k.hold === this.me) { k.x = c.x; k.y = c.y + CH + .04; if (k.kind === 'm' && k.s !== (c.f > 0 ? 1 : 0)) { k.s = c.f > 0 ? 1 : 0; this.carry(k.i); } } else if (k.own === this.me && !k.hold) this.stepCrate(k, q); }
     for (const k of this.crates) if (k.hold === this.you) { k.x = this.p.x; k.y = this.p.y + CH + .04; } else if (k.own !== this.me && !k.hold && k.nx !== undefined) { const f = .25; k.fx = (k.nx - k.x) * f; k.fy = (k.ny - k.y) * f; k.x += k.fx; k.y += k.fy; }
     if (c.mode === 'dead' && c.age < 9 && t - c.dt > .95) { const rq = this.net.get('rq'); if (!(rq && rq[0] === this.ep) || t - c.dt > 3) this.respawn(); }
     if (c.mode === 'held' && !(this.p.on && this.p.hold === 'P') && c.age > 1.1) { c.mode = 'ok'; c.vy = 0; c.coy = 0; } if (c.mode === 'held') c.age += 0;
@@ -226,7 +237,7 @@ export class World {
   referee(t) {
     if (!this.host || this.over) return; const L = this.L, n = this.net; for (const o of L.syncs) { if (this.S('v.' + o.k) != null) continue; const a = this.S(`y.${o.k}.A`), b = this.S(`y.${o.k}.B`); if (a && b && (o.cells.length < 2 || a[1] !== b[1]) && Math.abs(a[0] - b[0]) <= SYNCW) this.put('v.' + o.k, r2(t)); }
     for (const c of L.chase) if (this.S('ch.' + c.i) == null && c.on(k => this.sg[k]) && !(c.cp && this.cp >= c.cp)) this.put('ch.' + c.i, r2(t));
-    if (L.boss) { const s = this.S('bs'); if (!s) { if (expr(L.boss.on || 'cp1')(k => this.sg[k])) this.put('bs', [n.get('bp') | 0, r2(t)]); } else if (s[0] < L.boss.hits.length && (L.boss.hx ||= L.boss.hits.map(expr))[s[0]](k => this.sg[k])) { this.put('bs', [s[0] + 1, r2(t)]); n.set('bp', s[0] + 1); } }
+    if (L.boss) { const s = this.S('bs'); if (!s) { if (expr(L.boss.on || 'cp1')(k => this.sg[k])) this.put('bs', [n.get('bp') | 0, r2(t)]); } else if (this.sg.az && s[0] < L.boss.hits.length && (L.boss.hx ||= L.boss.hits.map(expr))[s[0]](k => this.sg[k])) { this.put('bs', [s[0] + 1, r2(t)]); n.set('bp', s[0] + 1); } }
     const rq = n.get('rq'); if (rq && rq[0] === this.ep && t - rq[1] > .9) n.set('ep', this.ep + 1);
     const ra = n.get('again.A'), rb = n.get('again.B'); if (ra != null && ra === rb && ra === this.ep) n.set('ep', this.ep + 1);
     if (n.get('x.A') && n.get('x.B') && !n.get('end')) { this.xt ??= t; if (t - this.xt > .35) n.set('end', { t: r2(t) }); } else this.xt = null;

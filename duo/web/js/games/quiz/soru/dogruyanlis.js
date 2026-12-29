@@ -144,4 +144,22 @@ export default `
 2|1 bir asal sayıdır.|Y|En küçük asal sayı 2’dir.
 2|Dikdörtgenin iç açıları toplamı 360 derecedir.|D|
 1|Altıgenin beş kenarı vardır.|Y|Altı kenarı vardır.
+2|Napolyon, çağına göre çok kısa boyluydu.|Y|Yaklaşık 1,69 metreydi, döneminin ortalamasındaydı.
+3|Muz, zararsız ölçüde radyoaktiftir.|D|İçindeki potasyum yüzünden.
+2|Ahtapotun kemikleri vardır.|Y|Hiç kemiği yoktur, daracık deliklerden geçer.
+3|Satürn, halkası olan tek gezegendir.|Y|Jüpiter, Uranüs ve Neptün’ün de halkaları vardır.
+2|Everest Dağı hâlâ yükselmektedir.|D|Yılda birkaç milimetre.
+3|Penguenlerin dizleri vardır.|D|Tüylerin altında gizlidir.
+2|Karınca, kendi ağırlığından fazlasını taşıyabilir.|D|
+2|Yutulan sakız midede yedi yıl kalır.|Y|Birkaç günde vücuttan atılır.
+2|Çikolata köpekler için zehirlidir.|D|İçindeki teobromini iyi parçalayamazlar.
+3|Bütün kelebekler yalnız bir gün yaşar.|Y|Çoğu haftalarca, kimisi aylarca yaşar.
+3|Dünya’nın en uzun kara sınırı ABD ile Kanada arasındadır.|D|Yaklaşık 8.900 kilometredir.
+2|“Mona Lisa”nın belirgin kaşları yoktur.|D|
+2|Lale ilk kez Hollanda’da yetişmiştir.|Y|Anavatanı Orta Asya’dır, Avrupa’ya Osmanlı’dan gitmiştir.
+2|Kız Kulesi denizin içindeki bir adacıktadır.|D|
+3|Bir bulut yüzlerce ton su taşıyabilir.|D|
+2|Koyunlar birbirinin yüzünü tanıyabilir.|D|Aylarca, hatta yıllarca hatırlarlar.
+3|Limon suda yüzer, misket limonu genellikle batar.|D|Misket limonu daha yoğundur.
+2|Kutup ayıları ile penguenler doğada karşılaşır.|Y|Biri kuzeyde, öbürü güneyde yaşar.
 `;

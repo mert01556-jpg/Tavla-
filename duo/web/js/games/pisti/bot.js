@@ -1,13 +1,13 @@
 // Botun elleri: kendi ctx'iyle oynar; yalnız ortak kaydı ve kendi görebildiği bilgiyi kullanır.
-import { kur, karsi, eldeki, sayi } from './motor.js';
+import { kur, sayi, ilkKural, kuralAday, secici } from './motor.js';
 import { yeniHafiza, dusun, karar, sure } from './zeka.js';
 
 export function createBot(ctx, view) {
-  const zor = ctx.params.bot || 'orta', ayar = { blof: ctx.params.tarz === 'hileli' }, r = ctx.role; let h = yeniHafiza(zor), plan = '', olu, eNo = -1; const ip = [];
+  const zor = ctx.params.bot || 'orta', kahve = ctx.params.tarz === 'kahve', r = ctx.role, kural = n => !kahve ? null : n ? ctx.shared.get('ku/' + n) : ilkKural(ctx.seed), ayar = n => ({ blof: kahve || ctx.params.tarz === 'hileli', kural: kural(n) }); let h = yeniHafiza(zor), plan = '', olu, eNo = -1; const ip = [];
   const no = () => ctx.shared.get('no', 0), oku = (n, i) => ctx.shared.get(`h/${n}/${i}`), bekle = (ms, f) => ip.push(ctx.after(ms, f));
   function bak() {
-    if (olu || !ctx.running) return; const { s } = kur(ctx.seed, no(), oku, ayar); if (s.no !== eNo) { eNo = s.no; h = yeniHafiza(zor); }
-    if (s.bitti) { const k = 'b' + s.no; if (plan !== k && view.hazir(s.no, s.n)) { plan = k; bekle(1400, () => ctx.shared.set(r + '.d', s.no + 1)); } return; }
+    if (olu || !ctx.running) return; const { s, eller, toplam, huy } = kur(ctx.seed, no(), oku, ayar); if (s.no !== eNo) { eNo = s.no; h = yeniHafiza(zor); } h.huy = huy;
+    if (s.bitti) { const k = 'b' + s.no; if (plan !== k && view.hazir(s.no, s.n)) { plan = k; const n = s.no + 1; if (kahve && secici(ctx.seed, n, eller, toplam) === r) { const l = kuralAday(ctx.seed, n, Array.from({ length: n }, (_, i) => kural(i))); bekle(2600 + Math.random() * 1500, () => ctx.shared.set(r + '.ku', { n, id: l[Math.random() * l.length | 0] })); } bekle(4200, () => ctx.shared.set(r + '.d', n)); } return; }
     if (s.sira !== r) return; const k = s.no + ':' + s.n; if (plan === k || !view.hazir(s.no, s.n)) return; plan = k;
     const yaz = m => { const c = kur(ctx.seed, no(), oku, ayar).s; if (c.no === s.no && c.n === s.n) ctx.shared.set(`h/${s.no}/${s.n}`, m); };
     if (s.faz === 'karar') { const y = karar(s, r, h), t = 1500 + Math.random() * 2200; bekle(t * .45, () => ctx.state('kr', { y: Math.random() < .3 ? 1 - y : y })); bekle(t * .8, () => ctx.state('kr', { y })); bekle(t, () => { ctx.state('kr', { y: -1 }); yaz({ y }); }); return; }

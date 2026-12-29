@@ -111,4 +111,14 @@ export default `
 1|“Hat-trick” bir futbolcunun bir maçta kaç gol atmasıdır?|3|2|4|5
 2|Futbolda “VAR” neyin kısaltmasıdır?|Video yardımcı hakem|Vuruş açısı raporu|Vakit artırma raporu|Video analiz robotu
 1|Futbolda kaleci topu eliyle nerede tutabilir?|Kendi ceza sahasında|Sahanın her yerinde|Orta yuvarlakta|Rakip ceza sahasında
+2|Badminton topu geleneksel olarak neyden yapılır?|Kaz tüyünden|Yünden|Samandan|İpekten
+2|Tenis topları sarıdan önce çoğunlukla hangi renkteydi?|Beyaz|Kırmızı|Turuncu|Mavi|Televizyonda daha iyi görünsün diye sarı oldu.
+3|Maratonun bugünkü uzunluğu ilk hangi olimpiyatta koşulmuştur?|1908 Londra|1896 Atina|1924 Paris|1936 Berlin
+2|Basketbolun ilk potası neydi?|Şeftali sepeti|Su kovası|Balık ağı|Fıçı
+2|Futboldaki sarı ve kırmızı kart fikri neyden esinlenmiştir?|Trafik ışıklarından|İskambil kâğıtlarından|Ülke bayraklarından|Yapraklardan
+3|Sumo güreşçileri dövüşten önce ringe ne serper?|Tuz|Pirinç|Un|Çay yaprağı
+3|Aşağıdakilerden hangisi bir zamanlar olimpiyat dalıydı?|Halat çekme|Saklambaç|Bilek güreşi|Uçurtma uçurma|1900-1920 arasında yarışıldı.
+2|Teniste “ace” nedir?|Rakibin dokunamadığı servis|Üst üste iki hata|Fileye takılan top|En uzun ralli
+1|Galatasaray 2000’de UEFA Kupası’nı hangi teknik direktörle kazanmıştır?|Fatih Terim|Mustafa Denizli|Şenol Güneş|Mircea Lucescu
+2|2002 Dünya Kupası’nda millî takımımızın teknik direktörü kimdi?|Şenol Güneş|Fatih Terim|Mustafa Denizli|Ersun Yanal
 `;

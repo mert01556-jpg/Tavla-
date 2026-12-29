@@ -1,88 +1,95 @@
-# 6. Boyutlar Arası: İki Dünya
+# 6. Boyutlar Arası: İki Dünya (sürüm 2)
 
-Gerçek zamanlı 3B bulmaca-platform. A (Işık) gündüz boyutunda, B (Gölge) gece boyutunda yürür; iki boyut aynı ızgarada üst üste durur. Birinin kolu, plakası ya da kristali ötekinin yolunu açar. İkisi de geçide varınca iki dünya tek kareye birleşir ve sarılırlar.
+Yandan görünüşlü, gerçek zamanlı iki kişilik platform. A (Işık) gündüz boyutunda, B (Gölge) gece boyutunda yürür; ikisi aynı haritadadır. Her telefon dünyayı kendi boyutunun ışığıyla çizer, partnerin çevresinde öteki boyuta açılan bir hâle görünür. İkisi de geçide varınca iki dünya birleşir.
 
-Kod: `web/js/games/worlds/` · Varlıklar: `web/assets/games/worlds/` (≈ 560 KB)
+Kod: `web/js/games/worlds/` · Varlıklar: `web/assets/games/worlds/` (≈ 580 KB) · İlerleme anahtarı: `worlds2`
 
 | Dosya | Görev |
 |---|---|
-| `levels.js` | 5 dünya × 8 bölüm: ad, etiket, gereken yıldız (menü okur) |
-| `maps.js`, `maps1–5.js` | 40 el yapımı harita: `{A:[satır], B:[satır], o:{harf: öğe}}` |
-| `logic.js` | Saf kurallar: sinyaller, zemin, eylemler, çözücü, denetim |
-| `check.mjs` | Denetçi: `node check.mjs [n…] [-v] [--write]`; `--write` → `plans.js` (hedef süre + hazır çözüm) |
-| `sim.js` | Kendi karakterinin fiziği ve düzeneklerin canlandırması (çizim bilmez) |
-| `auto.js`, `worker.js` | Otomatik oyuncu, bot ve “Yol göster” planı; çözücü ayrı iş parçacığında |
-| `index.js` | Ağ, ara değerleme, hakem, olay → ses/titreşim/görüntü, bot |
-| `view.js`, `scene.js` | Kamera, karakterler, yarık, final / bir boyutun bütün nesneleri |
-| `terrain.js`, `mat.js`, `kit.js`, `looks.js`, `icons.js` | Ada heykeli (surface nets), malzemeler, model takımı, dünya renkleri, plaka simgeleri |
+| `levels.js` | 5 dünya × 8 bölüm: ad, etiket, gereken yıldız (menü okur, hafif) |
+| `maps/w1–w5.js`, `maps/build.js` | Haritalar: her bölüm yan yana (ya da üst üste) dizilen odalardan kurulur; her odada bir ateş (kontrol noktası) |
+| `engine.js` | Kurallar ve fizik. Çizim, DOM, ağ bilmez; tarayıcıda ve node'da aynı kod |
+| `pilot.js` | Otomatik oyuncu: haritadaki kısa planı okur, yolu kendi bulur, her hamleyi önce motorda dener. Bot ve testler kullanır |
+| `check.mjs`, `logic.js` | Denetçi (aşağıda) |
+| `par.js` | Denetçinin ürettiği bitirme süreleri; hedef süre = süre × 1,9 + 22 sn |
+| `index.js` | Ağ, olay → ses/titreşim/söz, bitiş, bot |
+| `view.js`, `scene.js`, `terrain.js`, `mat.js`, `kit.js`, `looks.js` | Kamera, karakterler, düzenekler, kaya heykeli, malzemeler, dünya renkleri |
 | `hud.js`, `words.js`, `style.css` | Arayüz, bütün metinler, görünüm |
 
-**Harita değişirse `node check.mjs --write` yeniden çalıştırılmalı**; yoksa hedef süre ve ipuçları eski haritaya göre kalır.
+## Kurallar
 
-## Bölümler ve mekanikler
+- Çubuk yürütür, sağ alttaki büyük düğme zıplatır (basılı tutma süresi yüksekliği belirler), onun yanındaki düğme bağlama göre değişir: Çek, Bas, Birlikte bas, Çevir, Al, Fırlat, Bırak, Kaldır, İn. Yapacak iş yoksa “Buraya” partnere işaret yollar.
+- Zıplama 2 kare. Partnerin başından 3 kare, sandık elindeyken 1 kare. Fırlatılan partner yaklaşık 4,7 kare yükselir ya da 6–7 kare ileri gider.
+- **Düşen** kendi son ateşinde doğar (≈ 1 sn). Kovalamacada biri, bekçide ikisi birden düşerse ikili ortak son ateşten başlar.
+- **Yeniden dene** (dönen ok): ikisi de onaylayınca düzenekler başa döner, ikisi birden *ikisinin de ulaştığı* son ateşte başlar. Taşlar ve süre korunur. Biri düştükten sonra 32 sn, normalde 75 sn ilerleme olmazsa düğme kendini hatırlatır.
+- **Suçlu kim:** düşmeye partner yol açtıysa (kapıyı/eziciyi/köprüyü bırakmak, siperi çekmek, kötü fırlatmak, omuz ya da sandığı ayağın altından almak) iki telefonda ayrı mesaj çıkar, partner sahnede “SUÇLU” diye duyurulur (25 sn’de en çok bir kez, kovalamaca ve bekçide yok), sonuç metni kimin kimi kaç kez düşürdüğünü söyler. Bırakma penceresi 1,7 sn + plakanın `lag` süresi. Yalnız partnerin gördüğü dikene basmak `sus` sayılır, suç yazılmaz. Kod: `World.blame`.
+- **İşaret:** dünyaya kısa dokunuş (< 280 ms, ekranın %16–66 yüksekliği) iki telefonda numaralı iğne bırakır; kişi başı en çok 3, ömür 6 sn. Tek kişilik oyunda bot, insanın göremediği dikenleri ve taşları böyle gösterir.
+- **Nişan:** elinde bir şey varken çubuk yukarı/çapraz itilirse karakter yerinde durur. Fırlatılan oyuncu çubuğa dokunmazsa ön izleme yayını izler.
+- **Aşağı in:** tek yönlü platformda çubuğu 0,3 sn aşağı tutmak, altta güvenli zemin varsa indirir (elinde eşya varken çalışmaz). Öldürücü havuzda yüzen sandık, üstündeyken alınamaz.
+- Bölüm başına en iyi süre `sure<no>` ilerleme anahtarında durur; hedef geçildiyse üst şeritte “rekor” yazar.
+- Yıldız: bitirmek, bütün taşlar, hedef süre. Taşı yalnız kendi renginin sahibi alır.
 
-| Dünya | Yeni gelenler |
-|---|---|
-| 1 Uyanan Adalar | kol + kristal köprü, basınç plakası, taş kapı, anahtar + kilit, ters köprü, ortak mühür (1 sn) |
-| 2 Kristal Şelaleler | kristal + yuva, boyutlar arası geçit (eşya yollama), yüzen taş, kütleçekim asansörü |
-| 3 Gölge Bahçesi | gölgesi öteki boyutta köprü olan nokta, güneş çarkı + dikilitaş, dökülen taş, süreli kol |
-| 4 Işık Rasathanesi | ışın, ayna, alıcı, prizma, dönen ada, renkli kristal |
-| 5 Zamanın Kalbi | yankı (geçmişteki kendin plakada kalır) ve hepsinin birleşimi |
+## Dünyalar
 
-Hücre 1,4 birim, basamak 0,5 birim. Bir basamak çıkılır, üç basamak inilir, tek hücrelik boşluk kendiliğinden atlanır.
+| Dünya | Yeni gelenler | Final |
+|---|---|---|
+| 1 Uyanan Adalar | ışık havuzu, gölge lavı, zehir, plaka, kapı, köprü, omuz basamağı, renkli taşlar, sandık, çift mühür | yükselen karanlık |
+| 2 Kristal Şelaleler | hareketli ve dökülen platform, yarık (eşya geçidi), rüzgâr, sahipli küpler | yandan kovalayan karanlık |
+| 3 Gölge Bahçesi | yalnız partnerin gördüğü diken ve taşlar, bekçi böceği, ezici, terazi | Bahçenin Bekçisi (4 vuruş) |
+| 4 Işık Rasathanesi | renkli ışın ve gövdeyle siper, ayna, alıcı, ayna küpü, kum saati, partneri fırlatma | Merceğin Gözü (3 vuruş) |
+| 5 Zamanın Kalbi | üç saniye gecikmeli yankı, ters yürüyen ikiz, hepsinin birleşimi | Zamanın Kalbi (4 vuruş) + son koşu |
 
-Denetçi her bölümde şunları kanıtlar: çözülebilir; hiçbir durumda çıkmaz yok (başlangıca dönme hakkı dahil); oyunculardan hiçbiri tek başına bitiremez; üç parça da alınabilir. 24’teki D ve 40’taki F öğesi çözüm için şart değildir, alternatif yol olarak bırakıldı.
+## Harita yazmak
 
-## Kazanma, kaybetme, yıldız
+```js
+level({ echo: 3, up: false, rooms: [{ m: [satırlar], o: { p: {t:'plate'}, d: {t:'door', on:'p&!q|r'} }, A: 'plan', B: 'plan', n: { p: ['Başlık','Açıklama'] } }] })
+```
+Karolar: `#` kaya, `=` tek yönlü, `%` dökülen, `L` ışık havuzu, `S` gölge lavı, `T` zehir, `^ v` diken, `p q` A'nın / B'nin göremediği diken, `a b` yalnız A'yı / B'yi taşıyan, `x y` aynısı ama sahibi görmez, `o` sandık, `u w` A / B küpü, `m` ayna küpü, `* +` A / B taşı, `C` ateş, `A B` doğuş, `E F` geçitler. Odanın `o` listesinde tanımlanan harf karonun önüne geçer.
 
-- Ortak enerji %100 ile başlar. Düşmek −10, pusuladan başlangıca dönmek −8, yıldız parçası +5. Sıfırda bölüm kaybedilir.
-- 1 yıldız bitirmek, 1 yıldız üç parçayı da toplamak, 1 yıldız hedef süre.
-- Kenardan yürüyerek düşülmez; düşme yalnız zemin kaybolunca olur. Zemin kaybolduktan sonra 0,32 sn tolerans, ardından son sağlam hücrede yumuşak doğuş.
+Öğeler: `plate {w2, keep, lag, who, need}`, `lever`, `btn {T}`, `sync`, `door`, `bridge {who}`, `mov {to, T | on}`, `scale {with, d}`, `wind {f}`, `rift {with, out}`, `laser {dir, col, T, duty, on}`, `mir {s}`, `recv {col, keep}`, `crush {d, T, ph, on}`, `bug {to, T, seen, stun}`; bölümde `mirror`, `chase`, `boss`.
+
+Plan adımları `;` ile ayrılır: `x,y` git, `@h` harfe git, `?koşul` bekle (`P@x,y`, `P>x`, `c0>x`, sinyal, `!`), `use`, `take`, `toss ur`, `on P`, `stomp`, `launch ur x,y`, `flyto`, `till`, `wait`, `exit`. Odada yazılan koordinatlar odaya göredir.
+
+**Harita değişirse** `node check.mjs --write` çalıştırılır (≈ 1–2 dk).
+
+## Denetçi
+
+- `node check.mjs [bölüm…]`: iki otomatik oyuncu, gecikmeli bir ağ üzerinden bölümü baştan sona oynar; bitiş ve bütün taşlar şarttır. `--gecikme=300 --paket=125` yedek hattı taklit eder, `--tekrar=n` farklı rastgelelik, `-v` olay dökümü.
+- `node check.mjs --kapi`: kapıların ayırdığı bölmelerde, birinin ölmesi ikiliyi çaresiz bırakıyor mu diye bütün durumları tarar. Köprü, zıplama ve sandık için iyimserdir: bulduğu çıkmaz gerçektir, bulamaması kanıt değildir. Kapısız 8 bölümü denetlemez. Kalan ayrılıkları (ör. biri köprüyü geçip düşer, öteki ilerlemiştir) geri yürümek ya da “Yeniden dene” çözer.
+
+- `node check.mjs --kaza=4 [bölüm…]`: her bölümde, eşit aralıklı 4 anda önce A'yı sonra B'yi düşürür. İkili takılırsa ikisi adına “Yeniden dene”ye basar (en çok 4). `×n` kaç kez basıldığını, `KİLİT` kurtulamadığını gösterir. Otomatik oyuncu geri yürümeyi bilmediği için insan ikiliden daha sık basar.
 
 ## Ağ ve eşitleme
 
-Her telefon kendi karakterini yerelde yürütür. Kalıcı doğru `ctx.shared` içindedir:
+Her telefon kendi karakterini 120 Hz sabit adımla yürütür ve kendi ölümüne kendi karar verir. Platform, ezici, böcek, ışın ve bekçi saldırıları ortak saatin saf fonksiyonudur. Konum `ctx.state('p')` ile gider (≈ 90 B); alıcı uyarlanan gecikmeyle ara değer üretir.
+
+Kalıcı doğru `ctx.shared` içindedir. `ep` deneme sayısıdır; düzenek anahtarları `ep:` önekini taşır, yeniden denemede kendiliğinden eskir.
 
 | Anahtar | Yazan | Anlam |
 |---|---|---|
-| `v.<öğe>` | kullanan taraf (mühürde kurucu) | `[değer, ortak zaman]` |
-| `i.<n>` | eşyayı alan/bırakan | `@A` elde, `T:B` geçidin B yüzü, `-` kullanıldı |
-| `p.A/B`, `e.A/B`, `c.A/B`, `f.A/B` | yalnız kendi rolü | basılan hücre, yankı, güvenli hücre, harcanan enerji |
-| `y.<mühür>.A/B` | yalnız kendi rolü | basış zamanı; fark ≤ 1 sn ise kurucu açar |
-| `s.<n>` | parçayı alan | yıldız parçası |
-| `end` | kurucu | `{w, t}`; iki telefonda da finali başlatır |
+| `ep:p.A/B` | kendi rolü | basılı plakalar (kendi bedeni, yankısı, ikizi, sahip olduğu eşya) |
+| `ep:v.<öğe>` | kullanan (mühürde kurucu) | kol, ayna, düğme zamanı |
+| `ep:y.<mühür>.A/B` | kendi rolü | basış zamanı; fark ≤ 0,9 sn ise kurucu açar |
+| `ep:c.<n>` | eşyanın sahibi | konum, taşıyan, sahip, yön, zaman |
+| `ep:b.` `r.` `l.` `ch.` `bs` | olayı yapan / kurucu | sersemleme, dökülme, kalıcı plaka, kovalamaca, bekçi aşaması |
+| `k.A/B`, `d.A/B`, `w.A/B` | kendi rolü | ateş, düşme sayısı, son düşme `[neden, zaman, suç türü ya da 0]` |
+| `f.A/B` | düşen | partnerin beni kaç kez düşürdüğü |
+| `g.<n>`, `again.A/B`, `rq`, `t0`, `end` | alan / kendi rolü / ölen / kurucu | taş, yeniden deneme onayı, ortak yenileme, başlangıç, bitiş |
 
-Konum `ctx.state('p')` ile gider (≈ 80 B). Alıcı zaman damgalı tampondan, paket aralığına göre 90–340 ms geriden ara değer üretir. Köprü, asansör ve platformların yeri ortak saatten ve sinyallerden hesaplanır, ayrıca yollanmaz.
+İşaretler kalıcı değildir: tek seferlik `w:im` iletisiyle gider.
 
-**Kopma:** Yeniden açılan telefon kolları, eşyaları, enerjiyi ve parçaları ortak kayıttan kurar, son güvenli hücrede doğar. Final sırasında kapanırsa `end` kaydından finale döner.
+Yeniden açılan telefon her şeyi bu kayıttan kurar ve son ateşinde doğar.
 
-## El ergonomisi
+## Görsel
 
-- Sol başparmak: alt sol bölgede dokunulan yer çubuğun merkezi olur.
-- Sağ başparmak: 88–96 px eylem düğmesi. Yakında düzenek varsa eylemi (Çek, Çevir, Al…), yoksa yarığı açar.
-- Yarık: öteki boyuta bakan mercek; ekranda sürüklenir. Bir kol karşı tarafta bir şey açınca kendiliğinden 2 sn açılır. Elle açıldığında, yürümüyorsan kamera partnere doğru süzülür.
-- Çekilmiş kolda düğme “Geri çek” olur ve çağırmayı (altın nabız) bırakır; köprü yanlışlıkla kapatılmasın.
-- Çubuk ve düğme aynı anda iki parmakla çalışır; çubuğun %14’ü ölü bölgedir.
-- Pusula: iğnesi geçidi gösterir; menüsünde “Yol göster” ve “Başlangıca dön” vardır. 35 sn ilerleme olmazsa parlar ve “Takıldınız mı?” mesajı pusulayı anlatır.
-- Adlandırma: bölüm çıkışı “geçit”, eşya yollayan düzenek “taş halka”dır; ikisi metinlerde karıştırılmaz.
-- Titreşim: eylem `tap`, düşme `bad`, parça/mühür/gelen eşya `ok`, final `big`.
+- `kit.bin`: Blender'da üretilen model takımı (kendi üretimimiz). `detail.webp`: Poly Haven kaya dokuları (CC0) üzerinden boyandı.
+- Aynı kaynağa bağlı düzenekler aynı renkte yanar; kayanın önünde kaynaktan hedefe noktalı hat akar. Plakanın üstünde renkli ışık perdesi vardır ve önünde çimen bitmez.
+- İkiz odalarında, ikizini yakacak karonun simetriğinde eğik uyarı şeritleri yükselir.
+- Gündüz görünümünde gökyüzü açık olduğu için ışınlar ve kristal taşlar doygun, koyu kenarlı çizilir (`mat.js`: `beamMat`, `crystalMat`, `dk`).
+- Bekçi her vuruştan sonra 6 sn kalkan açar (yüzünün çevresindeki yay azalır); kalkan inmeden vuruş sayılmaz. Vuruşlar yeniden denemede silinmez.
+- Bekçide sıradaki hedefin üstünde altın işaret durur; kalan vuruş bölüm sekmesinde görünür.
 - Sağ üst 64×170 px kabuğa bırakılmıştır.
-
-UI bileşenleri: neon levha (adlar, enerji çubuğu), bölüm sekmesi + 3 parça, bağlam mesajı, çubuk, eylem düğmesi, göz düğmesi, pusula ve menüsü, partner ad etiketi, ekran dışındaki partner için yön göstergesi, bölüm dizeleri. Klavye: ok/WASD, boşluk/E.
-
-## Görsel üretim
-
-- `kit.bin`: Blender’da prosedürel üretilen 50 model (42 bin üçgen, gzip). Kendi üretimimiz.
-- `detail.webp`: kaya dokusu Poly Haven *rock_face_03* ve *rock_wall_10* (CC0) üzerinden boyandı; taş döşeme ve çimen kanalları kendi üretimimiz.
-- Adalar telefonda haritadan heykellenir. İki boyut aynı karede çizilir; mercek ve bölünmüş ekran parça gölgelendiricide `discard` ile ayrılır. Yarık kapalıyken öteki boyut hiç çizilmez.
-
-## Okunurluk
-
-- Partner üst üste gelince saydamlaşır (`view.js` `ghost`): kendi karakterin hep seçilir.
-- Kamera ile oyuncu arasına giren yüksek kalıntı, ağaç ve duvarlar noktalı eriyerek açılır (`mat.js` `reveal`, `uWho`).
-- Final gökyüzünde oynanır: ikisi geçitten süzülüp yarısı gündüz, yarısı gece olan taşta buluşur. Araya duvar ya da kapı giremez; sarılınca dikiş altına döner.
-- Bulut denizi (`seaMat`) bir kez üretilen döşenebilir gürültüyü kullanır. Oyun akmıyorken (hazır, duraklatma, sonuç) çizim ~20 kare/sn ile sınırlanır.
 
 ## Test
 
-`view.test`: `autoplay(on)`, `state`, `hint()`, `home()`, `lens()`, `use()`. Kaybetme yolu `home()` ile gerçek enerji bedeli üzerinden sınanır.
+`view.test`: `autoplay(on)`, `state`, `retry()`, `world`, `view`, `hud`. Otomatik oyuncu yalnız kendi rolünün girdilerini üretir; partneri ağdan görür.

@@ -1,7 +1,7 @@
 // Yıldız Haritası'nın atışma sözleri ve tepki yelpazesi. Üslup: gök ve nişan argosu, tatlı kızdırma.
 export const SOZLER = {
   kusursuz: { ben: ['Tam kalbinden yakaladım', 'Eldivenle doğmuşum ben', 'Gözüm kapalı tutarım seni', 'Işığın bana koşuyor {ad}', '!Sen at, gerisini usta halleder'], o: ['Ellerine sağlık, tam isabet', 'Bu nasıl refleks {ad}?', 'Kalbimi de böyle yakaladın', 'Tuttun ya, akşama tatlı benden', '!Pası böyle verince herkes tutar'] },
-  zincir: { ben: ['Durdurulamıyoruz!', 'Gökte trafik bizden sorulur', 'Nefes alma, devam {ad}', 'Bu zincir kopmaz', '!Bana ayak uydurabiliyorsun demek'], o: ['Aynı kalp, aynı ritim', 'Işık hızında çift!', 'Seninle seri bozulmaz', 'Sakın bırakma elimi', '!Hızını ben ayarlıyorum, bil'] },
+  zincir: { ben: ['Bizi kim durdurur?', 'Gökte trafik bizden sorulur', 'Nefes alma, devam {ad}', 'Bu zincir kopmaz', '!Bana ayak uydurabiliyorsun demek'], o: ['Aynı kalp, aynı ritim', 'Işık hızında çift!', 'Seninle seri bozulmaz', 'Sakın bırakma elimi', '!Hızını ben ayarlıyorum, bil'] },
   kacti: { ben: ['Yıldız kaydı, dilek tut', 'Uzaylılara selam yolladım', 'Isınma atışıydı o', 'Gökyüzü çok büyükmüş', '!Hedefi yanlış tarif ettin'], o: ['Neptün teşekkür etti {ad}', 'Nişan kursu veriyorum, bedava', 'Güzel uçtu, hakkını yemeyelim', 'Bir dahaki kesin senin', '!Gözlük mü alsak sana?'] },
   erken: { ben: ['Heyecandan atıldım', 'Sana koşarken takıldım', 'Parmağım benden hızlı', 'Prova diyelim buna', '!Yavaş atarsan böyle olur'], o: ['Acele etme, kaçmıyorum', 'Bekle beni, geliyorum', 'Sabır {ad}, sabır', 'Randevuya da böyle erken gelsen', '!Refleks mi o, tik mi?'] },
   gezegen: { ben: ['Gezegene selam verdim', 'Çekimine kapıldım, suç mu?', 'O gezegen kendi atladı', 'Rayı ben mi çektim oraya?', '!Gezegeni çekmek senin işindi'], o: ['Gezegen de seni seviyor', 'İniş başarılı kaptan', 'Tabela mı assak oraya?', 'Krater adını sen koy {ad}', '!Koca gezegeni de mi görmedin?'] },
@@ -18,7 +18,7 @@ export const SOZLER = {
   olmadi: { ben: ['Bir nefes, sonra yeniden', 'Işık bitti, inat bitmedi', 'Yıldızlar yerinde duruyor', 'Bu sefer konuşarak atalım', '!Bu denemeyi saymıyoruz'], o: ['Gel, bir daha deneyelim', 'Az kalmıştı {ad}', 'Gece uzun, biz inatçıyız', 'Sen iste, sabaha kadar atarım', '!Işığı sen mi yaktın hep?'] },
 };
 export const SOZ_YELPAZE = ['Şimdi yakala!', 'Biraz sola', 'Biraz sağa', 'Daha hafif at', 'Bekle, açıyorum', 'Harika yakaladın!', 'Bu taraftan', 'Bir daha!'];
-/** Yeni mekaniğin geldiği bölümde gösterilen kısa kart: [ikon, başlık, metin] */
+/** Yeni mekaniğin geldiği bölümde gösterilen kısa kart: [ikon, başlık, metin]; role göre değişen metin SANA'da */
 export const YENI = {
   1: ['sparkles', 'Fırlat, yakala', 'Boş bir yere bas, geri çek ve bırak: ışık ters yöne fırlar. Partnerin yıldıza değdiği an ekrana dokunup onu yakalar.'],
   2: ['star', 'Kusursuz yakalayış', 'Kuyruklu yıldız tam ortadayken dokunursan harcanan ışık geri gelir. Üst üste yakalayışlar zincir olur.'],
@@ -41,6 +41,27 @@ export const YENI = {
   51: ['refresh-cw', 'Solucan deliği', 'Bir ağızdan giren ışık öbüründen aynı yöne çıkar. Kapalı yolu buradan aşın.'],
   53: ['sun', 'Beyaz cüce', 'Çekmez, iter. Işığını kenarından sektirebilirsin.'],
   10: ['moon', 'Tutulma', 'Gölge Ay göğü örtüyor. Bağları tamamladıkça tacı açılır; o an ikiniz birden kalbine ışık atın.'],
+};
+/** Tanıtım kartının role göre metni: bölüm → [ölçüt, bu iş bendeyse, partnerdeyse] */
+export const SANA = {
+  1: ['atan', 'İlk atış senin: boş bir yere bas, geri çek, bırak. Işık ters yöne fırlar, {ad} yıldızda yakalar.', 'İlk atış {de}. Onun ışığı yıldızın tam üstündeyken ekrana dokun, yakala. Sonra sıra sana geçer.'],
+  4: ['ray', 'Halkalı gezegen senin: ray boyunca sürükle. {in} yolunu açabilir ya da ışığını bükebilirsin.', 'Raydaki gezegeni yalnız {ad} kaydırır. Yolunu kapatıyorsa söyle, çeksin.'],
+  6: ['atan', 'Hedefin sende görünmez, {ad} görüyor. Sor ya da sana parlatmasını iste.', '{in} hedefini yalnız sen görüyorsun. Tarif et ya da o yıldıza dokun, onda parlasın.'],
+  13: ['dev', 'Dev senin. Uyurken çekmez; basılı tutup uyandırırsan geçen ışığı kendine büker. Zamanı sen seç.', 'Devi yalnız {ad} uyandırır. Uyurken çekmez, uyanınca ışığı büker: ne zaman istediğini söyle.'],
+  32: ['ay', 'Aylar senin. Birini kaydırınca aynadaki eşi ters yöne gider: bir yolu açarken öbürünü kapatma.', 'Ayları {ad} kaydırır, ikisi birbirinin tersine gider. Hangi yolun açılacağını söyle.'],
+  41: ['kadran', 'Kadran sende: bütün yıldızları döndürürsün, gezegenler yerinde kalır. {e} temiz bir yol aç.', 'Kadranı {ad} çevirir: yıldızlar döner, gezegenler yerinde kalır. Yol açılınca fırlat.'],
+};
+/** Kaybedince en çok ışık götüren neden: # kaç kez */
+export const NEDEN = {
+  gezegen: 'Işığı en çok gezegenler yuttu (# kez). Uzaktan dolaşın, çekimi sizin için çalışsın.',
+  delik: 'Kara delik # ışık yuttu. Hızlı geçin ya da uzağından dolaşın.',
+  kapi: 'Işık # kez kapıda kaldı. “Üç, iki, bir” diye sayın, kapı atışla birlikte açılsın.',
+  duvar: 'Işık # kez kendi duvarınıza çarptı. Önce o çizginin arkasında kalanı bağlayın.',
+  tas: 'Taşlar # ışığı durdurdu. Boşluk gelene kadar bekleyin, sonra atın.',
+  ay: 'Işık # kez aya çarptı. Ayları atıştan önce yoldan çekin.',
+  golge: 'Gölge # ışık yuttu. O geçerken bekleyin.',
+  kacti: '# ışık yıldızı kaçırdı. Soluk iz son atışınızı gösterir, ona göre düzeltin.',
+  yanlis: 'Işık # kez yanlış yıldızda yakalandı. Kesikli çizgiyi izleyin.',
 };
 export const KAYIP = {
   light: ['Işık tükendi', 'Kusursuz yakalayış harcanan ışığı geri verir. Acele etmeyin, önce konuşun.'],

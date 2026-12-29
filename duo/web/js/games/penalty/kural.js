@@ -21,29 +21,33 @@ export const KALELER = {
 export const BEDEL = 2, KASA = 3; // özel hareketin coşku bedeli, en çok birikecek coşku
 
 // ───────── atış düzeni ─────────
-/** n. atış (0'dan): kimin, top nerede, baraj/hedefler */
-export function atis(seed, P, n) {
-  const ilk = rng(seed + ':yazi')() < .5 ? 'A' : 'B', sut = n % 2 ? (ilk === 'A' ? 'B' : 'A') : ilk, cift = n >> 1, altin = cift >= P.atis, o = { n, sut, kale: sut === 'A' ? 'B' : 'A', cift, altin, bx: 0, bz: D, baraj: null, hedef: null, puan: 1 }; // çift içindeki iki atış aynı koşullarda
-  const r = rng(`${seed}:cift:${cift}`);
-  if (P.mod === 'frikik') {
+const bellek = new Map(); // atış düzeni değişmez; her karede sorulabilsin diye saklanır
+/** n. atış (0'dan): kimin, top nerede, baraj/hedefler. Dönen nesneyi değiştirme. */
+export function atis(seed, P, n) { const a = `${seed}|${P.mod}|${P.atis}|${n}`; let o = bellek.get(a); if (!o) { if (bellek.size > 90) bellek.clear(); bellek.set(a, o = duzen(seed, P, n)); } return o; }
+/** Karma: klasik → öbür ikisi → klasik …; son tur hep çift puanlı köşe avı ki geriden gelen umudunu kesmesin; altın gol klasik */
+export function turu(seed, P, cift) { if (P.mod !== 'karma') return P.mod; if (cift >= P.atis) return 'klasik'; if (cift === P.atis - 1) return 'kose'; const d = P.atis === 5 ? rng(seed + ':karma')() < .5 : P.atis > 5; return ['klasik', d ? 'kose' : 'frikik', d ? 'frikik' : 'kose'][cift % 3]; }
+function duzen(seed, P, n) {
+  const ilk = rng(seed + ':yazi')() < .5 ? 'A' : 'B', sut = n % 2 ? (ilk === 'A' ? 'B' : 'A') : ilk, cift = n >> 1, altin = cift >= P.atis, o = { n, sut, kale: sut === 'A' ? 'B' : 'A', cift, altin, bx: 0, bz: D, baraj: null, hedef: null, puan: 1, kat: 1, mod: turu(seed, P, cift) }; // çift içindeki iki atış aynı koşullarda
+  const r = rng(`${seed}:cift:${cift}`); if (P.mod === 'karma' && cift === P.atis - 1) o.kat = 2; // son tur çift puan
+  if (o.mod === 'frikik') {
     const uz = [10.2, 12.2, 14.2][(cift + r.int(0, 1)) % 3] + r.range(-.4, .4), yan = r.range(.8, 3.4) * (r() < .5 ? -1 : 1); o.bx = yan; o.bz = sqrt(uz * uz - yan * yan); o.uzak = uz; if (uz > 13) o.puan = 2;
-    const kisi = uz > 13 ? 3 : 4, s = sign(yan), hx = s * W2 * .42, k = 3.7 / uz, cx = lerp(o.bx, hx, k), cz = lerp(o.bz, 0, k), dx = (hx - o.bx) / uz, dz = -o.bz / uz; o.baraj = { x: cx, z: cz, nx: -dz, nz: dx, en: kisi * .27, kisi, boy: 1.5, zip: .34 }; // yakın direği kapatır
-  } else if (P.mod === 'kose') {
-    const alt = r() < .5, s = r() < .5 ? -1 : 1, L = [{ x: s * r.range(1.82, 1.94), y: r.range(1.5, 1.6), r: .30, p: 5 }, { x: -s * r.range(1.6, 1.85), y: alt ? r.range(.42, .55) : r.range(1.38, 1.5), r: .38, p: 3 }, { x: s * r.range(.75, 1.2), y: r.range(.42, .6), r: .44, p: 2 }]; o.hedef = L;
+    const kisi = uz > 11 && uz < 13 ? 4 : 3, s = sign(yan), hx = s * W2 * .42, k = 3.7 / uz, cx = lerp(o.bx, hx, k), cz = lerp(o.bz, 0, k), dx = (hx - o.bx) / uz, dz = -o.bz / uz; o.baraj = { x: cx, z: cz, nx: -dz, nz: dx, en: kisi * .26, kisi, boy: 1.5, zip: .26 }; // yakın direği kapatır
+  } else if (o.mod === 'kose') {
+    const alt = r() < .5, s = r() < .5 ? -1 : 1, L = [{ x: s * r.range(1.82, 1.94), y: r.range(1.5, 1.6), r: .30, p: 5 }, { x: -s * r.range(1.6, 1.85), y: alt ? r.range(.42, .55) : r.range(1.38, 1.5), r: .38, p: 3 }, { x: s * r.range(.75, 1.2), y: r.range(.42, .6), r: .44, p: 2 }]; o.hedef = L; L.forEach((q, i) => { q.k = q.p; if (P.mod === 'karma') q.p = [3, 2, 2][i]; }); // k: renk; karma gecede halkalar daha ılımlı, tek şut bütün geceyi silmesin
   }
-  return o;
+  o.puan *= o.kat; o.enCok = o.hedef ? o.hedef[0].p * o.kat : o.puan; o.kPuan = o.hedef ? o.kat : 0; return o; // enCok: bu atışın getirebileceği en çok puan, kPuan: kurtarışın kaleciye puanı
 }
 
 // ───────── şut ─────────
 const gauss = r => { let s = 0; for (let i = 0; i < 6; i++) s += r(); return (s - 3) / .7071; };
 /** Parmağın istediği → gerçek şut. aim {x,y,p 0..1,c −1..1}, sp özel vuruş, st {yon: son anda çevrildi, islik}; R: rastgele kaynağı */
 export function sutYap(A, aim, sp, st = {}, R = Math.random) {
-  let { x, y, p, c } = aim; const uz = hyp(A.bx - x, A.bz), k = sqrt(uz / D), fr = !!A.baraj; p = clamp(p); c = clamp(c, -1, 1); let T, h, C = c * (fr ? 1.25 : .72), sg = .055 + .10 * p + 1.05 * max(0, p - .74);
+  let { x, y, p, c } = aim; const uz = hyp(A.bx - x, A.bz), k = sqrt(uz / D), fr = !!A.baraj; p = clamp(p); c = clamp(c, -1, 1); let T, h, C = c * (fr ? 1.5 : .72), sg = .055 + .10 * p + 1.3 * max(0, p - .7);
   if (st.yon) { sg = sg * 1.35 + .06; p = min(p, .86); } if (st.islik) sg = sg * 1.4 + .13;
   if (sp === 'pan') { T = 1.18 * k; h = fr ? 2.3 : 1.65; x = clamp(x * .4, -.8, .8); y = clamp(y, .75, 1.25); C = 0; sg = .05; }
-  else if (sp === 'fuze') { T = (fr ? .5 : .43) * k; h = fr ? 1.42 : .06; sg = .03; C *= .35; p = 1; }
+  else if (sp === 'fuze') { T = (fr ? .5 : .43) * k; h = fr ? 1.62 : .06; sg = .03; C *= .35; p = 1; }
   else if (sp === 'muz') { T = lerp(.95, .72, p) * k * (fr ? .85 : 1); h = lerp(fr ? 1.5 : .5, fr ? .9 : .25, p); C = (abs(c) > .05 ? sign(c) : -sign(x || 1)) * (fr ? 2.1 : 1.7); sg = .06; }
-  else { T = lerp(1.0, .5, p ** .85) * k * (fr ? .8 : 1); h = fr ? lerp(1.75, .72, p) : lerp(.62, .1, p); y += max(0, p - .84) * 2.4 * (.25 + .75 * clamp(y / H)); }
+  else { T = lerp(1.0, .5, p ** .85) * k * (fr ? .8 : 1); h = fr ? lerp(2.2, 1, p) : lerp(.62, .1, p); y += max(0, p - .84) * 2.4 * (.25 + .75 * clamp(y / H)); }
   x += gauss(R) * sg; y += gauss(R) * sg * .72; const f = v => Math.round(v * 1000) / 1000; return { x: f(x), y: f(max(BR, y)), T: f(T), h: f(h), c: f(C), p: f(p), sp: sp || '' };
 }
 /** Topun u=0..1 (vuruş→kale çizgisi) andaki yeri */
@@ -86,11 +90,11 @@ export function sonuc(A, s, d) {
   const dev = d.pw === 'dev', rg = (dev ? .60 : .345) * (s.sp === 'fuze' ? .62 : 1), rb = .31; let dg, db;
   if (dl.faz === 'dur') { dg = hyp(X - dl.gx, (Y - 1.0) * .8); db = segD(X, Y, d.x0, .15, d.x0, 1.42); if (dev) db -= .12; } else { dg = hyp(X - dl.gx, Y - dl.gy); db = min(segD(X, Y, dl.bx, dl.by, dl.gx, dl.gy), dl.g ? 9 : segD(X, Y, d.x0, .15, d.x0, 1.35)); }
   const sG = dg < rg, sB = db < rb; o.fark = max(0, min(dg - rg, db - rb));
-  if ((ic || direk) && (sG || sB)) { o.r = 'kurtar'; o.nasil = sG && dg < rg * .5 && s.p < .66 && s.sp !== 'fuze' ? 'yakala' : sG ? 'cel' : 'govde'; o.uc = sG && !sB && dg > rg * .62; o.kpuan = A.hedef ? 1 : 0; o.gec = d.t; return o; }
+  if ((ic || direk) && (sG || sB)) { o.r = 'kurtar'; o.nasil = sG && dg < rg * .5 && s.p < .66 && s.sp !== 'fuze' && abs(X - d.x0) < 1.55 ? 'yakala' : sG ? 'cel' : 'govde'; o.uc = sG && !sB && dg > rg * .62; o.kpuan = A.kPuan; o.gec = d.t; return o; }
   if (direk && direk.ic < .3) { o.r = 'direk'; o.d = direk.t; return o; }
   if (!ic) { o.r = 'disari'; o.ust = Y > H; o.cok = Y > H + 1 || ax > W2 + 1; return o; }
   o.puan = A.puan; o.direkten = !!direk; o.doksan = ax > W2 - .62 && Y > H - .62; o.kose = ax > W2 - .62; o.ucunda = o.fark < .16 && d.t != null; o.ters = d.t != null && abs(d.x - d.x0) > .5 && sign(d.x - d.x0) !== sign(X - d.x0) && abs(X - d.x0) > .3; o.erken = d.t != null && d.t < -.12; o.dondu = d.t == null;
-  if (A.hedef) { const hd = A.hedef.map((h, i) => [i, hyp(X - h.x, Y - h.y) - h.r]).sort((a, b) => a[1] - b[1])[0]; if (hd[1] < BR * .5) { o.hedef = hd[0]; o.puan = A.hedef[hd[0]].p; } }
+  if (A.hedef) { const hd = A.hedef.map((h, i) => [i, hyp(X - h.x, Y - h.y) - h.r]).sort((a, b) => a[1] - b[1])[0]; if (hd[1] < BR * .5) { o.hedef = hd[0]; o.puan = A.hedef[hd[0]].p * A.kat; } }
   return o;
 }
 export const ziplama = (B, tau) => { const t = tau - .02; return t < 0 || t > .62 ? 0 : B.zip * 4 * (t / .62) * (1 - t / .62); };
@@ -120,17 +124,19 @@ export function sonrasi(A, s, d, r, sn = 2.4) {
 // ───────── maç durumu ─────────
 /** Kayıtlardan (s/n, k/n) bütün maçı kurar */
 export function mac(seed, P, al) {
-  const S = { n: 0, A: 0, B: 0, L: [], enerji: { A: 1, B: 1 }, bitti: false, kazanan: null, altin: false }; const say = { A: 0, B: 0 }, enCok = P.mod === 'kose' ? 5 : P.mod === 'frikik' ? 2 : 1;
+  const S = { n: 0, A: 0, B: 0, L: [], enerji: { A: 1, B: 1 }, bitti: false, kazanan: null, altin: false };
   for (; ;) {
     const A = atis(seed, P, S.n), s = al('s/' + S.n), k = al('k/' + S.n); S.altin = A.altin; if (S.bitti || !s || !k) { S.atis = A; break; }
-    const r = sonuc(A, s, k), E = S.enerji; S.L.push({ A, s, k, r }); S[A.sut] += r.puan; S[A.kale] += r.kpuan; say[A.sut]++;
-    if (s.sp) E[A.sut] -= BEDEL; if (k.pw) E[A.kale] -= BEDEL; if (r.r === 'gol') E[A.sut] += 1 + (r.doksan || r.hedef != null && r.puan > 2 ? 1 : 0); else if (r.r === 'kurtar') E[A.kale] += r.nasil === 'yakala' ? 2 : 1; else E[A.kale] += 1; for (const q of 'AB') E[q] = clamp(E[q], 0, KASA);
+    const r = sonuc(A, s, k), E = S.enerji; S.L.push({ A, s, k, r }); S[A.sut] += r.puan; S[A.kale] += r.kpuan;
+    if (s.sp) E[A.sut] -= BEDEL; if (k.pw) E[A.kale] -= BEDEL; if (r.r === 'gol') E[A.sut] += 1 + (r.doksan || r.hedef != null && A.hedef[r.hedef].p > 2 ? 1 : 0); else if (r.r === 'kurtar') E[A.kale] += r.nasil === 'yakala' ? 2 : 1; else E[A.kale] += 1; for (const q of 'AB') E[q] = clamp(E[q], 0, KASA);
     S.n++; const f = S.A - S.B;
-    if (S.n < P.atis * 2) { const kal = { A: (P.atis - say.A) * enCok + (P.mod === 'kose' ? P.atis - say.B : 0), B: (P.atis - say.B) * enCok + (P.mod === 'kose' ? P.atis - say.A : 0) }; if (P.mod !== 'kose' && (f > kal.B || -f > kal.A)) S.bitti = true; }
+    if (S.n < P.atis * 2) { const kal = kalan(seed, P, S.n); if (f > kal.B || -f > kal.A) S.bitti = true; }
     else if (S.n % 2 === 0 && (f || S.n >= (P.atis + 6) * 2)) S.bitti = true;
     if (S.bitti) S.kazanan = f > 0 ? 'A' : f < 0 ? 'B' : null;
   }
   return S;
 }
+/** n. atıştan (dahil) normal sürenin sonuna dek iki tarafın toplayabileceği en çok puan */
+function kalan(seed, P, n) { const k = { A: 0, B: 0 }; for (; n < P.atis * 2; n++) { const a = atis(seed, P, n); k[a.sut] += a.enCok; k[a.kale] += a.kPuan; } return k; }
 /** Bu atış maçı bitirebilir mi? → 'mac' (gol olursa kazanır) | 'son' (kaçarsa kaybeder) | 'altin' | '' */
-export function gerilim(S, P) { const A = S.atis, f = S[A.sut] - S[A.kale]; if (S.bitti) return ''; const ikinci = S.n % 2 === 1; if (A.altin) return ikinci ? (f < 0 ? 'son' : 'mac') : 'altin'; if (P.mod === 'kose') return S.n >= P.atis * 2 - 1 ? (f < 0 ? 'son' : 'mac') : ''; const q = A.sut, kq = P.atis - S.L.filter(x => x.A.sut === q).length, ko = P.atis - S.L.filter(x => x.A.sut !== q).length; if (f + A.puan > ko * (P.mod === 'frikik' ? 2 : 1)) return 'mac'; if (-f > (kq - 1) * (P.mod === 'frikik' ? 2 : 1)) return 'son'; return ''; }
+export function gerilim(S, P, seed) { const A = S.atis, f = S[A.sut] - S[A.kale]; if (S.bitti) return ''; if (A.altin) return S.n % 2 ? (f < 0 ? 'son' : 'mac') : 'altin'; const k = kalan(seed, P, S.n + 1); return f + A.puan > k[A.kale] ? 'mac' : -f > k[A.sut] ? 'son' : ''; }

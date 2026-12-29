@@ -33,13 +33,17 @@ export function gemiYap(stage, isik, mdl, tip, takim) {
     fragmentShader: `varying vec2 v; uniform float t,o,olu; uniform vec4 b; uniform vec3 tk; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
       void main(){ float tp=smoothstep(b.x*.5,b.x*.12,v.x); float wd=b.y*(v.x>0.?mix(.12,1.,tp):1.); vec2 q=vec2(max(abs(v.x)-b.x*.5+.1,0.),v.y); float d=(q.x>0.?length(vec2(q.x,max(abs(v.y)-wd,0.))):abs(v.y)-wd); float k=n(v*7.+vec2(t*.9,t*.3))*.6+n(v*15.-t*.7)*.4;
         float kp=smoothstep(.13,.0,abs(d-.015-.03*sin(t*1.6)))*smoothstep(.34,.7,k); float gl=exp(-max(d,0.)*7.)*.5; float ka=smoothstep(.02,-.06,d)*.55+exp(-max(d,0.)*9.)*.35; gl_FragColor=vec4((vec3(.5,.66,.85)*kp*.55+tk*tk*gl*1.15*(1.-olu))*o,(ka*.6+kp*.2)*o); }` })); iz.position.y = .012; iz.renderOrder = 1; grp.add(iz);
-  const fz = Math.random() * 6; let y = 0, bat = 0, batT = 0;
+  const fz = Math.random() * 6; let y = 0, bat = 0, batT = 0, film = 0, fT = 0, fS = 3, son = 1, fz2 = 0, bY = 0, bZ = 0; const ys = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const g = { grp, ic, mesh, mat, iz, tip, boy, id, yuk: 0, sal: 0, yer: null, battiMi: false,
     koy([c, d], N, mk) { g.yer = [c, d]; grp.position.set((c % N) - N / 2 + (d ? .5 : boy / 2) + mk.x, 0, (c / N | 0) - N / 2 + (d ? boy / 2 : .5) + mk.y); grp.rotation.y = d ? Math.PI / 2 : 0; return g; },
     /** gövde ekseninde k. bölmenin dünya konumu (vuruş karesi) */ yak(c, N) { const [g0, d] = g.yer; const k = d ? (c / N | 0) - (g0 / N | 0) : c % N - g0 % N; g.mat.uniforms.yan.value[d ? boy - 1 - k : k] = 1; },
     batir(hizli) { g.battiMi = true; bat = hizli ? 1 : .001; batT = hizli ? 1 : 0; }, kipirda(s) { g.sal = s; },
+    /** Yakın çekimde batış: bir ucu havaya kalkar, gövde suya kayar. yon: kalkan uç (+1/-1 yerel x). enkaz() ile tahtadaki yanık haline döner */
+    filmBat(yon, sure) { g.battiMi = true; film = yon; fT = 0; fS = sure; son = 0; mat.uniforms.yan.value.fill(.5, 0, boy); }, enkaz() { if (!film) return; film = 0; bat = batT = 1; mat.uniforms.yan.value.fill(1, 0, boy); },
     tick(dt, t) { if (bat && batT < 1) batT = Math.min(1, batT + dt / 3.4); const q = batT * batT * (3 - 2 * batT); y += (g.yuk - y) * (1 - Math.exp(-dt * 14)); g.sal *= Math.exp(-dt * 2.2); mat.uniforms.olu.value = q; iz.material.uniforms.o.value = (1 - Math.min(1, y * 2.5)) * (1 - q * .75);
-      ic.position.y = Math.sin(t * 1.15 + fz) * .022 * (1 - q) + y - q * .2; ic.rotation.x = Math.sin(t * .9 + fz * 1.7) * .035 * (1 - q) + Math.sin(t * 13) * g.sal * .12 + q * .42 * (fz > 3 ? 1 : -1); ic.rotation.z = Math.sin(t * .75 + fz) * .014 * (1 - q) + Math.sin(t * 11 + 1) * g.sal * .05 + q * .13 * (fz > 3 ? 1 : -1); },
+      ic.position.y = Math.sin(t * 1.15 + fz) * .022 * (1 - q) + y - q * .2; ic.rotation.x = Math.sin(t * .9 + fz * 1.7) * .035 * (1 - q) + Math.sin(t * 13) * g.sal * .12 + q * .42 * (fz > 3 ? 1 : -1); ic.rotation.z = Math.sin(t * .75 + fz) * .014 * (1 - q) + Math.sin(t * 11 + 1) * g.sal * .05 + q * .13 * (fz > 3 ? 1 : -1);
+      if (film) { fT = Math.min(1, fT + dt / fS); const k = ys(.06, .6, fT); bZ = film * k * (.5 - boy * .025); bY = -ys(.3, 1, fT) * (.32 + boy * .25); fz2 = Math.sin(t * 31) * .012 * (1 - fT); ic.rotation.x += k * .3 * (fz > 3 ? 1 : -1); mat.uniforms.olu.value = ys(.55, 1, fT) * .7; iz.material.uniforms.o.value = 1 - ys(.4, 1, fT); } else if (son < 1) { son = Math.min(1, son + dt * 2.4); const k = 1 - ys(0, 1, son); bZ *= k; bY *= k; fz2 = 0; }
+      if (son < 1 || film) { ic.position.y += bY; ic.rotation.z += bZ + fz2; } },
     sil() { grp.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); iz.material.dispose(); } };
   return g;
 }

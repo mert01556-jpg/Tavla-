@@ -109,4 +109,12 @@ export default `
 3|Aretha Franklin hangi müzik türünün kraliçesi olarak anılır?|Soul|Rock|Country|Opera
 2|“My Heart Will Go On” şarkısını kim söyler?|Céline Dion|Whitney Houston|Mariah Carey|Barbra Streisand
 2|“I Will Always Love You”yu Bodyguard filminde kim söyler?|Whitney Houston|Céline Dion|Mariah Carey|Tina Turner
+2|Mozart ilk küçük bestelerini yaklaşık kaç yaşında yapmıştır?|5|12|16|21
+1|Tarkan’ın “Şımarık” şarkısının nakaratındaki ünlü ses nedir?|Öpücük|Islık|Kahkaha|Hapşırık
+2|Barış Manço’nun uzun yıllar sunduğu televizyon programı hangisidir?|7’den 77’ye|Bir Kelime Bir İşlem|Siyaset Meydanı|Susam Sokağı
+2|Piyanoda ses nasıl çıkar?|Çekiçler tellere vurur|Teller parmakla çekilir|Borulara hava dolar|Bir zar titreşir
+3|Antonio Stradivari en çok hangi çalgılarıyla ünlüdür?|Keman|Piyano|Flüt|Arp
+3|Klasik gitar telleri eskiden neyden yapılırdı?|Hayvan bağırsağından|At kılından|Ağaç kabuğundan|Balina dişinden
+3|Queen’in solisti Freddie Mercury nerede doğmuştur?|Zanzibar|Malta|Jamaika|Hawaii
+3|Notada “da capo” görünce müzisyen ne yapar?|Başa döner|Susar|Hızlanır|Ayağa kalkar
 `;

@@ -98,6 +98,7 @@ Masa, defter, mühürler ve kart arkaları Blender'da bu oyun için üretildi; s
 
 - **Ceza çarkı** (`ceza.js`): pas geçen kartın yerine 8 dilimli çark döner (24 cezadan; uzaktayken yan yana gerektirenler çıkmaz). Çark ve sonucu `ctx.rng('ceza' + i)` ile iki telefonda aynıdır; dönüşün başlangıcı pas kaydındaki `pt`. Pas geçen “Yaptım!” (`cy`), partneri “Ödendi” (`cok:1`, 1 kalp) ya da “Affettim” (`cok:2`, 0 kalp) der. Derin Sohbet ve Gece Yarısı destelerinde çark yoktur, pas cezasızdır (`plan.cz = 0`).
 - **Seri:** pas geçilmeden biten kart sayısı. 3. karttan sonra kart başına +0,25, 6.’dan sonra +0,5 kalp.
+- **Meydan oku:** partnerin cesaret kartı açıkken bekleyen oyuncu “Yapamazsın!” diyebilir (oturumda 2 hak, `mo` = an). Kart yapılırsa yapana, pas geçilirse meydan okuyana +2 cesaret. Pastan sonra ulaşan meydan okuma sayılmaz.
 - **Cesaret puanı:** cevaplanan kart derinliği kadar, cesaret kartı +1, kalbi eriten cevap +1, düello +2. Oturumun cesuru `g/secrets/cesur` içinde birikir ve menüde görünür.
-- **Atışma:** `soz.js`, 16 an. Derin ve gece destelerinde yalnız yumuşak anlar konuşur.
+- **Atışma:** `soz.js`, 17 an. Derin ve gece destelerinde yalnız yumuşak anlar konuşur.
 - Menü sırası `SIRA` ile verilir; deste numaraları (ve eski bölümler) değişmez.

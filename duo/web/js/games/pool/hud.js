@@ -20,7 +20,7 @@ const KEDI = `<svg viewBox="0 0 260 120"><defs><linearGradient id="kd" x1="0" x2
 <path d="M44 60C44 30 74 26 112 30C150 26 184 34 184 60C184 86 150 94 112 90C74 94 44 90 44 60Z" fill="url(#kd)"/><g stroke="#b85a18" stroke-width="7" stroke-linecap="round" opacity=".75" fill="none"><path d="M76 38Q82 60 76 82M100 35Q107 60 100 85M126 35Q133 60 126 85M150 38Q156 60 150 82"/></g>
 <g class="kk"><path d="M196 34L204 12L222 30ZM196 86L204 108L222 90Z" fill="#e8892f"/><path d="M203 32L207 20L217 31ZM203 88L207 100L217 89Z" fill="#ffb9c8"/><ellipse cx="212" cy="60" rx="32" ry="33" fill="url(#kd)"/><path d="M190 48q9 12 0 24M200 44q8 16 0 32" stroke="#b85a18" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75"/><ellipse cx="230" cy="60" rx="14" ry="15" fill="#fff1dc"/><path d="M243 56l5 4-5 4z" fill="#ff7f9b"/><circle cx="228" cy="45" r="5" fill="#26351a"/><circle cx="228" cy="75" r="5" fill="#26351a"/><circle cx="230" cy="44" r="1.7" fill="#fff"/><circle cx="230" cy="74" r="1.7" fill="#fff"/><path d="M236 50l16-9M237 53l18-4M236 70l16 9M237 67l18 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g></svg>`;
 const DUDAK = '<svg viewBox="0 0 120 90"><g fill="#e0245e"><path d="M6 44C20 26 36 8 48 12c6 2 9 6 12 6s6-4 12-6c12-4 28 14 42 32-20-6-34-3-54-3S26 38 6 44Z"/><path d="M10 48c18 2 32 1 50 1s32 1 50-1C98 70 80 82 60 82S22 70 10 48Z"/></g><g stroke="#fff" stroke-opacity=".34" stroke-width="1.6" fill="none"><path d="M30 26l4 12M42 16l2 22M54 18v20M66 18v20M78 16l-2 22M90 26l-4 12M34 52l4 18M48 51l2 28M60 51v29M72 51l-2 28M86 52l-4 18"/></g></svg>';
-export const MUZIP = [{ k: 'opucuk', ad: 'Öpücük', ic: 'heart' }, { k: 'lamba', ad: 'Işığı kıs', ic: 'lamp' }, { k: 'kedi', ad: 'Kediyi sal', ic: 'smile' }];
+export const MUZIP = [{ k: 'opucuk', ad: 'Öpücük', ic: 'heart' }, { k: 'lamba', ad: 'Işığı kıs', kis: 'Işık', ic: 'lamp' }, { k: 'kedi', ad: 'Kediyi sal', kis: 'Kedi', ic: 'smile' }];
 
 export function kurHud(ctx, cb) {
   if (!document.querySelector('link[data-pool]')) document.head.append(h('link', { rel: 'stylesheet', href: 'js/games/pool/style.css', dataset: { pool: 1 } }));
@@ -36,7 +36,9 @@ export function kurHud(ctx, cb) {
   // teker
   const tk = h('div.pl-tk', { 'aria-label': 'İnce ayar' }, h('i.ds'), h('i.or'), icon('chevron-left', 18), icon('chevron-right', 18));
   // muziplik
-  const mz = h('div.pl-mz', MUZIP.map(m => h('button', { dataset: { k: m.k }, onclick: () => cb.muzip?.(m.k) }, icon(m.ic, 22), h('small', m.ad))));
+  const idB = [['e', 'check'], ['h', 'x']].map(([v, ic]) => h('button.id', { class: v, dataset: { v }, onclick: () => cb.iddia?.(v === 'e') }, icon(ic, 20), h('b'))), idN = h('span.pl-fn', h('i'), h('i'), h('i')), rozet = {};
+  const mz = h('div.pl-mz', { class: ctx.params.muz === 'kapali' ? 'yok' : '' }, h('div.pl-id', idB, idN), MUZIP.map(m => h('button', { 'aria-label': m.ad, dataset: { k: m.k }, onclick: () => cb.muzip?.(m.k) }, icon(m.ic, 21), h('small', m.kis || m.ad))));
+  for (const r of ['A', 'B']) plaka[r].el.append(rozet[r] = h('span.pl-rz'));
   const alt = h('div.pl-alt', fal, tk, mz), mer = h('canvas.pl-mer'), ip = h('div.pl-ip'), et = h('div.pl-et'), kart = h('div.pl-kart'), num = h('div.pl-num'); mer.width = mer.height = 220;
   kok.append(ust, num, guc, dur, alt, mer, falB, et, ip, kart);
   const H = {
@@ -45,7 +47,7 @@ export function kurHud(ctx, cb) {
     yerles() {
       const w = kok.clientWidth, y = kok.clientHeight, kisa = y < 720; kok.classList.toggle('pl-kisa', kisa); const cs = getComputedStyle(alt), sb = parseFloat(cs.paddingBottom) || 0, st = parseFloat(getComputedStyle(ust).top) - 8 || 0, uh = kisa ? 60 : 78, ah = kisa ? 62 : 74, dh = kisa ? 28 : 36, sag = 60;
       const ty = st + 8 + uh + 4, tb = y - sb - ah - dh - 2, r = { x: 5, y: ty, w: w - sag - 6, h: tb - ty }, s = Math.min(r.w / 1.238, r.h / 2.228), mh = s * 2.228, my = r.y + (r.h - mh) / 2; r.alt = my + mh; r.ust = my; r.sol = r.x + (r.w - s * 1.238) / 2;
-      const gy = Math.max(st + 180, my + 4), gb = r.alt - 2; Object.assign(guc.style, { top: gy + 'px', height: Math.max(150, gb - gy) + 'px' }); H.kolBoy = Math.max(150, gb - gy) - (kisa ? 64 : 76); dur.style.top = r.alt + (tb + dh - r.alt - (kisa ? 26 : 32)) / 2 + 'px'; H.elAlt = ah; num.style.top = my + 10 + 'px'; return r;
+      const gy = Math.max(st + 180, my + 4), gb = r.alt - 2; Object.assign(guc.style, { top: gy + 'px', height: Math.max(150, gb - gy) + 'px' }); H.kolBoy = Math.max(150, gb - gy) - (kisa ? 84 : 96); dur.style.top = r.alt + (tb + dh - r.alt - (kisa ? 26 : 32)) / 2 + 'px'; H.elAlt = ah; num.style.top = my + 10 + 'px'; return r;
     },
     skor(D) { for (const [i, r] of ['A', 'B'].entries()) { const n = D.tip === 'h' ? 0 : D.tur >= 5 ? 3 : D.tur >= 3 ? 2 : 1, a = n ? 'x' + D.puan[i] + '/' + n : 'p' + D.puan[i]; if (plaka[r].sk.dataset.v === a) continue; plaka[r].sk.dataset.v = a; plaka[r].sk.replaceChildren(...(n > 1 ? Array.from({ length: n }, (_, k) => h('i', { class: k < D.puan[i] ? 'd' : '' })) : n ? [] : [h('b', String(D.puan[i])), h('small', 'puan')])); } },
     /** Plakadaki toplar */
@@ -65,8 +67,12 @@ export function kurHud(ctx, cb) {
     falsoYaz(a, b) { for (const e of [nk, nkB]) { e.style.left = 50 + a * 84 + '%'; e.style.top = 50 - b * 84 + '%'; } fal.classList.toggle('var', Math.abs(a) + Math.abs(b) > .02); },
     falsoAc(v) { falB.classList.toggle('on', v); },
     tekerYaz(x) { tk.style.setProperty('--x', x + 'px'); },
-    muzipYaz(l) { mz.querySelectorAll('button').forEach(b => { b.disabled = !l.includes(b.dataset.k); }); kok.classList.toggle('pl-muz', l.length > 0); },
-    ipucu(t, yer, hedef) { if (ip.dataset.t === (t || '') + yer) return; ip.dataset.t = (t || '') + yer; ip.className = 'pl-ip ' + (t ? 'on ' : '') + (yer || ''); if (t) { ip.replaceChildren(h('i.el', icon('hand', 26)), h('span', t)); if (hedef) { ip.style.left = hedef.x + 'px'; ip.style.top = hedef.y + 'px'; } else ip.style.left = ip.style.top = ''; } },
+    muzipYaz(l) { mz.querySelectorAll('button[data-k]').forEach(b => { b.disabled = !l.includes(b.dataset.k); }); if (!l.length) idB.forEach(b => { b.disabled = true; }); },
+    /** Tahmin düğmeleri. t: seçilen 'e'|'h'|null, acik: seçilebilir mi, n: tazelemeye giden doğru sayısı (0-2) */
+    iddiaYaz(t, acik, huner, n) { idB.forEach((b, i) => { b.disabled = !acik; b.classList.toggle('on', t === b.dataset.v); b.classList.toggle('sol', !!t && t !== b.dataset.v); const y = huner ? ['Olur', 'Olmaz'][i] : ['Girer', 'Kaçar'][i]; if (b.lastChild.textContent !== y) b.lastChild.textContent = y; }); [...idN.children].forEach((e, i) => e.classList.toggle('d', i < n)); },
+    /** Plakanın altındaki küçük künye: tahmini ya da sonucu */
+    rozet(r, t, iyi, sonuc) { for (const k of ['A', 'B']) if (k !== r && !sonuc && !rozet[k].classList.contains('son')) rozet[k].className = 'pl-rz'; const e = rozet[r]; clearTimeout(e._t); if (!t) { if (!e.classList.contains('son')) e.className = 'pl-rz'; return; } e.textContent = t; e.className = `pl-rz on ${iyi ? 'iyi' : 'kotu'}${sonuc ? ' son' : ''}`; if (sonuc) e._t = setTimeout(() => { e.className = 'pl-rz'; }, 2400); },
+    ipucu(t, yer, hedef) { if (ip.dataset.t === (t || '') + yer) return; ip.dataset.t = (t || '') + yer; if (!t) return void ip.classList.remove('on'); ip.className = 'pl-ip on ' + (yer || ''); { ip.replaceChildren(h('i.el', icon('hand', 26)), h('span', t)); if (hedef) { ip.style.left = hedef.x + 'px'; ip.style.top = hedef.y + 'px'; } else ip.style.left = ip.style.top = ''; } },
     etiket(t, x, y, cls = '') { const e = h('div.pl-yz', { class: cls, style: { left: x + 'px', top: y + 'px' } }, t); et.append(e); setTimeout(() => e.remove(), 1500); },
     numara(m, no, say) { num.replaceChildren(...(m ? [h('small', `Numara ${no}/${say}`), h('b', m.ad), h('span', m.ip), h('i', Array.from({ length: 3 }, (_, i) => { const s = icon('star', 15); if (i < m.z) s.classList.add('on'); return s; }))] : [])); num.classList.toggle('on', !!m); clearTimeout(H.numT); if (m) H.numT = setTimeout(() => num.classList.remove('on'), 3200); },
     /** El sonu kartı */

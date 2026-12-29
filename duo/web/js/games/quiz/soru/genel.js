@@ -37,7 +37,7 @@ export default `
 2|“WWF” logosunda hangi hayvan vardır?|Panda|Kaplan|Balina|Fil
 1|Uluslararası Kadınlar Günü hangi tarihte kutlanır?|8 Mart|14 Şubat|1 Mayıs|21 Mart
 1|Sevgililer Günü hangi tarihte kutlanır?|14 Şubat|14 Mart|8 Mart|1 Nisan
-2|Yıldönümlerinde 25. yıl hangi madenle anılır?|Gümüş|Altın|Bronz|Platin|50. yıl altın, 25. yıl gümüş yıl dönümüdür.
+2|Evlilik yıl dönümlerinde 25. yıl hangi madenle anılır?|Gümüş|Altın|Bronz|Platin|50. yıl altın, 25. yıl gümüş yıl dönümüdür.
 2|Bir evliliğin 50. yılına ne ad verilir?|Altın yıl|Gümüş yıl|İnci yıl|Elmas yıl
 1|“Vejetaryen” birinin yemediği besin hangisidir?|Et|Mercimek|Peynir|Yumurta
 2|Dünya’nın en büyük okyanusu hangisidir?|Pasifik|Atlantik|Hint|Arktik
@@ -103,7 +103,20 @@ export default `
 3|Dünya’da en çok ülkenin resmî dili olan dil hangisidir?|İngilizce|İspanyolca|Fransızca|Arapça
 2|“Abaküs” ne işe yarar?|Hesap yapmaya|Yıldızları izlemeye|Zaman ölçmeye|Yön bulmaya
 3|“Usturlap” eskiden ne için kullanılırdı?|Gök cisimlerini ölçmek|Buğday öğütmek|Kumaş boyamak|Ateş yakmak
-2|Bir “trilogi” kaç bölümden oluşur?|3|2|4|5
+2|Bir “triloji” kaç bölümden oluşur?|3|2|4|5
 1|Aynı doğumda dünyaya gelen üç kardeşe ne denir?|Üçüz|İkiz|Dördüz|Üvey
-2|“Ab-ı hayat” ne demektir?|Hayat suyu|Uzun yol|Gece ışığı|Altın anahtar
+2|“Abıhayat” ne demektir?|Hayat suyu|Uzun yol|Gece ışığı|Altın anahtar
+2|İskambilde bıyığı olmayan tek papaz hangisidir?|Kupa papazı|Maça papazı|Sinek papazı|Karo papazı
+3|Satrançta beyaz, oyuna kaç farklı hamleden biriyle başlayabilir?|20|16|8|32|On altı piyon, dört at hamlesi.
+3|Standart bir domino takımında kaç taş vardır?|28|24|36|21
+2|Hangi renk adını bir meyveden almıştır?|Turuncu|Mor|Yeşil|Sarı|Turunçtan gelir.
+3|Hangi alet, açtığı şeyden yaklaşık yarım yüzyıl sonra icat edilmiştir?|Konserve açacağı|Tirbuşon|Anahtar|Cımbız|İlk kutular keski ve çekiçle açılıyordu.
+2|Uçakta yemekler neden daha tatsız gelir?|Kuru hava ve basınç tat almayı azaltır|Tuz kullanmak yasaktır|Yemekler buzluktan verilir|Yükseklik tuzu eritir
+2|Satrançta şah ile kalenin birlikte yaptığı özel hamleye ne denir?|Rok|Pat|Gambit|Çatal
+3|Satrançta şah tehdit altında değilken hiç hamle kalmamasına ne denir?|Pat|Rok|Mat|Gambit|Oyun berabere biter.
+1|“Murphy Kanunu” kısaca ne der?|Ters gidebilecek şey ters gider|Her etki tepki doğurur|Güçlü olan kazanır|Erken kalkan yol alır
+2|Bir filmdeki ya da oyundaki “Easter egg” nedir?|Gizlenmiş sürpriz ayrıntı|Silinen sahne|Son jenerik|Yanlış replik
+3|Rubik küpünü icat eden Ernő Rubik hangi ülkedendir?|Macaristan|Polonya|Avusturya|Çekya
+2|“Kelebek etkisi” hangi kuramla anılır?|Kaos kuramı|Görelilik kuramı|Evrim kuramı|Oyun kuramı
+3|QWERTY klavye düzeni ilk hangi alet için tasarlanmıştır?|Daktilo|Telgraf|Hesap makinesi|Piyano
 `;

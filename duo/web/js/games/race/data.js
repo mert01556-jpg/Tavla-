@@ -23,7 +23,7 @@ export const trackById = id => TRACKS.find(t => t.id === id);
 export const ZOR = {
   kolay: { v: 47, out: .085, auth: 1.12, traf: 175, knock: .72, box: 1, wall: .55, rubber: 1.35, polis: 0, blok: 0, ters: 0, fill: 1.25, fren: 1 },
   orta: { v: 53, out: .20, auth: 1, traf: 112, knock: .6, box: 1, wall: .8, rubber: 1, polis: 1, blok: 1, ters: 0, fill: 1, fren: 0 },
-  zor: { v: 60, out: .285, auth: .97, traf: 76, knock: .48, box: 0, wall: 1, rubber: .6, polis: 2, blok: 1, ters: .2, fill: .85, fren: 0 },
+  zor: { v: 60, out: .285, auth: .97, traf: 76, knock: .48, box: 0, wall: 1, rubber: .85, polis: 2, blok: 1, ters: .2, fill: .85, fren: 0 },
 };
 /** Tuzaklar. ag: ağırlık [öndeyken, gerideyken] */
 export const ITEMS = {

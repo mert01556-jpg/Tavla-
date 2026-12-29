@@ -8,6 +8,9 @@
 - **Nitro:** drift, kıl payı geçiş, rüzgâr izi, tüpler ve başarılı itişle dolar. Basılı tutulur ya da ekrana çift dokunulur.
 - **Drift:** virajda direksiyonu sonuna kadar çekmek başlatır, bırakmak itiş verir (üç kademe). İç kenara yaklaşınca araç çizgiyi izler; tam kırık tutan acemi duvara girmez.
 - **Temas:** yandan omuz, arkadan tampon, döndürme, duvara yapıştırma.
+- **Rövanş:** sert darbe yiyen 14 saniye borçludan alacaklıdır, partnerin ad etiketi altın olur. Bu sürede karşılık veren nitro kazanır; karşılık alan da yeniden alacaklı olur.
+- **Korna:** tuzak düğmesi boşken kornadır. Partner düdüğü uzaklığa göre duyar, etiketi ya da aynası “Dıt dıt!” der, farlar selektör yapar.
+- **Dokunulmazlık:** kaza, yeniden yükleme ya da uzun sessizlik sonrası yanıp sönen araçla temas olmaz (iki yönlü).
 - **Tuzaklar:** EMP, yağ, kalkan, çengel, öpücük sisi. Öndekine savunma, geridekine yakalama ağırlıklı çıkar.
 - **Zorluk:** hız, trafik sıklığı, sürüş yardımı, geride kalana destek ve kutu bolluğu değişir. Polis ve engel orta ile zorda, ters yönden gelen araç yalnız zorda vardır.
 
@@ -23,8 +26,8 @@ Süre her telefonun kendi oyun saatindeki çizgi geçişidir (kare arası pay d�
 | `core.js` | bütün kurallar ve hakemlik. Çizim bilmez, Node'da çalışır |
 | `auto.js` | otomatik sürücü: bot ve testler |
 | `world.js`, `geo.js`, `glsl.js`, `actors.js`, `carmodel.js` | dünya, nesneler, araçlar, parçacıklar, kamera |
-| `hud.js`, `kart.js`, `harita.js`, `style.css` | gösterge, yarış arası kart, mini harita |
-| `sozler.js` | 20 atışma anı (`ben` ve `o`) ve 8 hazır söz |
+| `hud.js`, `kart.js`, `harita.js`, `style.css` | gösterge, yarış arası kart (süreler, üç kıyas, sıradaki pist), mini harita |
+| `sozler.js` | 21 atışma anı (`ben` ve `o`) ve 8 hazır söz |
 | `sound.js`, `index.js` | motor sesi; dokunuş, olay → görüntü/ses/titreşim, ipuçları, bot, test kancaları |
 
 Araba `assets/games/race/car.glb` özgün modeldir, marka taşımaz.
@@ -45,18 +48,23 @@ Her telefon yalnız kendi aracını hesaplar; rakip, pist eğrisi üzerinde öng
 Aynı tohum iki telefonda aynı trafiği ve kutuları kurar. Dizideki her yarışın tohumu ayrıdır.
 
 ## Kopma toleransı
+- 1,1 saniyeden uzun sessizlikte partnerin aracı yolunda sürüyor sayılır ve hayalet olur (temas yok).
 - Kısa kopmada iki taraf da sürer, bağlantı gelince konumlar yakınsar.
 - Yeniden yüklenen telefon son kayıttan, kısa süreli dokunulmazlıkla döner. Yarış arasında yüklenirse sıradaki yarışa katılır.
 - Bitiş süreleri ve sonuç `shared` içinde olduğundan kaybolmaz.
 
 ## El ergonomisi
-Parmak ekranın neresine değerse orası direksiyonun ortasıdır. Nitro sağ altta, tuzak sol altta, başparmak yayında. Parmağı aşağı çekmek frendir. Sağ üst köşe çekirdeğe aittir, boş bırakılır.
+Parmak ekranın neresine değerse orası direksiyonun ortasıdır. Nitro sağ altta, tuzak ya da korna sol altta, başparmak yayında. İpuçları parmağın altında kalmasın diye üstte, söz şeridinin altında çıkar. Parmağı aşağı çekmek frendir. Sağ üst köşe (duraklat, tepki, mikrofon) çekirdeğe aittir, boş bırakılır: süre sıranın yanında, ayna onun sağında durur.
 
 ## Ekran öğeleri
-Fark göstergesi ve ilerleme çizgisi, sıra, tur ya da kalan yol, geri görüş aynası, ekran dışı oku, ad etiketi, tuzak düğmesi, nitro halkası, hız, başlangıç ışıkları, atışma şeridi. Bitiren, partnerini canlı izler. İpuçları ilgili an geldiğinde bir kez çıkar (`ipucu/<rol>/<ad>`).
+Fark göstergesi ve ilerleme çizgisi, sıra, tur ya da kalan yol, geri görüş aynası, son 520 metrede kafa kafaya giderken kalp atışı, ekran dışı oku, ad etiketi, tuzak düğmesi, nitro halkası, hız, başlangıç ışıkları, atışma şeridi. Bitiren, partnerini canlı izler. İpuçları ilgili an geldiğinde bir kez çıkar (`ipucu/<rol>/<ad>`).
 
 ## Kayıtlar
 En iyi tur ya da süre: `g/race/iyi/<pist>/<zorluk>/<A|B>`. En yakın foto finiş: `g/race/foto`.
 
 ## Test
 `view.test.autoplay(true, 'kolay'|'orta'|'zor')` aracı otomatik sürer. `core.js` ile `auto.js` tarayıcısız çalıştığı için gecikme, kayıp ve yeniden yükleme senaryoları Node'da oynatılabilir.
+
+
+## Denge ölçümleri (`core.js` + `auto.js`, Node)
+Orta zorlukta iki orta sürücü: yarış 117 sn, 8 lider değişimi, 17 vuruş, 1 duvara yapıştırma, bitişte 0,8 sn fark (ortanca). Geride kalana destek hızda en çok %9 × `rubber`, 60 metreden sonra nitro da daha hızlı dolar. Botlar: orta acemiyi 32 yarışta 25, zor ortayı 24 kez yener. Acemi bot arada dalıp yolu geç görür (`dal`).

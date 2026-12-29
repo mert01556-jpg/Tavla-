@@ -1,0 +1,10 @@
+// Herkesin bildiği ezgiler (telif süresi dolmuş ya da anonim), küçük sentez çalgılarla.
+const N = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); if (n === '-') return [0, +d || 1]; const m = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n.includes('#') ? 1 : 0) + (n.includes('b') ? -1 : 0) + (+n.slice(-1) - 4) * 12; return [261.63 * 2 ** (m / 12), +d || 1]; });
+export const EZGI = [
+  { id: 'yildiz', ad: 'Küçük Yıldız', bpm: 112, n: N('C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2') },
+  { id: 'nese', ad: 'Neşeye Övgü', bpm: 120, n: N('E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2') },
+  { id: 'yesil', ad: 'Eski Bir Masal', bpm: 132, n: N('A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3') },
+  { id: 'jak', ad: 'Tembel Çocuk', bpm: 116, n: N('C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2') },
+];
+/** Çalmaya başlar → durduran işlev */
+export function ezgi(ctx, e, calgi = 'gitar', bitti) { let i = 0, dur = false; const vur = 60000 / e.bpm; const say = () => { if (dur) return; if (i >= e.n.length) { bitti?.(); return; } const [f, d] = e.n[i]; if (f) { const T = (o, vol, type, dur_) => ctx.audio.tone({ freq: f * o, type, dur: dur_, vol, attack: .006, release: .25, reverb: .25 }); if (calgi === 'gramofon') { T(1, .10, 'triangle', d * .5); T(2, .025, 'sine', d * .4); if (i % 2 === 0) T(.5, .07, 'sine', .3); } else if (calgi === 'piyano') { T(1, .13, 'triangle', .35); T(2, .035, 'sine', .25); if (i % 4 === 0) T(.5, .08, 'triangle', .6); } else if (calgi === 'baglama') { T(1, .06, 'sawtooth', .16); T(2.003, .025, 'sawtooth', .10); } else { T(1, .11, 'triangle', .28); T(3, .015, 'sine', .1); if (i % 4 === 0) T(.5, .07, 'triangle', .5); } } i++; ctx.after(d * vur, say); }; say(); return () => { dur = true; }; }

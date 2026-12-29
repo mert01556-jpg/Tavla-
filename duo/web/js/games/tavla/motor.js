@@ -81,6 +81,6 @@ export const evde = (s, side) => enUzak(s, side) <= 5;
 export function kapilar(s, side) { let ev = 0, dizi = 0, u = 0; for (let r = 0; r < 24; r++) { const c = s[side * 25 + r], k = c >= 2 || (c >= 1 && s[50 + (1 - side) * 24 + 23 - r]); if (k) { if (r < 6) ev++; u++; dizi = Math.max(dizi, u); } else u = 0; } return { ev, dizi }; }
 
 // ---------- zar adları (geleneksel Farsça-Türkçe söyleyiş) ----------
-const AD = { 11: 'Hepyek', 22: 'Dubara', 33: 'Dü se', 44: 'Dört cihar', 55: 'Dü beş', 66: 'Dü şeş', 65: 'Şeşbeş', 64: 'Şeş cihar', 63: 'Şeş-ü se', 62: 'Şeş-i dü', 61: 'Şeş-i yek', 54: 'Cihar-ü penç', 53: 'Penç-ü se', 52: 'Penç-i dü', 51: 'Penç-i yek', 43: 'Cihar-ü se', 42: 'Cihar-i dü', 41: 'Cihar-ı yek', 32: 'Seba-i dü', 31: 'Se yek', 21: 'Yek-i dü' };
+const AD = { 11: 'Hepyek', 22: 'Dubara', 33: 'Dü se', 44: 'Dört cihar', 55: 'Dü beş', 66: 'Dü şeş', 65: 'Şeşbeş', 64: 'Şeş cihar', 63: 'Şeş-ü se', 62: 'Şeş-i dü', 61: 'Şeş-i yek', 54: 'Cihar-ı penç', 53: 'Penç-ü se', 52: 'Penç-i dü', 51: 'Penç-i yek', 43: 'Cihar-ı se', 42: 'Cihar-ı dü', 41: 'Cihar-ı yek', 32: 'Seba-i dü', 31: 'Se yek', 21: 'Yek-i dü' };
 export const zarAdi = (a, b) => AD[Math.max(a, b) * 10 + Math.min(a, b)];
 export const TEK = ['', 'Yek', 'Dü', 'Se', 'Cihar', 'Penç', 'Şeş'];

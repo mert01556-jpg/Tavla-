@@ -25,17 +25,18 @@ const G = 62, DT = 1 / 240;
 function dene(o, bas, R) {
   const h = o.h, B = bas.map(b => ({ p: [...b.p], v: [...b.v], w: [(R() - .5) * 26 + b.v[2] * .7, (R() - .5) * 16, (R() - .5) * 26 - b.v[0] * .7], q: new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 6.3, R() * 6.3, R() * 6.3)) }));
   const kare = [], ses = [], K = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) K.push([x * h, y * h, z * h]); const I = h * h * .72, r = new THREE.Vector3(), dq = new THREE.Quaternion(); let sessiz = 0, t = 0;
+  /** b zarının r köşesine (nx,ny,nz) yüzeyinden itme uygula; döner: itme gücü */
+  const it = (b, nx, ny, nz, e, mu, gir) => { const ux = b.v[0] + b.w[1] * r.z - b.w[2] * r.y, uy = b.v[1] + b.w[2] * r.x - b.w[0] * r.z, uz = b.v[2] + b.w[0] * r.y - b.w[1] * r.x, un = ux * nx + uy * ny + uz * nz; b.p[0] += nx * gir * .3; b.p[1] += ny * gir * .3; b.p[2] += nz * gir * .3; if (un >= 0) return 0;
+          const cx = r.y * nz - r.z * ny, cy = r.z * nx - r.x * nz, cz = r.x * ny - r.y * nx, j = -(1 + (un < -1.6 ? e : 0)) * un / (1 + (cx * cx + cy * cy + cz * cz) / I); let tx = ux - un * nx, ty = uy - un * ny, tz = uz - un * nz; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl; const kx = r.y * tz - r.z * ty, ky = r.z * tx - r.x * tz, kz = r.x * ty - r.y * tx, jt = Math.min(mu * j, tl / (1 + (kx * kx + ky * ky + kz * kz) / I));
+          const jx = nx * j - tx * jt, jy = ny * j - ty * jt, jz = nz * j - tz * jt; b.v[0] += jx; b.v[1] += jy; b.v[2] += jz; b.w[0] += (r.y * jz - r.z * jy) / I; b.w[1] += (r.z * jx - r.x * jz) / I; b.w[2] += (r.x * jy - r.y * jx) / I; return j; };
   for (let s = 0; s < 240 * 3; s++) {
     t = s * DT; if (s % 4 === 0) kare.push(B.map(b => [...b.p, b.q.x, b.q.y, b.q.z, b.q.w])); let en = 0;
     for (const b of B) {
       b.v[1] -= G * DT; let dok = 0;
-      for (const k of K) {
+      if (b.p[1] < 1.6) for (const k of K) { // havadayken köşelere bakma
         r.set(k[0], k[1], k[2]).applyQuaternion(b.q); const x = b.p[0] + r.x, y = b.p[1] + r.y, z = b.p[2] + r.z;
-        const it = (nx, ny, nz, e, mu, gir) => { const ux = b.v[0] + b.w[1] * r.z - b.w[2] * r.y, uy = b.v[1] + b.w[2] * r.x - b.w[0] * r.z, uz = b.v[2] + b.w[0] * r.y - b.w[1] * r.x, un = ux * nx + uy * ny + uz * nz; b.p[0] += nx * gir * .3; b.p[1] += ny * gir * .3; b.p[2] += nz * gir * .3; if (un >= 0) return 0;
-          const cx = r.y * nz - r.z * ny, cy = r.z * nx - r.x * nz, cz = r.x * ny - r.y * nx, j = -(1 + (un < -1.6 ? e : 0)) * un / (1 + (cx * cx + cy * cy + cz * cz) / I); let tx = ux - un * nx, ty = uy - un * ny, tz = uz - un * nz; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl; const kx = r.y * tz - r.z * ty, ky = r.z * tx - r.x * tz, kz = r.x * ty - r.y * tx, jt = Math.min(mu * j, tl / (1 + (kx * kx + ky * ky + kz * kz) / I));
-          const jx = nx * j - tx * jt, jy = ny * j - ty * jt, jz = nz * j - tz * jt; b.v[0] += jx; b.v[1] += jy; b.v[2] += jz; b.w[0] += (r.y * jz - r.z * jy) / I; b.w[1] += (r.z * jx - r.x * jz) / I; b.w[2] += (r.x * jy - r.y * jx) / I; return j; };
-        const g = o.yer(x, z); if (y < g) { dok++; const j = it(0, 1, 0, .34, .42, Math.min(g - y, .14)); if (j > 1.6) ses.push([t, Math.min(1, j / 11), g > .05 ? 'pul' : 'zemin']); }
-        if (y < o.duvar) { let j = 0; if (x < o.x0) j = it(1, 0, 0, .5, .2, o.x0 - x); else if (x > o.x1) j = it(-1, 0, 0, .5, .2, x - o.x1); if (z < o.z0) j = it(0, 0, 1, .5, .2, o.z0 - z); else if (z > o.z1) j = it(0, 0, -1, .5, .2, z - o.z1); if (j > 1.6) ses.push([t, Math.min(1, j / 9), 'duvar']); }
+        const g = o.yer(x, z); if (y < g) { dok++; const j = it(b, 0, 1, 0, .34, .42, Math.min(g - y, .14)); if (j > 1.6) ses.push([t, Math.min(1, j / 11), g > .05 ? 'pul' : 'zemin']); }
+        if (y < o.duvar) { let j = 0; if (x < o.x0) j = it(b, 1, 0, 0, .5, .2, o.x0 - x); else if (x > o.x1) j = it(b, -1, 0, 0, .5, .2, x - o.x1); if (z < o.z0) j = it(b, 0, 0, 1, .5, .2, o.z0 - z); else if (z > o.z1) j = it(b, 0, 0, -1, .5, .2, z - o.z1); if (j > 1.6) ses.push([t, Math.min(1, j / 9), 'duvar']); }
       }
       if (dok) { const f = 1 - DT * 1.6; for (let i = 0; i < 3; i++) { b.v[i] *= f; b.w[i] *= 1 - DT * 2.6; } }
       const e = b.v[0] ** 2 + b.v[1] ** 2 + b.v[2] ** 2 + (b.w[0] ** 2 + b.w[1] ** 2 + b.w[2] ** 2) * I; en = Math.max(en, e);
@@ -46,14 +47,15 @@ function dene(o, bas, R) {
   }
   return { kare, ses, B, t };
 }
-/** Atış: güzel biten bir yuvarlanma bul (düz, ayrı, pulsuz bir yerde). bas: [{p,v}…] */
-export function yuvarla(o, bas, tohum, { sure = 9 } = {}) {
+/** Atış: güzel biten bir yuvarlanma bul (düz, ayrı, pulsuz bir yerde). bas: [{p,v}…]. Denemeler karelere bölünür: orta telefonda atış anında takılma olmaz. */
+export async function yuvarla(o, bas, tohum, { sure = 110 } = {}) {
   let iyi = null, ep = -1e9; const t0 = performance.now(); // sonuçla ilgisi yok: yalnız “nereye, nasıl yuvarlanacak”
-  for (let k = 0; k < 90; k++) {
+  let dilim = t0; for (let k = 0; k < 24; k++) {
+    if (performance.now() - dilim > 5) { await new Promise(r => setTimeout(r)); dilim = performance.now(); }
     const R = rng(tohum + ':' + k), r = dene(o, bas.map(b => ({ p: b.p, v: [b.v[0] * (.8 + R() * .4) + (R() - .5) * 2.5, b.v[1], b.v[2] * (.72 + R() * .42)] })), R); let p = 0;
     for (const b of r.B) { let m = 0; for (const v of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { U.set(...v).applyQuaternion(b.q); m = Math.max(m, Math.abs(U.y)); } if (m < .985) p -= 60 * (1 - m) + 8; const y = b.p[1] - o.h; p -= Math.max(0, y) * 6; for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (o.yer(b.p[0] + dx * o.h * .9, b.p[2] + dz * o.h * .9) > .05) p -= 1.2; }
     if (r.B[1]) { const d = Math.hypot(r.B[0].p[0] - r.B[1].p[0], r.B[0].p[2] - r.B[1].p[2]); if (d < o.h * 3) p -= (o.h * 3 - d) * 6; if (d > 4.5) p -= (d - 4.5) * .5; } p -= Math.abs(r.t - 1.35) * 1.4;
-    if (p > ep) { ep = p; iyi = r; } if (p > -.35 || (k > 10 && performance.now() - t0 > sure)) break;
+    if (p > ep) { ep = p; iyi = r; } if (p > -.45 || (k > 1 && performance.now() - t0 > sure)) break;
   }
   // tam düz bitir: son duruşu en yakın düz duruşa yumuşat
   iyi.B.forEach((b, i) => { let ey = null, m = 0; for (const v of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { U.set(...v).applyQuaternion(b.q); if (Math.abs(U.y) > m) { m = Math.abs(U.y); ey = U.clone().multiplyScalar(Math.sign(U.y)); } } const duz = new THREE.Quaternion().setFromUnitVectors(ey, new THREE.Vector3(0, 1, 0)).multiply(b.q), y = Math.max(...[[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 0]].map(([dx, dz]) => o.yer(b.p[0] + dx * o.h * .8, b.p[2] + dz * o.h * .8))) + o.h, n = iyi.kare.length, S = Math.min(14, n);

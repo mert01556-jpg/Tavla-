@@ -18,8 +18,8 @@ export function readPack(file) {
       const [nv, nf, x, y, z, sz] = it.g[k], lo = [x, y, z], pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), mat = new Uint8Array(nv * 4), uv = new Float32Array(nv * 2), part = new Uint8Array(nv), ix = new Uint16Array(nf * 3), ox = new Uint8Array(nv), oy = new Uint8Array(nv);
       for (let j = 0; j < 3; j++) d16(nv, (i, a) => pos[i * 3 + j] = a / 65535 * sz + lo[j]); d8(nv, (i, a) => ox[i] = a); d8(nv, (i, a) => oy[i] = a);
       for (let i = 0; i < nv; i++) { let a = ox[i] / 127.5 - 1, c = oy[i] / 127.5 - 1; const w = 1 - Math.abs(a) - Math.abs(c); if (w < 0) { const t = a; a = (1 - Math.abs(c)) * (t >= 0 ? 1 : -1); c = (1 - Math.abs(t)) * (c >= 0 ? 1 : -1); } const m = 127 / (Math.hypot(a, c, w) || 1); nor[i * 4] = a * m; nor[i * 4 + 1] = c * m; nor[i * 4 + 2] = w * m; }
-      for (let j = 0; j < 4; j++) d8(nv, (i, a) => col[i * 4 + j] = a); for (let j = 0; j < 4; j++) d8(nv, (i, a) => mat[i * 4 + j] = a); const us = k === 'l' ? 16384 : 512; for (let j = 0; j < 2; j++) d16(nv, (i, a) => uv[i * 2 + j] = a / us); d8(nv, (i, a) => part[i] = a); d16(nf * 3, (i, a) => ix[i] = a);
-      it[k] = { pos, nor, col, mat, uv, part, ix, nv };
+      for (let j = 0; j < 4; j++) d8(nv, (i, a) => col[i * 4 + j] = a); for (let j = 0; j < 4; j++) d8(nv, (i, a) => mat[i * 4 + j] = a); const us = k === 'l' ? 16384 : 512; for (let j = 0; j < 2; j++) d16(nv, (i, a) => uv[i * 2 + j] = a / us); d8(nv, (i, a) => part[i] = a); let ek = null; if (it.g[k][6]) { ek = { b2: new Uint8Array(nv), w2: new Uint8Array(nv), pal: new Uint8Array(nv) }; for (const n of ['b2', 'w2', 'pal']) d8(nv, (i, a) => ek[n][i] = a); } d16(nf * 3, (i, a) => ix[i] = a);
+      it[k] = { pos, nor, col, mat, uv, part, ix, nv, ...ek };
     } delete it.g; } return head;
   })().catch(e => { packs[file] = null; throw e; });
 }

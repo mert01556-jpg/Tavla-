@@ -71,6 +71,12 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
     else for (const a of ALAN) c.p[a] = damp(c.p[a], c.h[a], c.hiz, dt);
     c.isi = damp(c.isi, c.isiH, 9, dt); c.kar = damp(c.kar, c.karH, 8, dt); c.oky = damp(c.oky, c.okyH, 5, dt); c.parla = damp(c.parla, 0, 3.4, dt);
   }
+  /** Duran taş yeniden hesaplanmaz, ekran kartına da gönderilmez */
+  const DUR = new Float32Array(N * 15).fill(1e9), DEG = new Float32Array(15);
+  function degisti(c) {
+    const p = c.p, o = c.i * 15; let d = c.titre > 0; DEG[0] = p.x; DEG[1] = p.y; DEG[2] = p.z; DEG[3] = p.eg; DEG[4] = p.yaw; DEG[5] = p.rul; DEG[6] = p.yat; DEG[7] = p.s; DEG[8] = c.isi; DEG[9] = c.parla; DEG[10] = c.kar; DEG[11] = c.oky; DEG[12] = c.golge; DEG[13] = c.zemin; DEG[14] = c.titre;
+    for (let k = 0; !d && k < 15; k++) if (Math.abs(DUR[o + k] - DEG[k]) > 2e-4) d = true; if (d) for (let k = 0; k < 15; k++) DUR[o + k] = DEG[k]; return d;
+  }
   const KOYU = [.004, .012, .02], ALTIN = [1.9, 1.15, .34];
   function ciz(c, T) {
     const p = c.p, i = c.i, tx = c.titre ? Math.sin(T * 44 + i) * c.titre * .05 : 0; qx.setFromAxisAngle(X, p.eg); qy.setFromAxisAngle(Y, p.yaw + tx); qk.copy(qx).multiply(qy); qz.setFromAxisAngle(X, p.yat); qx.copy(qk).multiply(qz); qz.setFromAxisAngle(Z, p.rul); qx.multiply(qz);
@@ -85,7 +91,7 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
   let itis = 0, itisH = 0, saat = 0, dal = { t: 9, g: 0, x: 0, z: 0 }; const hv = { x: 0, z: -3, g: 1 }, hvH = { x: 0, z: -3, g: 1 }, zam = new Set(), odak = new THREE.Vector3(0, 0, -2.4);
   function kare(dt) {
     saat += dt; U.zaman.value = saat % 600; for (const z of [...zam]) { z.t -= dt * hiz; if (z.t <= 0) { zam.delete(z); z.f(); } }
-    for (const c of taslarD) { adim(c, dt); ciz(c, saat); } im.instanceMatrix.needsUpdate = gm.instanceMatrix.needsUpdate = aA.needsUpdate = aB.needsUpdate = aR.needsUpdate = true;
+    let oynadi = false; for (const c of taslarD) { adim(c, dt); if (!degisti(c)) continue; ciz(c, saat); oynadi = true; } if (oynadi) im.instanceMatrix.needsUpdate = gm.instanceMatrix.needsUpdate = aA.needsUpdate = aB.needsUpdate = aR.needsUpdate = true;
     itis = damp(itis, itisH, itisH > itis ? 12 : 4, dt); camera.position.copy(kon).lerp(odak, itis * .12);
     for (const a of ['x', 'z', 'g']) hv[a] = damp(hv[a], hvH[a], 2.4, dt); U.havuz.value.set(hv.x + Math.sin(saat * .5) * .3, hv.z + Math.sin(saat * .37 + 1) * .2, hv.g);
     dal.t += dt; fonU.dalga.value.set(dal.x, dal.z, dal.t * 13, dal.g * Math.max(0, 1 - dal.t / .8)); stage.render(dt);

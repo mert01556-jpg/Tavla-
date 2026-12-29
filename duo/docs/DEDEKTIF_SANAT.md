@@ -25,7 +25,7 @@
 * `img` en çok 256 piksel, yumuşak temas gölgesi içindedir. Ayrıca gölge eklemeyin.
 * `close` önemli ipuçlarının büyük görüntüsüdür (en çok 640 piksel), inceleme penceresi içindir.
 * Belgelerin üzerindeki yazılar bilerek okunaksızdır. Metni oyun, büyük görüntünün üstünde ya da yanında gösterir.
-* `ayak_izi`, `parmak_izi`, `lastik_izi`, `kan_lekesi` saydam lekedir; zemine ya da belgeye bindirilebilir.
+* `ayak_izi`, `parmak_izi`, `lastik_izi` sahnede açık renkli toz izidir, koyu ve açık zeminde okunur; büyük görüntüleri cetvelli delil kartıdır. `kan_lekesi` saydam lekedir. Dördü de zemine ya da masaya yakışır, duvara değil.
 
 ## Kişiler
 

@@ -8,8 +8,8 @@ import { HALF, LANE, CUTW } from './track.js';
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, STEP = 1 / 60, G = 21, HN = 128;
 export const GRID = -11, BURN = .34, CHG = [1, 2.3, 3.8]; // başlangıç ızgarası, nitro yakımı (depo/sn), drift kademeleri
 const LENC = 4.35, WIDC = 1.96; // araç boyu ve eni
-const newCar = () => ({ s: GRID, x: 0, v: 0, vx: 0, y: 0, vy: 0, air: 0, st: 0, spin: 0, spd: 1, slide: 0, boost: 0, slip: 0, ghost: 0, im: 0, n: .3, nit: 0, dr: 0, ch: 0, chl: 0, brake: 0, fin: 0, shield: 0, emp: 0, mist: 0, hook: 0, drag: 0, stun: 0, yaw: 0, item: null, cut: 0, wob: 0, wins: 0, lead: 0 });
-const newCount = () => ({ hit: 0, got: 0, dr: 0, near: 0, traf: 0, spin: 0, slam: 0, item: 0, top: 0, lap: 0, pol: 0, boost: 0 });
+const newCar = () => ({ s: GRID, x: 0, v: 0, vx: 0, y: 0, vy: 0, air: 0, st: 0, spin: 0, spd: 1, slide: 0, boost: 0, slip: 0, ghost: 0, im: 0, n: .3, nit: 0, dr: 0, ch: 0, chl: 0, brake: 0, fin: 0, shield: 0, emp: 0, mist: 0, hook: 0, drag: 0, stun: 0, yaw: 0, item: null, cut: 0, wob: 0, wins: 0, lead: 0, horn: 0 });
+const newCount = () => ({ hit: 0, got: 0, dr: 0, near: 0, traf: 0, spin: 0, slam: 0, item: 0, top: 0, lap: 0, pol: 0, boost: 0, rev: 0, horn: 0 });
 /** Yarış dizisi: hangi pist, hangi tohum. İki telefon aynı listeyi kendisi kurar. */
 export function heatsOf(params, seed) { const n = +params.tur === 1 ? 1 : 3, one = trackById(params.pist), o = rng(seed + ':pist').shuffle(TRACKS.map(t => t.id)), L = []; for (let i = 0; i < 3; i++) L.push({ pist: one ? one.id : o[i], seed: `${seed}:${i}` }); return { n, need: n === 1 ? 1 : 2, list: L }; }
 
@@ -26,7 +26,7 @@ export class Core extends Emitter {
   // ---------- yarış kurulumu ----------
   load(h) {
     const L = this.heats.list[h]; this.h = h; this.L = buildRace(L.pist, this.zorluk, L.seed, { silah: this.silah }); this.track = this.L.track; this.items = this.L.items; this.len = this.track.len; this.def = this.L.def;
-    const w = this.me?.wins; this.me = newCar(); this.pt = newCar(); void w; const sd = this.role === 'A' ? -1 : 1; this.me.x = sd * LANE / 2; this.pt.x = -sd * LANE / 2; this.pt.kx = this.pt.kv = 0; this.raw = null; this.rcop = null; this.cop = null; this.copWarn = 0; this.oils = []; this.knock = new Map(); this.back = new Map(); this.near = new Set(); this.next = 0; this.live = []; this.c = newCount(); this.lapT = 0; this.lapN = 0; this.go = false; this.done = false; this.lead = null; this.leadT = 0; this.passes = 0; this.pend = []; this.cd = 0; this.hitBy = 0; this.H.n = 0; this.lag = 0; this.slow = 0; this.gapMax = 0; this.finT = {}; this.off = 0; this._cd = {}; this.t0 = h ? this.ctx.shared.get('g' + h, 0) : 2.6; this.sameLane = 0; this.jump = 0;
+    const w = this.me?.wins; this.me = newCar(); this.pt = newCar(); void w; const sd = this.role === 'A' ? -1 : 1; this.me.x = sd * LANE / 2; this.pt.x = -sd * LANE / 2; this.pt.kx = this.pt.kv = 0; this.raw = null; this.rcop = null; this.cop = null; this.copWarn = 0; this.oils = []; this.knock = new Map(); this.back = new Map(); this.near = new Set(); this.next = 0; this.live = []; this.c = newCount(); this.lapT = 0; this.lapN = 0; this.go = false; this.done = false; this.lead = null; this.leadT = 0; this.passes = 0; this.pend = []; this.cd = 0; this.hitBy = 0; this.H.n = 0; this.lag = 0; this.slow = 0; this.gapMax = 0; this.finT = {}; this.rev = 0; this.off = 0; this._cd = {}; this.t0 = h ? this.ctx.shared.get('g' + h, 0) : 2.6; this.sameLane = 0; this.jump = 0;
   }
   /** yarış saati */
   get rt() { return this.t0 ? this.t - this.t0 : -9; }
@@ -39,17 +39,21 @@ export class Core extends Emitter {
   _seek() { this.next = this.items.findIndex(o => o.s > this.me.s - 10); if (this.next < 0) this.next = this.items.length; this.live = []; }
 
   // ---------- ağdan gelenler ----------
-  _rx(a) { if (a[0] !== this.h) return; if (this.raw && a[1] < this.raw[1]) return; this.raw = a; }
+  _rx(a) { if (a[0] !== this.h) return; if (this.raw && a[1] < this.raw[1] && a[1] > this.raw[1] - 1.5) return; this.raw = a; }
   on_(b) { return this.raw ? !!(this.raw[7] & b) : false; }
   _hitRx([h, id, kind, sg, J, pow, spin]) { // vuran bildirdi: darbeyi ben yerim
     if (h !== this.h || this.seen.has(id)) return; this.seen.add(id); const m = this.me; if (m.fin) return; this.cd = Math.max(this.cd, .3); if (m.shield > 0) return this._blocked('darbe');
-    this.c.got++; this.hitBy = 1; if (kind === 's') { m.vx = clamp(m.vx + sg * J, -19, 19); m.wob = .75; this._endDrift(false); m.v *= 1 - clamp(J * .004, 0, .05); } else { m.v += Math.min(9, J * .45); m.vx += sg * J * .22; m.wob = .6; }
-    if (spin && m.im <= 0) this._spin(sg || 1, 'pit'); this.emit('gothit', kind, pow, spin, sg);
+    this.c.got++; this.hitBy = 1.25; if (kind === 's') { m.vx = clamp(m.vx + sg * J, -19, 19); m.wob = .75; this._endDrift(false); m.v *= 1 - clamp(J * .004, 0, .05); } else { m.v += Math.min(9, J * .45); m.vx += sg * J * .22; m.wob = .6; }
+    if (spin && m.im <= 0) this._spin(sg || 1, 'pit'); if (spin || pow > .42) this._debt(); this.emit('gothit', kind, pow, spin, sg);
   }
+  /** Sert darbe yedim: 14 saniye içinde karşılık verirsem nitro kazanırım */
+  _debt() { if (!(this.rev > 0)) this.emit('borc'); this.rev = 14; }
+  /** Korna ve selektör */
+  horn() { const m = this.me; if (!this.started || m.fin || this.t - (this.hornT ?? -9) < .28) return false; this.hornT = this.t; m.horn = .42; this.c.horn++; this.ctx.send('fx', ['horn', this.h]); this.emit('korna'); return true; }
   _fx([k, ...a]) { if (a[0] !== this.h) return; const [, x, y, z, w] = a;
     if (k === 'g') { this.back.set(x, this.t + (this.items[x]?.t === 'k' ? 2.2 : 3)); this.emit('pget', x); } else if (k === 'tk') { this.knock.set(x, { t: y, d: z, v: w }); this.emit('ptraf', x); } else if (k === 'oil') { this.oils.push({ id: x, s: y, x: z, t: this.t, own: false }); this.emit('poil'); }
     else if (k === 'slam') { if (!this.seen.has(x)) { this.seen.add(x); this.c.slam++; this.me.n = clamp(this.me.n + .16); this.emit('slam', true); } } else if (k === 'spin') this.emit('pspin', x); else if (k === 'blk') { this.emit('blk', x); if (x === 'darbe') { this.me.v *= .9; this.me.vx = -Math.sign(this.pt.x - this.me.x || 1) * 7; } }
-    else if (k === 'horn') this.emit('horn'); else if (k === 'pol') this.emit('ppol', x); else if (k === 'oilhit') { this.oils = this.oils.filter(o => o.id !== x); this.emit('oilhit', y); } }
+    else if (k === 'horn') { this.pt.horn = .42; this.emit('horn'); } else if (k === 'rev') this.emit('rovans', false); else if (k === 'pol') this.emit('ppol', x); else if (k === 'oilhit') { this.oils = this.oils.filter(o => o.id !== x); this.emit('oilhit', y); } }
   _atkRx([h, kind, id]) { if (h !== this.h || this.seen.has(id) || this.me.fin) return; this.seen.add(id); this.pend.push({ kind, at: this.t + (kind === 'cengel' ? .05 : .75) }); this.emit('warn', kind); }
   _apply(kind) { const m = this.me; if (m.fin) return; if (m.shield > 0) return this._blocked(kind); if (kind === 'emp') { m.emp = 1.9; m.nit = 0; m.boost = 0; this._endDrift(false); } else if (kind === 'sis') m.mist = 4.2; else if (kind === 'cengel') m.drag = 2.4; this.emit('hurt', kind); }
   _blocked(kind) { this.me.shield = 0; this.ctx.send('fx', ['blk', this.h, kind]); this.emit('block', kind); }
@@ -66,17 +70,17 @@ export class Core extends Emitter {
 
   // ---------- ana adım ----------
   update(time) {
-    if (!this.started || this.over) return; let d = time - this.t; if (d < -.5) { this.t = time; this.H.n = 0; return; } if (d <= 0) return; if (d > 1.6) { this.t = time - 1.6; d = 1.6; } this._acc = Math.min((this._acc || 0) + d, 1.7); while (this._acc >= STEP) { this._acc -= STEP; this.t += STEP; this.step(STEP); } this._net();
+    if (!this.started || this.over) return; let d = time - this.t; if (d < -.5) { this.t = time; this.H.n = 0; this.raw = null; this.saveAt = 0; return; } if (d <= 0) return; if (d > 1.6) { this.t = time - 1.6; d = 1.6; } this._acc = Math.min((this._acc || 0) + d, 1.7); while (this._acc >= STEP) { this._acc -= STEP; this.t += STEP; this.step(STEP); } this._net();
   }
   step(dt) {
     const m = this.me, p = this.pt, t = this.t, D = this.D, rt = this.rt, T = this.track; this._remote(dt); if (!this.t0) { this._hist(); return; }
     if (rt < 0) { m.v = 0; m.s = GRID; m.x = damp(m.x, (this.role === 'A' ? -1 : 1) * LANE / 2, 6, dt); const n = Math.ceil(-rt / .8); if (rt > -2.4 && n !== this._ln) { this._ln = n; this.emit('light', n); } this._hist(); return; }
     if (!this.go) { this.go = true; this._ln = 0; m.boost = this.jump > 0 ? 1.5 : 0; m.stun = this.jump < 0 ? .7 : 0; this.emit('go', this.jump); }
     if (m.fin) this.auto2?.(dt); else this.auto?.(dt); for (let i = this.pend.length - 1; i >= 0; i--) if (t >= this.pend[i].at) { const q = this.pend.splice(i, 1)[0]; this._apply(q.kind); }
-    for (const k of ['ghost', 'im', 'shield', 'emp', 'mist', 'hook', 'drag', 'stun', 'wob', 'slide', 'boost', 'sip']) if (m[k] > 0) m[k] = Math.max(0, m[k] - dt); if (this.cd > 0) this.cd -= dt; if (this.hitBy > 0) this.hitBy -= dt;
+    for (const k of ['ghost', 'im', 'shield', 'emp', 'mist', 'hook', 'drag', 'stun', 'wob', 'slide', 'boost', 'sip', 'horn']) if (m[k] > 0) m[k] = Math.max(0, m[k] - dt); if (this.cd > 0) this.cd -= dt; if (this.hitBy > 0) this.hitBy -= dt; if (this.rev > 0) this.rev -= dt;
     const o = T.at(m.s, this._o ||= {}), k = o.k, ctl = m.spin > 0 || m.emp > 0 && m.v < 8, inp = m.spin > 0 ? 0 : clamp(this.input.steer, -1, 1); m.st = damp(m.st, inp, D.auth > 1 ? 13 : 16, dt); void ctl;
     // --- hız
-    const gap = p.s - m.s; let vt = D.v; if (gap > 22 && !p.fin) vt *= 1 + Math.min(.075, (gap - 22) / 2100) * D.rubber; else if (gap < -110) vt *= 1 - .018 * D.rubber; const wantN = (this.input.nitro || m.sip > 0) && m.n > 0 && m.emp <= 0 && m.spin <= 0 && !m.fin;
+    const gap = p.s - m.s; let vt = D.v; if (gap > 22 && !p.fin) vt *= 1 + Math.min(.09, (gap - 22) / 1300) * D.rubber; else if (gap < -110) vt *= 1 - .018 * D.rubber; const wantN = (this.input.nitro || m.sip > 0) && m.n > 0 && m.emp <= 0 && m.spin <= 0 && !m.fin;
     if (wantN && (m.nit || m.n > .04)) { if (!m.nit) this.emit('nit'); m.nit = 1; m.n = Math.max(0, m.n - BURN * dt); vt *= 1.31; if (!m.n) this.emit('empty'); } else m.nit = 0;
     if (m.boost > 0) vt *= m.nit ? 1.07 : 1.24; if (m.slip > .4) vt *= 1.07; if (m.hook > 0) { vt *= 1.27; if (gap < 7.5 || p.fin) { m.hook = 0; this.emit('hookend'); } } if (m.drag > 0) vt *= .9; if (m.emp > 0) vt *= .42; if (m.stun > 0) vt *= .55; if (m.spin > 0) vt *= .3; if (m.dr) vt *= .975; if (m.fin) vt = D.v * .55; vt *= 1 - clamp(o.g, -.3, .3) * .22; const br = this.input.brake && !m.fin ? this.input.brake : 0; if (br) vt *= 1 - .6 * br;
     if (D.fren && !m.dr) { const a = Math.abs(T.kAt(m.s + m.v * .5)) * vt * vt; if (a > 34) vt *= Math.sqrt(34 / a) * .3 + .7; } m.brake = br > .2 || m.emp > 0 || m.fin ? 1 : 0;
@@ -85,7 +89,7 @@ export class Core extends Emitter {
     if (!m.dr) { if (Math.abs(inp) > .86 && m.v > D.v * .5 && !m.air && m.spin <= 0 && !m.fin && m.emp <= 0) { this.dw = (this.dw || 0) + dt; if (this.dw > (D.auth > 1 ? .2 : .16)) { m.dr = Math.sign(inp); m.ch = m.chl = 0; this.dw = this.dx = 0; this.emit('drift', m.dr); } } else this.dw = 0; }
     else { const q = inp * m.dr, turn = clamp(k * m.dr * m.v * m.v / 24, 0, 1.5); m.ch += dt * (.16 + turn * 1.05) * (m.air ? 0 : 1); this.c.dr += m.v * dt * (turn > .25 ? 1 : 0); m.n = clamp(m.n + dt * (.018 + turn * .055) * D.fill); const l = CHG.filter(v => m.ch >= v).length; if (l > m.chl) { m.chl = l; this.emit('charge', l); } this.dx = !this.input.down || q < -.45 ? (this.dx || 0) + dt : 0; if (this.dx > (this.input.down ? .12 : .05) || m.v < D.v * .36 || m.spin > 0) this._endDrift(m.spin <= 0); }
     // --- yanal
-    const wet = this.def.rain ? .24 : 0, auth = (8.6 + m.v * .112) * D.auth, out = k * m.v * m.v * D.out * (m.dr ? .72 : 1); let want = m.st * auth, rate = 9 * (1 - wet) * (m.wob > 0 ? .45 : 1); if (m.dr) { want = m.dr * auth * (.12 + 1.16 * (m.st * m.dr + .5) / 1.5); rate = 5.4 * (1 - wet); const e = clamp((m.x * m.dr - 3.6 + wet * 8) / 2.4), c = T.cutAt(m.s + 14); if (e > 0 && (want - out) * m.dr > 0 && !(c && c.side === m.dr)) want = lerp(want, out, e); } if (m.slide > 0) rate = 1.4; if (m.spin > 0) { rate = 1.3; want = 0; } if (m.air) { rate = 1.1; } m.vx += (want - (m.air ? 0 : out) - m.vx) * Math.min(1, rate * dt);
+    const wet = this.def.rain ? .24 : 0, auth = (8.6 + m.v * .112) * D.auth, out = k * m.v * m.v * D.out * (m.dr ? .72 : 1); let want = m.st * auth, rate = 9 * (1 - wet) * (m.wob > 0 ? .33 : 1); if (m.dr) { want = m.dr * auth * (.12 + 1.16 * (m.st * m.dr + .5) / 1.5); rate = 5.4 * (1 - wet); const e = clamp((m.x * m.dr - 3.6 + wet * 8) / 2.4), c = T.cutAt(m.s + 14); if (e > 0 && (want - out) * m.dr > 0 && !(c && c.side === m.dr)) want = lerp(want, out, e); } if (m.slide > 0) rate = 1.4; if (m.spin > 0) { rate = 1.3; want = 0; } if (m.air) { rate = 1.1; } m.vx += (want - (m.air ? 0 : out) - m.vx) * Math.min(1, rate * dt);
     // --- çekiş alanı dışı: aynı şeritte iç içe geçme
     this._contact(dt); const x0 = m.x; m.x += m.vx * dt; m.s += m.v * dt / clamp(1 - k * m.x, .55, 1.6); this._walls(x0, dt);
     m.yaw = damp(m.yaw, clamp(Math.atan2(m.vx, Math.max(16, m.v)) * 1.05 + m.dr * (.30 + .16 * (m.st * m.dr)), -.75, .75), 9, dt); if (m.spin > 0) m.spin = Math.max(0, m.spin - dt);
@@ -94,7 +98,7 @@ export class Core extends Emitter {
     this._objects(dt); this._traffic(dt); this._cop(dt);
     // --- rüzgâr izi
     const dx = p.x - m.x; let sl = 0; if (!m.fin && gap > 5 && gap < 34 && Math.abs(dx) < 1.6 && p.v > 20) sl = 1; m.slip = damp(m.slip, sl, sl ? 2.6 : 5, dt); if (m.slip > .5) { m.n = clamp(m.n + dt * .05 * D.fill); if (!this._sl) { this._sl = 1; this.emit('slip'); } } else if (m.slip < .2) this._sl = 0;
-    m.n = clamp(m.n + dt * .008 * D.fill);
+    m.n = clamp(m.n + dt * (gap > 60 && !p.fin ? .022 : .008) * D.fill);
     // --- tur ve bitiş
     if (T.closed) { const l = Math.floor(m.s / T.lap); if (l > this.lapN && l < T.laps) { const lt = rt - (m.s - l * T.lap) / Math.max(5, m.v); const d1 = lt - this.lapT; if (d1 > T.lap / 120 && (!this.c.lap || d1 < this.c.lap)) this.c.lap = r3(d1); this.lapT = lt; this.lapN = l; this.emit('lap', l + 1, d1); } }
     if (!m.fin && m.s >= this.len) { const f = r3(rt - (m.s - this.len) / Math.max(5, m.v)); m.fin = f; if (T.closed) { const d1 = f - this.lapT; if (d1 > T.lap / 120 && (!this.c.lap || d1 < this.c.lap)) this.c.lap = r3(d1); } else this.c.lap = f; this._endDrift(false); m.nit = 0; m.item = null; this.input = { steer: 0, down: false, brake: 0, nitro: false }; this.ctx.shared.set(`${this.role}.f${this.h}`, f); this.save(); this.emit('fin', f); this._fins(); }
@@ -111,24 +115,26 @@ export class Core extends Emitter {
   _walls(x0, dt) {
     const m = this.me, c = this.track.cutAt(m.s); let lo = -HALF, hi = HALF; m.cut = 0;
     if (c) { const xc = this.track.cutX(c, m.s), a = xc - CUTW, b = xc + CUTW; if (c.side > 0) { if (a <= HALF) hi = Math.max(hi, b); else if (m.x > (HALF + a) / 2) { lo = a; hi = b; m.cut = 1; } } else { if (b >= -HALF) lo = Math.min(lo, a); else if (m.x < (b - HALF) / 2) { lo = a; hi = b; m.cut = 1; } } if (m.cut && !this._ic) { this._ic = 1; this.emit('cut', true); } if (m.cut || Math.abs(m.x) > HALF) { if (!m.cut) this._ic ||= 0; } } if (!m.cut) this._ic = 0;
-    if (m.x < lo || m.x > hi) { const sg = m.x > hi ? 1 : -1, e = Math.abs(m.x - x0) > 3 ? 12 : Math.abs(m.vx); m.x = sg > 0 ? hi : lo; if (e > 5.5) { m.v *= 1 - clamp((e - 4) * .017, 0, .24) * this.D.wall; if (this.hitBy > 0) { m.v *= .78; m.stun = Math.max(m.stun, .35); this.hitBy = 0; this.ctx.send('fx', ['slam', this.h, this.role + 'w' + (++this.ids)]); this.emit('slam', false, sg); } else this.emitOnce('crash', .4, sg, e); m.vx = -sg * Math.min(6, e * .42); if (m.dr === sg) this._endDrift(false); } else { m.vx = -sg * .4; m.v *= 1 - (.32 * this.D.wall + (m.v > this.D.v ? .1 : 0)) * dt; this.emitOnce('scrape', .1, sg); } }
+    if (m.x < lo || m.x > hi) { const sg = m.x > hi ? 1 : -1, e = Math.abs(m.x - x0) > 3 ? 12 : Math.abs(m.vx); m.x = sg > 0 ? hi : lo; if (e > 5.5) { m.v *= 1 - clamp((e - 4) * .017, 0, .24) * this.D.wall; if (this.hitBy > 0) { m.v *= .78; m.stun = Math.max(m.stun, .35); m.ghost = Math.max(m.ghost, .9); this.hitBy = 0; // toparlanana kadar yeniden ezilmez
+         this.ctx.send('fx', ['slam', this.h, this.role + 'w' + (++this.ids)]); this._debt(); this.emit('slam', false, sg); } else this.emitOnce('crash', .4, sg, e); m.vx = -sg * Math.min(6, e * .42); if (m.dr === sg) this._endDrift(false); } else { m.vx = -sg * .4; m.v *= 1 - (.32 * this.D.wall + (m.v > this.D.v ? .1 : 0)) * dt; this.emitOnce('scrape', .1, sg); } }
   }
 
   // ---------- iki araç: temas ----------
   _contact(dt) {
-    const m = this.me, p = this.pt, ds = p.s - m.s, dx = p.x - m.x; if (m.fin || p.fin || Math.abs(ds) > LENC || Math.abs(dx) > WIDC || Math.abs((p.y || 0) - m.y) > 1.1) return;
+    const m = this.me, p = this.pt, ds = p.s - m.s, dx = p.x - m.x; if (m.fin || p.fin || m.ghost > 0 || p.ghost || Math.abs(ds) > LENC || Math.abs(dx) > WIDC || Math.abs((p.y || 0) - m.y) > 1.1) return;
     const ox = WIDC - Math.abs(dx), os = LENC - Math.abs(ds), sg = Math.abs(dx) > .05 ? Math.sign(dx) : this.role === 'A' ? 1 : -1, side = ox * 1.55 < os; // yandan mı arkadan mı
     if (side) m.x -= sg * Math.min(ox * .55, ox * 9 * dt); else if (ds > 0) { m.s -= Math.min(os * .5, os * 8 * dt); } else m.s += Math.min(os * .3, os * 4 * dt);
-    const fire = (kind, dir, J, pow, spin) => { const id = this.role + (++this.ids) + '.' + this.h; this.cd = .5; this.c.hit++; if (this.on_(256)) { this.emit('shit'); m.vx = -sg * 8; if (kind === 'r') m.v *= .8; else m.v *= .94; this.ctx.send('hit', [this.h, id, kind, dir, 0, 0, 0]); return; } this.ctx.send('hit', [this.h, id, kind, dir, r2(J), r2(pow), spin ? 1 : 0]); p.kv = (p.kv || 0) + (kind === 's' ? dir * J * .8 : dir * J * .15); this.emit('hit', kind, pow, spin, dir); };
-    if (this.cd > 0 || m.ghost > 0 || m.spin > 0) return;
-    if (side) { const mine = m.vx * sg, his = -(p.vx || 0) * sg, cl = mine + his; if (cl > 1.2 && mine >= his - .3) { const J = (5.6 + cl * .78) * (m.nit ? 1.25 : 1), pow = clamp((cl - 1) / 13); fire('s', sg, J, pow, ds > 1.2 && cl > 9 && Math.abs(ds) < 3.6); m.vx = -sg * (1.2 + cl * .22); if (m.dr) m.dr === sg && this._endDrift(false); } else if (cl > .4) this.emitOnce('rub', .35, sg); }
+    const fire = (kind, dir, J, pow, spin) => { const id = this.role + (++this.ids) + '.' + this.h; this.cd = .5; this.c.hit++; if (this.on_(256)) { this.emit('shit'); m.vx = -sg * 8; if (kind === 'r') m.v *= .8; else m.v *= .94; this.ctx.send('hit', [this.h, id, kind, dir, 0, 0, 0]); return; } this.ctx.send('hit', [this.h, id, kind, dir, r2(J), r2(pow), spin ? 1 : 0]); p.kv = (p.kv || 0) + (kind === 's' ? dir * J * .8 : dir * J * .15); this.emit('hit', kind, pow, spin, dir); if (this.rev > 0 && (spin || pow > .2)) { this.rev = 0; m.n = clamp(m.n + .18); this.c.rev++; this.ctx.send('fx', ['rev', this.h]); this.emit('rovans', true); } };
+    if (this.cd > 0 || m.spin > 0) return;
+    if (side) { const mine = m.vx * sg, his = -(p.vx || 0) * sg, cl = mine + his; if (cl > 1.2 && mine >= his - .3) { const J = (6.3 + cl * .8) * (m.nit ? 1.25 : 1), pow = clamp((cl - 1) / 13); fire('s', sg, J, pow, ds > 1.2 && cl > 9 && Math.abs(ds) < 3.6); m.vx = -sg * (1.2 + cl * .22); if (m.dr) m.dr === sg && this._endDrift(false); } else if (cl > .4) this.emitOnce('rub', .35, sg); }
     else if (ds > 0) { const cl = m.v - p.v; if (cl > 1.6) { const pit = Math.abs(dx) > .62 && cl > (m.nit ? 3.2 : 7), J = 3 + cl * .8, pow = clamp(cl / 22 + (m.nit ? .25 : 0)); m.v -= cl * .55; fire('r', pit ? sg : Math.abs(dx) > .3 ? sg : 0, J, pow, pit || cl > 19); } else this.emitOnce('rub', .35, 0); }
   }
   // ---------- rakip öngörüsü ----------
   _remote(dt) {
-    const p = this.pt, a = this.raw, t = this.t; if (!a) return; const lag = clamp(t - a[1], 0, 1.1), k = this.track.kAt(p.s), ts = a[2] + a[4] * lag / clamp(1 - k * a[3], .55, 1.6), c = this.track.cutAt(p.s), lim = c ? 40 : HALF, tx = clamp(a[3] + a[5] * Math.min(lag, .3) * .85, -lim, lim), ov = p.v; p.v = damp(p.v, a[4], 9, dt); p.ac = lerp(p.ac || 0, (p.v - ov) / dt, .1);
+    const p = this.pt, a = this.raw, t = this.t; if (p.horn > 0) p.horn -= dt; if (!a) return; const lag = clamp(t - a[1], 0, 1.1), k = this.track.kAt(p.s), old = clamp(t - a[1] - 1.1, 0, 12), ts = a[2] + (a[4] * lag + Math.min(a[4], this.D.v) * .97 * old) / clamp(1 - k * a[3], .55, 1.6), // uzun sessizlikte yolunda sürüyor sayılır, hayalet gibi geçilir
+       c = this.track.cutAt(p.s), lim = c ? 40 : HALF, tx = clamp(a[3] + a[5] * Math.min(lag, .3) * .85, -lim, lim), ov = p.v; p.v = damp(p.v, a[4], 9, dt); p.ac = lerp(p.ac || 0, (p.v - ov) / dt, .1);
     if (Math.abs(ts - p.s) > 45) p.s = ts; else p.s = damp(p.s + p.v * dt / clamp(1 - k * p.x, .55, 1.6), ts, 7, dt); p.kv = damp(p.kv || 0, 0, 5, dt); p.kx = damp((p.kx || 0) + p.kv * dt, 0, 3.2, dt); const px = p.x0 ?? p.x; p.x0 = damp(px + a[5] * dt * (lag < .3 ? .7 : 0), tx, 10, dt); const ox = p.x; p.x = clamp(p.x0 + p.kx, -lim, lim); p.vx = lerp(p.vx, (p.x - ox) / dt, .22); p.y = damp(p.y, a[6], 16, dt);
-    const f = a[7]; p.brake = f & 1; p.dr = f & 64 ? -1 : f & 128 ? 1 : 0; p.nit = f & 32 ? 1 : 0; p.boost = f & 8 ? 1 : 0; p.slip = f & 16 ? 1 : 0; p.shield = f & 256 ? 1 : 0; p.emp = f & 512 ? 1 : 0; p.mist = f & 1024 ? 1 : 0; p.hook = f & 2048 ? 1 : 0; p.ghost = f & 2 ? 1 : 0; p.chl = f >> 12 & 3; const sp = f & 4 ? 1 : 0; if (sp && !p.spin) { p.spinT = 1.05; p.spd = f & 16384 ? -1 : 1; } p.spin = sp; if (p.spinT > 0) p.spinT -= dt; p.air = p.y > .12; p.item = f & 32768 ? 1 : 0;
+    const f = a[7]; p.brake = f & 1; p.dr = f & 64 ? -1 : f & 128 ? 1 : 0; p.nit = f & 32 ? 1 : 0; p.boost = f & 8 ? 1 : 0; p.slip = f & 16 ? 1 : 0; p.shield = f & 256 ? 1 : 0; p.emp = f & 512 ? 1 : 0; p.mist = f & 1024 ? 1 : 0; p.hook = f & 2048 ? 1 : 0; p.ghost = f & 2 || old > .4 ? 1 : 0; p.chl = f >> 12 & 3; const sp = f & 4 ? 1 : 0; if (sp && !p.spin) { p.spinT = 1.05; p.spd = f & 16384 ? -1 : 1; } p.spin = sp; if (p.spinT > 0) p.spinT -= dt; p.air = p.y > .12; p.item = f & 32768 ? 1 : 0;
     p.yaw = damp(p.yaw, clamp(Math.atan2(p.vx, Math.max(16, p.v)) * 1.05 + p.dr * .4, -.75, .75), 9, dt); const fin = this.ctx.shared.get(`${this.other}.f${this.h}`); p.fin = fin || 0;
   }
 

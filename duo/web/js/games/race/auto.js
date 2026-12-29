@@ -3,20 +3,21 @@ import { clamp } from '../../core/util.js';
 import { VEH } from './gen.js';
 import { HALF, laneX } from './track.js';
 const XS = Array.from({ length: 15 }, (_, i) => -6.3 + i * .9);
-export const LEVELS = { kolay: { skill: .45, aggr: .25, react: .30, drift: .15, nitro: .45, cut: .15 }, orta: { skill: .76, aggr: .6, react: .17, drift: .65, nitro: .8, cut: .5 }, zor: { skill: .97, aggr: 1, react: .08, drift: 1, nitro: 1, cut: .9 } };
+export const LEVELS = { kolay: { skill: .24, aggr: .2, react: .4, drift: .04, nitro: .14, cut: .1, dal: 1 }, orta: { skill: .76, aggr: .6, react: .17, drift: .65, nitro: .8, cut: .5, dal: .25 }, zor: { skill: .97, aggr: 1, react: .08, drift: 1, nitro: 1, cut: .9 } };
 /** core.auto = autopilot(core, 'kolay'|'orta'|'zor') */
 export function autopilot(core, level = 'orta') {
-  const K = LEVELS[level] || LEVELS.orta, cost = new Float64Array(XS.length); let next = 0, goal = core.me.x, useT = 0, nitT = 0, cut = null, take = false, err = 0, startT = Math.random() < K.skill * .7 ? -.2 + Math.random() * .15 : 9, dw = 0;
+  const K = LEVELS[level] || LEVELS.orta, cost = new Float64Array(XS.length); let next = 0, goal = core.me.x, useT = 0, nitT = 0, cut = null, take = false, err = 0, startT = Math.random() < K.skill * .7 ? -.2 + Math.random() * .15 : 9, dw = 0, dalT = core.t + 6;
   return dt => {
     const m = core.me, p = core.pt, I = core.input, T = core.track, t = core.t, D = core.D, v = Math.max(18, m.v); I.down = true; I.brake = 0; void startT;
     const auth = (8.6 + m.v * .112) * D.auth, k0 = T.kAt(m.s), out = k0 * m.v * m.v * D.out * (m.dr ? .72 : 1), ka = T.kAt(m.s + v * .45), kb = T.kAt(m.s + v * 1.1);
+    if (K.dal && t > dalT) { dalT = t + 7 - K.dal * 4 + Math.random() * 4; if (Math.random() < K.dal && t > next - 1) next = t + .7 + Math.random() * .7; } // acemi arada yola değil manzaraya bakar
     if (t >= next) {
       next = t + K.react + Math.random() * .08; err = (Math.random() - .5) * (1 - K.skill) * 5; const inside = clamp((ka * .6 + kb * .4) * 420, -4.6, 4.6) * K.skill;
       for (let i = 0; i < XS.length; i++) cost[i] = Math.abs(XS[i] - inside) * .42 + Math.abs(XS[i] - m.x) * .34 + (Math.abs(XS[i]) > 5.8 ? 1.2 : 0);
       const add = (x, w, c) => { for (let i = 0; i < XS.length; i++) { const d = Math.abs(XS[i] - x); if (d < w) cost[i] += c; else if (d < w + .7) cost[i] += c * .22; } }, want = (x, w, c) => { for (let i = 0; i < XS.length; i++) cost[i] += c * Math.min(1, Math.abs(XS[i] - x) / w); };
       const IT = core.items; let n = core.next; while (n > 0 && IT[n - 1].s > m.s - 1) n--; let ramp = null, seen = 0; for (; n < IT.length && IT[n].s < m.s + v * 2.3; n++) { const o = IT[n], d = o.s - m.s, q = 1 - d / (v * 2.5); if ((core.back.get(o.id) || 0) > t + d / v || o.cut) continue; if (o.t === 'b') { if (!(ramp && o.s - ramp.s < 60)) add(o.x, o.w + 1.2, 34 * q + 6); } else if (o.t === 'r') { ramp = o; if (Math.abs(o.x - m.x) < 5 && K.skill > .5) want(o.x, 4, 9 * q); } else if (o.t === 'p') add(o.x, 2.1, 5 * q); else if (o.t === 'k' && !m.item && seen < 3) { seen++; if (Math.abs(o.x - m.x) < 4.5) want(o.x, 2.4, 5 * q); } else if (o.t === 'n' && !o.y) want(o.x, 4, 1.7 * q * K.skill); else if (o.t === 'pad') want(o.x, 5, 4.4 * q * K.skill); }
       for (const o of core.oils) { const d = o.s - m.s; if (d > 0 && d < v * 1.4 && t - o.t < 26 && Math.random() < .5 + K.skill * .5) add(o.x, 2.4, 20 * (1 - d / (v * 1.6))); }
-      const tl = core.tl || []; for (let i = 0; i < tl.length; i += 3) { const o = tl[i], V = VEH[o.kind], d = tl[i + 1] - m.s; if (d < -V.l - 3 || d > v * 1.7) continue; add(tl[i + 2], V.w + 1.35, 30 * (1 - Math.max(0, d) / (v * 1.9)) + 6); }
+      const tl = core.tl || []; for (let i = 0; i < tl.length; i += 3) { const o = tl[i], V = VEH[o.kind], d = tl[i + 1] - m.s; if (d < -V.l - 3 || d > v * (.7 + K.skill)) continue; add(tl[i + 2], V.w + 1.35, 30 * (1 - Math.max(0, d) / (v * 1.9)) + 6); }
       const ds = p.s - m.s; if (!p.fin && Math.abs(ds) < 3.8 && K.aggr > Math.random() * 1.3 && p.ghost < 1) want(p.x + Math.sign(p.x - m.x) * .6, 3, 13 * K.aggr); else if (ds > 5 && ds < 40) want(p.x, 3, 5 * K.aggr); else if (Math.abs(ds) < 6) add(p.x, 2, 5 * (1 - K.aggr));
       if (core.cop && Math.abs(core.cop.s - m.s) < 9) add(core.cop.x, 2.4, 8);
       let b = 0; for (let i = 1; i < XS.length; i++) if (cost[i] < cost[b]) b = i; goal = XS[b] + err * .3;

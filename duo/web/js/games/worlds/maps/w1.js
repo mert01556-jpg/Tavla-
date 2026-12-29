@@ -13,7 +13,7 @@ export default [
           '#####LLL##SSS#####',
           '##################'],
       A: '@*;14,2', B: '@+;15,2',
-      n: { '3,2': { A: ['Işık havuzu sana dokunmaz', 'Üstünde yürü. {ad} içinse ölümcül!'], B: ['Parlak havuza değme!', 'Üstünden zıpla. {ad} orada yürüyebilir.'] }, '9,2': { A: ['Mor lavdan uzak dur!', 'O, gölgenin yolu.'], B: ['Gölge lavı senin dostun', 'Üstünde rahatça yürü. {ad} yürüyemez.'] } } },
+      n: { '0,2': ['Çubukla yürü, büyük düğmeyle zıpla', 'Basılı tutarsan daha yükseğe çıkarsın.'], '3,2': { A: ['Işık havuzu sana dokunmaz', 'Üstünde yürü. {ad} içinse ölümcül!'], B: ['Parlak havuza değme!', 'Üstünden zıpla. {ad} orada yürüyebilir.'] }, '9,2': { A: ['Mor lavdan uzak dur!', 'O, gölgenin yolu.'], B: ['Gölge lavı senin dostun', 'Üstünde rahatça yürü. {ad} yürüyemez.'] } } },
     { m: ['####################',
           '####################',
           '......#.....#.......',
@@ -22,7 +22,7 @@ export default [
           'C..p..d..q..e..r.E.F',
           '####################',
           '####################'],
-      o: { p: pl(), q: pl(), r: pl(), d: dr('p|q'), e: dr('q|r') }, A: '@p;?P@q;@r;?P>r;exit', B: '?d;@q;?P@r;exit',
+      o: { p: pl(), q: pl(), r: pl(), d: dr('p|q|r'), e: dr('q|r') }, A: '@p;?P@q;@r;?P>r;exit', B: '?d;@q;?P@r;exit',
       n: { p: ['Taş plaka', 'Üstünde durduğun sürece kapı açık kalır.'] } }] }),
   // 2 Bekle Beni
   level({ rooms: [
@@ -45,7 +45,7 @@ export default [
           'C.p..hhhhhz.iiiii.q.',
           '#####LLLLL##SSSSS###',
           '####################'],
-      o: { p: pl(), z: pl(), q: pl(), h: br('p|z'), i: br('q') }, A: '@p;?P@z;@*;11,2;?P@q;@q;?P>18.8;19,2', B: '?h;@z;?P@11,2;@q;?P@q;@+;19,2' },
+      o: { p: pl(), z: pl(), q: pl(), h: br('p|z'), i: br('q') }, A: '@p;?P@z;@*;11,2;?P@q;@q;?P>18.8;19,2', B: '?h;@z;?P@11,2;@q;?P@q;@+;19,2', n: { '1,2': ['Söylemesi zorsa göster', 'Dünyada bir yere dokun: {ad} işaretini görür.'] } },
     { m: ['################....',
           '################....',
           '......#..v..#.......',
@@ -54,7 +54,7 @@ export default [
           'C..p..d..q..e..r.E.F',
           '####LL####SS########',
           '####################'],
-      o: { p: pl(), q: pl(), r: pl(), d: dr('p|q'), e: dr('q|r') }, A: '@p;?P@q;@r;?P>r;exit', B: '?d;@q;?P@r;exit' }] }),
+      o: { p: pl(), q: pl(), r: pl(), d: dr('p|q|r'), e: dr('q|r') }, A: '@p;?P@q;@r;?P>r;exit', B: '?d;@q;?P@r;exit' }] }),
   // 3 Omuz Omuza
   level({ rooms: [
     { m: ['................',
@@ -176,7 +176,7 @@ export default [
           '########################',
           '########################'],
       o: { p: pl(), k: lv, d: dr('p|k'), e: dr('k'), f: dr('k') }, A: '5,2;?P^5;@o;take;3,2;toss ur;?e;@*;23,2', B: '?P@5,2;on P;6,5;?c0>5;near c0;take;7,5;toss d r;9,2;near c0;take;12,2;toss d r;?d;@+;@k;use k;22,2',
-      n: { '3,2': ['Sandığı yukarı at', 'Çubuk yukarı ve ileri: sandık üç kare yükselir.'] } },
+      n: { '3,2': ['Sandığı yukarı at', 'Çubuğu yukarı ve ileri it: sandık üst kata çıkar.'] } },
     { m: ['................#....',
           '................#....',
           '.....*..........#..+.',

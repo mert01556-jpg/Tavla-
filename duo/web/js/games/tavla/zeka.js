@@ -43,8 +43,14 @@ export async function karar(ag, s, side, d, zor = 'orta', dur) {
   // acemi: açık vermeyi, kapı almayı tam göremez; ara sıra gözüne çarpan ilk makul hamleyi oynar
   for (const x of l) x.e += (Math.random() - .5) * .42 + (Math.random() - .5) * .25; return l.sort((a, b) => b.e - a.e)[0].m;
 }
-/** Zarın ne kadar şanslı olduğu: bu zarla en iyi oyunun değeri − bütün zarların ortalaması */
-export function sans(ag, s, side, d) { let top = 0, bu = 0; const D = Math.max(...d), K = Math.min(...d); for (let p = 1; p < 7; p++) for (let q = p; q < 7; q++) { let b = -9; for (const y of oynayislar(s, side, [q, p], ag.V)) { const e = deger(ag, y.s, side); if (e > b) b = e; } top += b * (p === q ? 1 : 2); if (q === D && p === K) bu = b; } return bu - top / 36; }
+/** Zarın ne kadar şanslı olduğu: bu zarla en iyi oyunun değeri − bütün zarların ortalaması. Kare kaçırmasın diye parça parça hesaplar. */
+export async function sans(ag, s, side, d, dur) {
+  let top = 0, bu = 0, t = performance.now(); const D = Math.max(...d), K = Math.min(...d);
+  for (let p = 1; p < 7; p++) for (let q = p; q < 7; q++) { let b = -9; for (const y of oynayislar(s, side, [q, p], ag.V)) { const e = deger(ag, y.s, side); if (e > b) b = e; } top += b * (p === q ? 1 : 2); if (q === D && p === K) bu = b; if (performance.now() - t > 5) { await new Promise(r => setTimeout(r, 12)); if (dur?.()) return 0; t = performance.now(); } }
+  return bu - top / 36;
+}
+/** A'nın eli kazanma olasılığı (sıradaki zar atılmadan); mars iki kat sayılmaz */
+export const denge = (ag, s, sira) => { const e = sonuc(s, 1 - sira, ag.V); if (e) return e.w == null ? .5 : e.w ? 0 : 1; const o = bak(ag, s, sira, T)[0]; return sira ? 1 - o : o; };
 /** Süre dolunca elde kalan zarları makul oyna */
 export function tamamla(ag, s, side, d, m, V) { const l = sirala(ag, s, side, d), on = m.map(x => x[0] + ':' + x[2]); const u = l.find(x => { const y = x.m.map(q => q[0] + ':' + q[2]); return on.every(o => { const i = y.indexOf(o); if (i < 0) return false; y.splice(i, 1); return true; }); }); return u ? u.m : null; }
 export { zarlar };

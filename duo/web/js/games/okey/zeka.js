@@ -94,4 +94,14 @@ export function yerdenAl(s, r, sev = 'orta', rnd = Math.random) {
   const el = s.el[r], [c, J] = say(el, ok), once = Math.min(seriUzak(c, J), S.cift ? ciftUzak(c, J) : 9), t = tur(y, ok); let en = 9; c[t]++; for (const i of el) { const k = tur(i, ok); if (k < 0) continue; c[k]--; const v = Math.min(seriUzak(c, J), S.cift ? ciftUzak(c, J) : 9); c[k]++; if (v < en) en = v; if (en < once) break; }
   return en < once && rnd() < S.al;
 }
+/** Bitişe yakınlık ve beni bitirecek görülmemiş taş sayısı */
+const durum = (s, r) => { const u = uzaklik(s.el[r], s.ok).en; return { u, dis: u === 1 ? beklenen(s.el[r], s.ok, gorulen(s, r)).reduce((a, x) => a + x.kalan, 0) : 0, t: s.attigi[r] }; };
+/** Eli katlayayım mı? Güçlü elde çoğu kez, arada bir de blöf */
+export function katlaMi(s, r, sev = 'orta', rnd = Math.random) {
+  const { u, dis, t } = durum(s, r), blof = { kolay: .015, orta: .03, zor: .055 }[sev] ?? .03; if (u <= 1 ? dis >= (sev === 'zor' ? 3 : 4) : u === 2 && t < 4) return rnd() < (sev === 'kolay' ? .1 : .22) / s.kat; return u >= 2 && u <= 4 && t > 2 && rnd() < blof;
+}
+/** Partner katladı: kabul mü? puan: benim kalan puanım (çekilince biten el zaten kaybedilmiştir) */
+export function kabulMu(s, r, sev = 'orta', puan = 99, rnd = Math.random) {
+  const { u, dis, t } = durum(s, r); if (puan <= 2 * s.kat) return true; if (sev === 'kolay' && rnd() < .25) return rnd() < .7; if (u === 1) return dis > 0 || t < 10; return u === 2 || (u === 3 ? t < 7 : t < 3);
+}
 export { bitis, ciftle, sahte };

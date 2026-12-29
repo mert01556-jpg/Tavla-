@@ -151,7 +151,7 @@ import { voice } from '../../core/voice.js';
 voice.state      // 'off' hat yok | 'ask' izin bekliyor | 'denied' | 'live' doğrudan | 'relay' şifreli yedek hat | 'muted' | 'room' yan yanayız
 voice.enabled    // mikrofonum şu an partnere gidiyor mu;   await voice.toggle(v?) → bool (izin reddedilirse hata fırlatır)
 voice.level, voice.remoteLevel (0..1), voice.talking, voice.partnerTalking, voice.partnerOn, voice.quality {bars, label, path}
-voice.on('change'|'state'|'talk'|'room', fn)          // kapatma fonksiyonunu ctx.onCleanup'a ver
+voice.on('change'|'state'|'talk'|'room', fn)          // kapatma fonksiyonunu ctx.onCleanup'a ver;  'call' + voice.partnerCall: partner telefonla görüşüyor
 const st = await voice.openMic({ music:true });       // şarkı/perde: gürültü bastırma + otomatik kazanç kapanır. voice.analyser (fftSize 2048)
 voice.releaseMic({ music:true });                     // AYNI seçeneklerle bırak
 await voice.openMic({ hold:true })                    // kayıt (sesli not): bu sırada sesin partnere canlı gitmez; releaseMic({hold:true}) ile sürer
@@ -159,5 +159,5 @@ voice.setRoom(true|false), voice.room                 // “Yan yanayız”: iki
 voice.openPanel()                                     // ses paneli;   ayar: local 'voiceAuto' (varsayılan açık), 'volVoice'
 ```
 * Müzik, partner konuşurken kendiliğinden kısılır. Partnerin ses düzeyine göre animasyon için `voice.remoteLevel` kullan; ses gecikmesi doğrudan yolda ~0,1–0,2 sn, yedek hatta ~0,5 sn: **ritim ve “aynı anda bas” işlerini sese bağlama.**
-* `?dev` sayfalarında ses varsayılan **kapalıdır** (testler hafif kalsın). Sesli denemek için adrese `&ses` ekle: `D.pair('race', 1, 'ses')`. Uçtan uca ses testi: `node duo/tools/test-ses.mjs [dogrudan|yedek|gecis]`.
+* `?dev` sayfalarında ses varsayılan **kapalıdır** (testler hafif kalsın). Sesli denemek için adrese `&ses` ekle: `D.pair('race', 1, 'ses')`. Uçtan uca ses testi: `node duo/tools/test-ses.mjs [dogrudan|yedek|gecis|yanyana]`.
 * Android: `DuoNative.voiceMode(bool)` hoparlör/kulaklık yönünü, ses düzeyini ve telefon görüşmesini yönetir (VoiceAudio.java); JS'ye `__duoAudio('loss'|'gain'|'route:speaker|bt|wired')` döner.

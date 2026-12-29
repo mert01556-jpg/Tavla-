@@ -1,6 +1,6 @@
 // Yıldız Haritası'nın kuralları: çizimden bağımsız, iki telefonda (ve botta) aynı çalışır.
 // Kalıcı doğru ctx.shared'da: at (deneme), <n>:<rol>.c fırlatış, .q itkiler, .p yakalama dokunuşları, .u denetim durumu, .m patlatılan meteorlar,
-// <n>:r sonuçlar, <n>:br kopan çizgiler, <n>:x tutulma, <n>:e bitiş, ck kontrol noktası (bunları hakem yazar). Belgesi: docs/oyunlar/stars.md
+// .f rolün ilk atış anı (süre oradan sayılır), <n>:r sonuçlar, <n>:br kopan çizgiler, <n>:x tutulma, <n>:e bitiş, ck kontrol noktası (bunları hakem yazar). Belgesi: docs/oyunlar/stars.md
 import { Emitter, rng, clamp } from '../../core/util.js';
 import { build, litSet, other } from './setup.js';
 import { VMIN, VMAX, EARLY, METEOR, LIFE, segDist } from './world.js';
@@ -12,16 +12,19 @@ export class Model extends Emitter {
   constructor(ctx, map) {
     super(); this.ctx = ctx; this.role = ctx.role; this.peer = other(ctx.role); this.auth = ctx.solo ? !ctx.isBot : ctx.isHost; const b = build(ctx.level, map); Object.assign(this, { b, lv: b.lv, c: b.c, fig: b.fig, stars: b.stars, edges: b.edges, act: b.act, start: b.start, map: b.map, world: b.world });
     this.boss = !!this.c.boss; this.slack = this.map.en ?? 5; this.par = this.map.par ?? 90; this.night = this.map.gece ?? 0; this.kickMax = this.c.itki || 0; this.fl = { A: null, B: null }; this.sel = -1; this.aim = null; this.paim = null; this.pings = []; this.metMemo = new Map(); this.held = new Set(); this.n = -1;
-    this.offs = [ctx.onState('d', o => this._peer(o)), ctx.on('u', o => this._ctlMsg(o)), ctx.on('ping', p => { if (this.stars[p?.s]) { this._ping(p.s, false); } }), ctx.shared.on('*', (k, v, rem) => this._shared(k, v, rem))]; this._attempt(true);
+    this.offs = [ctx.onState('d', o => this._peer(o)), ctx.on('u', o => this._ctlMsg(o)), ctx.on('ping', p => { if (this.stars[p?.s]) this._ping(p.s, false); else if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) this._mark(p.x, p.y, false); }), ctx.shared.on('*', (k, v, rem) => this._shared(k, v, rem))]; this._attempt(true);
   }
   get t() { return this.ctx.time() - this.at.t; }
+  /** Oyun süresi: ilk atışla başlar, böylece kartı okumak ve plan yapmak bedavadır. Şafak, tutulma gölgesi ve süre yıldızı buna bakar */
+  get clock() { return this.end ? this.end.c ?? this.end.t : this.clockAt(this.t); }
+  clockAt(t) { return this.t1 === undefined ? 0 : Math.max(0, t - this.t1); }
   K(k) { return this.n + ':' + k; }
   g(k, d) { return this.ctx.shared.get(this.K(k), d); }
   s(k, v) { return this.ctx.shared.set(this.K(k), v); }
   other(r) { return other(r); }
   // ---------- deneme ----------
   _attempt(first) {
-    this.at = this.ctx.shared.get('at') || { n: 0, t: 0 }; if (this.at.n === this.n) return; this.n = this.at.n; this.fl = { A: null, B: null }; this.metMemo.clear(); this.sel = -1; this.aim = null; this.held.clear(); this.cap = !!this.at.l; this._shown = new Set();
+    this.at = this.ctx.shared.get('at') || { n: 0, t: 0 }; if (this.at.n === this.n && this.at.t === this.atT) return; this.n = this.at.n; this.atT = this.at.t; /* ikisi aynı anda “yeniden” derse sonra yazılan geçerli: deneme onunla baştan kurulur */ this.fl = { A: null, B: null }; this.metMemo.clear(); this.sel = -1; this.aim = null; this.held.clear(); this.spot = null; this.cap = !!this.at.l; this._shown = new Set();
     for (const c of this.world.ctl) { c.reset(c.kind === 'hold' ? 0 : this._v0(c)); const s = this.g(c.o + '.u'); if (s && s[c.i]) c.add(s[c.i][0], s[c.i][1]); } this._recount(); this._flights(); if (!first) this.emit('attempt');
   }
   _v0(c) { const w = this.world; for (const q of w.wells) if (q.c === c) return q.u; for (const m of w.moons) if (m.c === c) return m.u; return w.dial?.c === c ? w.dial.a || 0 : 0; }
@@ -30,6 +33,7 @@ export class Model extends Emitter {
   // ---------- türetilmiş durum ----------
   _recount() {
     const R = this.res = this.g('r', []), br = this.g('br', []), at = new Map(); for (const e of this.edges) if (e.pre) at.set(e.i, { i: e.i, a: e.a, b: e.b, t: -9, q: 0, pre: true, by: '*' }); for (const i of this.at.l || []) { const e = this.edges[i]; at.set(i, { i, a: e.a, b: e.b, t: -1, q: 1, by: this.stars[e.a].o, pre: e.pre }); }
+    const fa = this.g('A.f'), fb = this.g('B.f'); this.t1 = fa === undefined ? fb : fb === undefined ? fa : Math.min(fa, fb);
     const ever = new Set([this.start]); let ch = 0, last = -99, best = 0, ref = 0, perf = 0; const ev = [...R.map(r => ({ t: r[4], r })), ...br.map(x => ({ t: x[1], x }))].sort((a, b) => a.t - b.t);
     const grow = () => { for (const i of litSet(this.start, this.edges, at, ever)) ever.add(i); }; grow();
     for (const v of ev) { if (v.x) { at.delete(v.x[0]); continue; } const [by, , j, q, t, , rf, c, ei] = v.r; ref += rf; if (ei >= 0 && c > 0) { const e = this.edges[ei]; at.set(ei, { i: ei, a: e.a, b: e.b, t, q, by, from: e.a === j ? e.b : e.a }); ch = c; last = t; best = Math.max(best, c); if (q === 2) perf++; grow(); } }
@@ -51,7 +55,7 @@ export class Model extends Emitter {
   // ---------- paylaşılan ----------
   _shared(k, v, rem) {
     if (k === 'at') return this._attempt(); const p = k.indexOf(':'); if (p < 0 || +k.slice(0, p) !== this.n) return this.emit('change', k); const s = k.slice(p + 1), nR = this.res.length, nB = this.g('br', []).length, was = this.done;
-    if (s === 'r' || s === 'br' || s === 'x' || s === 'e' || s.endsWith('.c')) { const x0 = this.bx; this._recount(); if (s === 'r') for (let i = nR; i < this.res.length; i++) this.emit('result', this.res[i]); if (s === 'br' && v.length) { const l = v[v.length - 1][0]; if (was.has(l) && !this.done.has(l)) this.emit('broken', l); } if (s === 'x') this.emit('boss', this.bx, x0); if (s === 'e' && v) this.emit('end', v); }
+    if (s === 'r' || s === 'br' || s === 'x' || s === 'e' || s.endsWith('.c') || s.endsWith('.f')) { const x0 = this.bx; this._recount(); if (s === 'r') for (let i = nR; i < this.res.length; i++) this.emit('result', this.res[i]); if (s === 'br' && v.length) { const l = v[v.length - 1][0]; if (was.has(l) && !this.done.has(l)) this.emit('broken', l); } if (s === 'x') this.emit('boss', this.bx, x0); if (s === 'e' && v) this.emit('end', v); }
     if (/\.(c|q|p)$/.test(s) || s === 'r') this._flights(s, rem); if (s.endsWith('.m')) this.emit('boom', v[v.length - 1], rem); if (s.endsWith('.u') && rem) for (const c of this.world.ctl) if (c.o === s[0] && v[c.i] && !c.ev.some(e => e[0] >= v[c.i][0])) this._apply(c, v[c.i][0], v[c.i][1]); this.emit('change', k);
   }
   _flights() {
@@ -78,7 +82,7 @@ export class Model extends Emitter {
   busy(r = this.role) { return !!this.fl[r]; }
   cooling() { const r = this.res.filter(q => q[0] === this.role).pop(); return !!r && this.t < r[4] + COOL; }
   launch(s, vx, vy) {
-    if (this.over || this.busy() || this.t < 0 || !this.canLaunch(s)) return false; if (!this.canAfford) { this.emit('soft', 'light'); return false; } const c = this.g(this.role + '.c'); this.s(this.role + '.c', [(c?.[0] || 0) + 1, s, f4(this.t), f4(vx), f4(vy)]); return true;
+    if (this.over || this.busy() || this.t < 0 || !this.canLaunch(s)) return false; if (!this.canAfford) { this.emit('soft', 'light'); return false; } const c = this.g(this.role + '.c'); if (this.g(this.role + '.f') === undefined) this.s(this.role + '.f', f4(this.t)); this.s(this.role + '.c', [(c?.[0] || 0) + 1, s, f4(this.t), f4(vx), f4(vy)]); return true;
   }
   /** Çekme vektörü (birim) → hız. Sapan: çektiğin yönün tersine uçar */
   static vel(dx, dy) { const L = Math.hypot(dx, dy) || 1e-6, p = clamp((L - .06) / (PULL - .06)), v = VMIN + (VMAX - VMIN) * p; return { vx: -dx / L * v, vy: -dy / L * v, p }; }
@@ -98,13 +102,16 @@ export class Model extends Emitter {
   // ---------- işaret ----------
   ping(s) { const T = performance.now(); if (T - (this._pt || 0) < 350) return; this._pt = T; this.ctx.send('ping', { s }); this._ping(s, true); }
   _ping(s, mine) { this.pings.push({ s, mine, t: performance.now() / 1000 }); if (this.pings.length > 8) this.pings.shift(); this.emit('ping', s, mine); }
+  /** Gökte bir noktayı göster: “buraya nişan al” */
+  mark(x, y) { const T = performance.now(); if (T - (this._pt || 0) < 350) return; this._pt = T; this.ctx.send('ping', { x: f2(x), y: f2(y) }); this._mark(f2(x), f2(y), true); }
+  _mark(x, y, mine) { this.spot = { x, y, mine, t: performance.now() / 1000 }; this.emit('mark', this.spot); }
   tip() { const T = performance.now() / 1000, p = this.pings.filter(p => !p.mine && T - p.t < 12).pop(); return p ? p.s : -1; }
   // ---------- ağ + akış ----------
   _peer(o) { if (!o || o.n !== this.n) return; this.paim = o.s >= 0 ? { s: o.s, dx: o.x, dy: o.y, at: performance.now() } : null; this.psel = o.l ?? -1; }
   _send() { const a = this.aim; this.ctx.state('d', { n: this.n, s: a ? a.s : -1, x: a ? f2(a.dx) : 0, y: a ? f2(a.dy) : 0, l: this.sel }); }
   /** Ölümün kesinleşmesi: partnerin geç gelen dokunuşuna pay */
-  get settle() { return this.ctx.solo ? .03 : clamp((this.ctx.rtt || 120) / 2000 + .08, .1, .34); }
-  get grace() { return this.ctx.solo ? .06 : clamp((this.ctx.rtt || 120) / 2000 + .22, .28, .5); }
+  get settle() { return this.ctx.solo ? .03 : clamp((this.ctx.rtt || 120) / 2000 + .08, .1, .6); }
+  get grace() { return this.ctx.solo ? .06 : clamp((this.ctx.rtt || 120) / 1700 + .2, .28, 1); }
   update() {
     const t = this.t; this._send(); for (const c of this.world.ctl) if (c.pend !== undefined && c.o === this.role && performance.now() - (c.lt || 0) >= 70) this.setCtl(c.i, c.pend); for (const i of this.held) if (!this.world.ctl[i].at(t)) this.held.delete(i);
     if (t < 0) return; for (const r of ['A', 'B']) { const f = this.fl[r]; if (!f) continue; this.world.run(f.z, t); const z = f.z; if (!z.live && !f.ended && (z.j !== -1 || t >= z.te + this.settle)) { f.ended = true; const key = r + f.i; if (!this._shown.has(key)) { this._shown.add(key); this.emit(z.j === -1 ? 'dead' : 'caught', f, z); } } }
@@ -114,9 +121,10 @@ export class Model extends Emitter {
     this.meteors(t);
     for (const r of ['A', 'B']) { const f = this.fl[r]; if (f && !f.z.live && t >= f.z.te + (f.z.j >= 0 && r !== this.role ? .03 : this.grace)) this._commit(f); else if (f && t > f.c.t0 + LIFE * 3 + 2) { this.world._die(f.z, 'kacti'); this._commit(f); } }
     const P = this.c.met; if (P) for (const [k, W] of this.metMemo) { const t1 = P * .8 + k * P + METEOR + this.grace + .1; if (t < t1 || W.end) continue; W.end = true; if (t > t1 + 3) continue; const A = this.g('A.m', []), B = this.g('B.m', []); for (const m of W) if (!A.includes(m.id) && !B.includes(m.id) && this.done.has(m.e)) this.s('br', [...this.g('br', []), [m.e, f2(t)]]); }
-    if (this.boss) this._boss(t); const n = this.act.length; if (!this.boss) { const got = n - this.left.length; if (n >= 6 && got >= Math.ceil(n / 2) && got < n && !this.cap && this.ctx.shared.get('ck')?.n !== this.n) this._ck(0); if (!this.left.length) return this.s('e', { w: 1, t: f2(t) }); }
-    if (this.night && t > this.night) return this.s('e', { w: 0, why: 'dawn', t: f2(t) }); if (this.light < 2 && !this.fl.A && !this.fl.B && !this.bx?.open) this.s('e', { w: 0, why: 'light', t: f2(t) });
+    if (this.boss) this._boss(t); const n = this.act.length; if (!this.boss) { const got = n - this.left.length; if (n >= 6 && got >= Math.ceil(n / 2) && got < n && !this.cap && this.ctx.shared.get('ck')?.n !== this.n) this._ck(0); if (!this.left.length) return this._end({ w: 1 }, t); }
+    if (this.night && this.clockAt(t) > this.night) return this._end({ w: 0, why: 'dawn' }, t); if (this.light < 2 && !this.fl.A && !this.fl.B && !this.bx?.open) this._end({ w: 0, why: 'light' }, t);
   }
+  _end(e, t) { this.s('e', { ...e, t: f2(t), c: f2(this.clockAt(t)) }); }
   _ck(k) { this.ctx.shared.set('ck', { n: this.n, l: [...this.done.keys()], e: Math.max(this.light, this.left.length * 2 + 6), k }); this.emit('ck'); }
   _commit(f) {
     const z = f.z, r = f.by, free = !!this.bx?.open || z.j === -2; let ref = free ? 2 : 0, ch = 0, ei = -1, why = z.why || ''; if (z.j === -2) { ei = -2; } else if (z.j >= 0) { const e = this.edge(z.s, z.j); if (!e) { why = 'yanlis'; } else if (this.done.has(e.i)) { ei = e.i; why = 'zaten'; ref = Math.max(ref, 1); } else { ei = e.i; ch = z.te - this.chainT < CHAIN ? this.chain + 1 : 1; ref = Math.max(ref, z.q + (ch >= 3 && !free ? 1 : 0)); } }
@@ -124,15 +132,17 @@ export class Model extends Emitter {
   }
   _boss(t) {
     const x = this.bx, got = this.act.length - this.left.length; if (!x.open) { if (got >= this.need()) this.s('x', { k: x.k, open: 1, t: f2(t) }); return; }
-    const h = r => this.res.filter(q => q[0] === r && q[8] === -2 && q[4] >= x.t).map(q => q[4]), A = h('A'), B = h('B'); if (A.some(a => B.some(b => Math.abs(a - b) <= HITGAP))) { const k = x.k + 1; if (k >= 3) { this.s('x', { k, open: 0, t: f2(t) }); this.s('e', { w: 1, t: f2(t) }); return; } this.s('x', { k, open: 0, t: f2(t) }); this._ck(k); return; }
+    const h = r => this.res.filter(q => q[0] === r && q[8] === -2 && q[4] >= x.t).map(q => q[4]), A = h('A'), B = h('B'); if (A.some(a => B.some(b => Math.abs(a - b) <= HITGAP))) { const k = x.k + 1; if (k >= 3) { this.s('x', { k, open: 0, t: f2(t) }); this._end({ w: 1 }, t); return; } this.s('x', { k, open: 0, t: f2(t) }); this._ck(k); return; }
     if (t > x.t + OPEN && !this.fl.A && !this.fl.B) { const last = this.act.filter(e => this.done.has(e.i)).sort((a, b) => this.done.get(b.i).t - this.done.get(a.i).t)[0]; if (last) this.s('br', [...this.g('br', []), [last.i, f2(t)]]); this.s('x', { k: x.k, open: 0, t: f2(t) }); }
   }
   /** Açık taçta vuruş yapan ve hâlâ eşini bekleyen rol → {r, u: kalan 0..1} */
   waitHit(t = this.t) { const x = this.bx; if (!x?.open) return null; for (const q of [...this.res].reverse()) if (q[8] === -2 && q[4] >= x.t && t - q[4] < HITGAP) return { r: q[0], u: 1 - (t - q[4]) / HITGAP }; for (const r of ['A', 'B']) { const z = this.fl[r]?.z; if (z && !z.live && z.j === -2 && t - z.te < HITGAP) return { r, u: 1 - (t - z.te) / HITGAP }; } return null; }
   // ---------- sonuç ----------
+  /** Kaybedince: ışığı en çok ne götürdü → [neden, kaç kez] */
+  worst() { const n = {}; for (const r of this.res) if (r[2] === -1 || r[5] === 'yanlis') n[r[5]] = (n[r[5]] || 0) + 1; const l = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return l && l[1] > 1 ? l : null; }
   goals() { return { light: this.map.hl ?? Math.max(2, Math.ceil(this.slack * .5)), par: this.par }; }
   result() {
-    const g = this.goals(), left = this.light / 2, sec = this.end?.t || this.t, a = left >= g.light, b = sec <= g.par; let st = 1 + (a ? 1 : 0) + (b ? 1 : 0); if (this.cap) st = Math.min(2, st); const n = this.act.length;
+    const g = this.goals(), left = this.light / 2, sec = this.clock, a = left >= g.light, b = sec <= g.par; let st = 1 + (a ? 1 : 0) + (b ? 1 : 0); if (this.cap) st = Math.min(2, st); const n = this.act.length;
     return { win: true, stars: st, score: Math.round(400 + n * 60 + left * 90 + Math.max(0, g.par * 1.4 - sec) * 6 + this.best * 70 + this.perf * 60), sync: clamp(56 + Math.round(this.perf / n * 26) + Math.min(12, this.best * 2) + (this.n ? 0 : 6), 30, 100), stats: [{ label: 'Kalan ışık', value: String(Math.floor(left)) }, { label: 'Süre', value: mmss(sec) }, { label: 'Kusursuz yakalayış', value: `${this.perf}/${n}` }], light: a, time: b };
   }
   destroy() { this.offs.forEach(f => f()); }

@@ -1,7 +1,7 @@
 // Oda birleştirici: her oda kendi harfleriyle yazılır; bölüm kurulurken yan yana (ya da üst üste) dizilir, harfler çakışmasın diye yeniden adlandırılır.
 // Oda: { m: [satırlar], o: {harf: öğe}, A: 'plan', B: 'plan', n: {işaretHarfi: [metin, alt] | {A:[…], B:[…]}}, mirror, chase, boss }.  C = kontrol noktası. Tanımsız harf = işaret (yalnız plan ve ipucu için).
 const KEEP = new Set([...'#=%LST^vpqabxyABEF*+.ouwm ']);
-const RESV = /^(\$.*|h\d|cp\d|first|held|free|has|on|P.*|c\d@.*)$/;
+const RESV = /^(\$.*|h\d|cp\d|first|az|held|free|has|on|P.*|c\d@.*)$/;
 export function level({ rooms, up = false, ...rest }) {
   let code = 0x100; const W = up ? Math.max(...rooms.map(r => r.m[0].length)) : 0, H = up ? 0 : Math.max(...rooms.map(r => r.m.length + (r.dy || 0))); const o = {}, mirror = [], chase = [], notes = [], plan = { A: '', B: '' }; let grid, boss = null, cp = 0, dx = 0, dy = 0, nc = 0;
   const crates = [], cells = []; // [x, y, harf]

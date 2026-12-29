@@ -53,4 +53,24 @@ export default `
 2|Galatasaray’ın UEFA Kupası|Türkiye’nin Dünya Kupası üçüncülüğü|2000 ve 2002
 2|Dinozorların çağı|Mamutların çağı|Aralarında on milyonlarca yıl var
 2|Tyrannosaurus rex|İlk insanlar|Yaklaşık 66 milyon yıl önce yok oldular
+3|Nintendo’nun kuruluşu|Titanik’in batışı|1889 ve 1912. Oyun kartı yapıyordu!
+3|Oxford’da ders verilmesi|Osmanlı’nın kuruluşu|1096 dolayları ve 1299
+3|Kleopatra|Roma’daki Kolezyum|MÖ 1. yüzyıl ve MS 80
+3|Coca-Cola|Eyfel Kulesi|1886 ve 1889
+3|Faksın atası|Telefon|1843 ve 1876 patentleri
+3|Konserve kutusu|Konserve açacağı|Açacak yaklaşık 45 yıl sonra geldi
+2|Galatasaray’ın kuruluşu|Fenerbahçe’nin kuruluşu|1905 ve 1907
+2|Beşiktaş’ın kuruluşu|Galatasaray’ın kuruluşu|1903 ve 1905
+2|Rubik küpü|Pac-Man|1974 ve 1980
+2|Walkman|CD çalar|1979 ve 1982
+3|“Kürk Mantolu Madonna”|“İnce Memed”|1943 ve 1955
+3|“Çalıkuşu” romanı|Harf Devrimi|1922 ve 1928
+2|Tarkan “Şımarık”|Sertab Erener “Everyway That I Can”|1997 ve 2003
+2|“Muhteşem Yüzyıl”|“Diriliş: Ertuğrul”|2011 ve 2014
+2|“Avrupa Yakası”|“Leyla ile Mecnun”|2004 ve 2011
+2|Kemal Sunal|Cem Yılmaz|Doğumları 1944 ve 1973
+2|Barış Manço|Tarkan|Doğumları 1943 ve 1972
+3|Machu Picchu|Kolomb’un Amerika’ya varışı|1450 dolayları ve 1492
+3|Van Gogh’un “Yıldızlı Gece”si|İlk sinema gösterimi|1889 ve 1895
+3|Hamburger|Çizburger|Peynir 1920’lerde eklendi
 `;

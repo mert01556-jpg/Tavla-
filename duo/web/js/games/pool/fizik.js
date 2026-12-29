@@ -112,8 +112,9 @@ export function isin(toplar, x, y, c, s, { haric = 0, r = R } = {}) {
 }
 /** Beyaz buraya konabilir mi? */
 export function bosYer(toplar, x, y, mutfak) { if (x < -W + R || x > W - R || y < -L + R || y > (mutfak ? -L / 2 : L - R)) return false; for (let j = 1; j < N; j++) { const p = toplar[j]; if (p && (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < R2 * 1.01) return false; } return true; }
+const YON24 = Array.from({ length: 24 }, (_, k) => [Math.cos(k * Math.PI / 12), Math.sin(k * Math.PI / 12)].map(v => Math.round(v * 1e6) / 1e6)); // yuvarlak: her motorda aynı
 /** İstenen yere en yakın boş nokta */
 export function enYakinBos(toplar, x, y, mutfak) {
   x = Math.max(-W + R, Math.min(W - R, x)); y = Math.max(-L + R, Math.min(mutfak ? -L / 2 : L - R, y)); if (bosYer(toplar, x, y, mutfak)) return { x: q4(x), y: q4(y) };
-  for (let d = .004; d < .8; d += .004) for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, u = x + Math.cos(a) * d, w = y + Math.sin(a) * d; if (bosYer(toplar, u, w, mutfak)) return { x: q4(u), y: q4(w) }; } return { x: 0, y: q4(-L / 2) };
+  for (let d = .004; d < .8; d += .004) for (let k = 0; k < 24; k++) { const u = x + YON24[k][0] * d, w = y + YON24[k][1] * d; if (bosYer(toplar, u, w, mutfak)) return { x: q4(u), y: q4(w) }; } return { x: 0, y: q4(-L / 2) };
 }

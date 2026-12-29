@@ -16,11 +16,15 @@ export function sureler(a, q) {
   const giris = a.t === 'final' || a.t === 'altin' ? 2.0 : a.t === 'hizli' ? 1.5 : a.oz ? 1.8 : 1.15, oku = clamp(.55 + q.s.length * .024 + (q.f === 'gorsel' ? .5 : 0), .9, 2.8);
   return { giris, ac: giris + oku, sure: a.t === 'final' ? T.final : a.t === 'altin' ? T.altin : a.t === 'hizli' ? T.hizli : BICIM[q.f].sure };
 }
-export const gosterim = (a, q) => a.t === 'kat' ? T.katGoster : a.t === 'bahis' ? T.bahisGoster : a.t === 'hizli' ? 3.0 : a.t === 'final' ? 6.2 : a.t === 'altin' ? 4.6 : q?.bilgi ? 5.6 : 4.4;
+/** Sonucun ekranda kalma süresi. R: sonuç kaydı (taht el değiştirdiyse uzar) */
+export const gosterim = (a, q, R) => (R?.taht ? 2.6 : 0) + (a.t === 'kat' ? T.katGoster : a.t === 'bahis' ? T.bahisGoster : a.t === 'hizli' ? 3.0 : a.t === 'final' ? 7.4 : a.t === 'altin' ? 4.6 : q?.bilgi ? 5.6 : 4.4);
 
 /* ---------- Puan ---------- */
 export const katsayi = s => s >= 4 ? 2 : s === 3 ? 1.5 : s === 2 ? 1.2 : 1;
-export const bahisMiktar = (top, b) => Math.round(Math.max(top, 200) * (b || 0) / 100 / 5) * 5;
+/** Final kasası: bir oyuncunun ortaya koyabileceği en yüksek puan. Geride olana kasa destek verir ki son soru hep önemli kalsın; destek kendi puanının bir buçuk katını geçmez. */
+export const kasa = (top, rakip = 0) => Math.round(Math.max(200, top, Math.min((rakip - top) * 1.1, Math.max(top, 300) * 1.5)) / 10) * 10;
+export const bahisMiktar = (top, b, rakip) => b === 100 && top >= rakip && top >= 200 ? top : Math.round(kasa(top, rakip) * (b || 0) / 100 / 5) * 5;
+export const TAHT = 100, BOZ = 50; // taht devirme ve seri bozma ödülleri
 /** Sıralamada doğru komşuluk sayısı (0-3) */
 export const komsu = d => { let n = 0; for (let i = 0; i < 3; i++) if (d[i + 1] === d[i] + 1) n++; return n; };
 export const tahminHata = (q, v) => v == null ? Infinity : Math.abs(v - q.d);
@@ -39,42 +43,53 @@ export function hesap(a, q, c, j, on, S) {
       if (q.f === 'tahmin') { const g = (q.ust - q.en) || 1, e = R.hata[r], tam = e != null && e <= Math.max(q.adim * .5, Math.abs(q.d) * .015); if (ok[r]) p = (150 + (tam ? 100 : 0)) * k; else if (e != null) p = 80 * Math.max(0, 1 - e / (g * .2)); R.tam ||= {}; R.tam[r] = tam; }
       else if (ok[r]) p = (100 + 100 * (1 - t)) * k + (once === r && ok[karsi(r)] ? 30 : 0);
       else if (q.f === 'sira' && Array.isArray(c[r]?.i)) p = komsu(c[r].i) * 15;
-      if (a.cift) p *= 2; p = Math.round(p / 5) * 5;
+      if (a.cift && ok[r]) p *= (k + 1) / k; else if (a.cift) p *= 2; // son raunt: tabanın iki katı, seri payı bir kez eklenir (kartopu olmasın)
+      if (ok[r] && !ok[karsi(r)] && (on[karsi(r)].seri || 0) >= 3) { p += BOZ; R.boz = r; }
+      p = Math.round(p / 5) * 5;
     }
     R[r] = { ok: ok[r], p, seri: a.t === 'soru' ? s : on[r].seri || 0, k: a.t === 'soru' && ok[r] ? k : 1, cal: 0 };
   }
   for (const r of 'AB') if (a.t === 'soru' && et(r) === 'cal' && R[karsi(r)].p > 0 && ok[karsi(r)]) { const x = Math.round(R[karsi(r)].p / 2 / 5) * 5; R[karsi(r)].cal -= x; R[r].cal += x; }
   for (const r of 'AB') {
-    if (a.t === 'final') { const b = bahisMiktar(on[r].top, a.b?.[r]); R[r].p = ok[r] ? b : -b; R[r].top = Math.max(0, on[r].top + R[r].p); }
+    if (a.t === 'final') { const b = bahisMiktar(on[r].top, a.b?.[r], on[karsi(r)].top); R[r].p = ok[r] ? b : -Math.min(b, on[r].top); R[r].top = Math.max(0, on[r].top + R[r].p); }
     else if (a.t === 'altin') { R[r].p = once === r ? 50 : 0; R[r].top = on[r].top + R[r].p; }
     else R[r].top = on[r].top + R[r].p + R[r].cal;
   }
   R.once = once; return R;
 }
+/** Şu anki taht sahipleri {konu: 'A'|'B'}: maç başındaki kayıt + bu maçta el değiştirenler */
+export function tahtlar(n, oku) { const t = { ...(oku('taht0') || {}) }; for (let i = 1; i <= n; i++) { const x = oku('r/' + i)?.taht; if (x) t[x.k] = x.w; } return t; }
+/** Raunt bitti mi, kim aldı? Rauntta daha çok puan toplayan o konunun tahtına oturur. n: rauntun son sorusu, R: onun sonucu */
+function tahtBak(n, a, oku, ayar, R) {
+  if (!ayar?.duello || a.t !== 'soru' || a.si !== ayar.soru) return; let i = n, k = null; while (i > 1 && oku('adim/' + i)?.t === 'soru') { k = oku('adim/' + i).k || k; i--; } if (!k) return;
+  const b = puan(i, oku), fA = R.A.top - b.A.top, fB = R.B.top - b.B.top; if (fA === fB) return; const w = fA > fB ? 'A' : 'B', eski = tahtlar(n - 1, oku)[k] || null;
+  R.taht = { k, w, eski }; if (eski && eski !== w) { R[w].top += TAHT; R[w].odul = TAHT; }
+}
 
 /* ---------- Jokerler ---------- */
 /** Elde kalanlar + bu soruda kullanılan. oku: anahtar okuyucu (shared.get); n: şimdiki adım */
 export function jokerler(rol, n, oku) {
-  const el = new Set(JOKER), giden = []; let dolan = null;
+  const el = new Set(JOKER), giden = []; let dolan = null, destek = null;
   for (let i = 1; i <= n; i++) {
-    const m = oku(`${rol}.j/${i}`), r = oku('r/' + i); if (m) { const k = oku(`${karsi(rol)}.c/${i}`), iade = SALDIRI[m.j] && m.j !== 'cal' && k && k.t <= m.t; if (!iade) { el.delete(m.j); giden.push(m.j); } }
+    const m = oku(`${rol}.j/${i}`), r = oku('r/' + i); if (oku('adim/' + i)?.des === rol) { const g = giden.shift(); if (g) { el.add(g); if (i === n) destek = g; } } if (m) { const k = oku(`${karsi(rol)}.c/${i}`), iade = SALDIRI[m.j] && m.j !== 'cal' && k && k.t <= m.t; if (!iade) { el.delete(m.j); giden.push(m.j); } }
     if (r?.[rol]?.ok && r[rol].seri > 0 && r[rol].seri % 3 === 0 && oku('adim/' + i)?.t === 'soru') { const g = giden.shift(); if (g) { el.add(g); if (i === n) dolan = g; } }
   }
-  return { el, bu: oku(`${rol}.j/${n}`)?.j || null, dolan };
+  return { el, bu: oku(`${rol}.j/${n}`)?.j || null, dolan, destek };
 }
 export const uyar = (j, q) => !q ? false : j === 'yari' ? q.f === 'dort' || q.f === 'gorsel' : j === 'karistir' ? ['dort', 'gorsel', 'sira', 'once'].includes(q.f) : j === 'sis' || j === 'cal' || j === 'buz';
 /** Yarı yarıya: silinecek iki yanlış seçenek */
 export const yariSil = (tohum, n, rol, q) => rng(tohum + '/yari/' + n + rol).shuffle([1, 2, 3]).slice(0, 2);
 
 /* ---------- Akış: kurucu sıradaki adımı üretir ---------- */
-const agirlik = (sev, si, S, son) => son ? [0, 1, 3] : sev === 'kolay' ? [3, 1.4, 0] : sev === 'zor' ? [0, 2, 3] : si === 1 ? [4, 2, .3] : si >= S - 1 ? [1, 3, 2] : [2, 3, 1];
+const agirlik = (sev, si, S, son) => son ? [0, 1, 3] : sev === 'kolay' ? [3, 1.4, 0] : sev === 'zor' ? [0, 2, 3] : si === 1 ? [2.2, 3, .5] : si >= S - 1 ? [.4, 2.6, 2.4] : [1, 3, 1.4];
 /** oku: shared.get, sec: hafiza.sec, tohum: ctx.seed, ayar. → sıradaki adım (at'siz) ya da null */
 export function sonraki(n, oku, ayar, tohum, sec) {
   const a = n ? oku('adim/' + n) : null, r = n ? oku('r/' + n) : null, zar = rng(tohum + '/adim/' + (n + 1)), adimlar = []; for (let i = 1; i <= n; i++) adimlar.push(oku('adim/' + i));
   const soruAdimi = (ra, si, k) => { const oz = si === ayar.soru, no = (ra - 1) * ayar.soru + si, cift = ra === ayar.raunt && ayar.raunt > 1; let f = null, id;
     if (oz) { const eski = adimlar.filter(x => x?.oz).map(x => x.oz), kal = OZEL.filter(x => !eski.includes(x)); f = zar.pick(kal.length ? kal : OZEL); id = sec(f, agirlik(ayar.sev, si, ayar.soru), zar); }
     else { if (!k) { const son = adimlar.filter(x => x?.k && x.t === 'soru').slice(-5).map(x => x.k); k = zar.pick(KATLAR.filter(x => !son.includes(x))); } id = sec(k, agirlik(ayar.sev, si, ayar.soru), zar); }
-    return { t: 'soru', ra, si, no, q: id, k: oz ? undefined : k, oz: f || undefined, cift: cift || undefined }; };
+    const p = puan(n, oku), des = ayar.joker && cift && si === 1 && Math.abs(p.A.top - p.B.top) >= 250 ? p.A.top < p.B.top ? 'A' : 'B' : undefined; // son raunda belirgin geride giren bir jokerini geri alır
+    return { t: 'soru', ra, si, no, des, q: id, k: oz ? undefined : k, oz: f || undefined, cift: cift || undefined }; };
   const raunt = ra => { if (!ayar.duello) return soruAdimi(ra, 1); const cikan = new Set(adimlar.filter(x => x?.t === 'soru' && x.k).map(x => x.k)), gor = new Set(adimlar.filter(x => x?.t === 'kat').flatMap(x => x.o)), l = zar.shuffle(KATLAR.filter(k => !cikan.has(k))); l.sort((x, y) => gor.has(x) - gor.has(y)); return { t: 'kat', ra, o: l.slice(0, 4) }; };
   if (!a) return raunt(1);
   if (a.t === 'kat') return r.kat ? soruAdimi(a.ra, 1, r.kat) : { t: 'hizli', ra: a.ra, q: sec('dy', [3, 2, 0], zar), ka: r.A, kb: r.B };
@@ -86,13 +101,14 @@ export function sonraki(n, oku, ayar, tohum, sec) {
   return null;
 }
 /** Adım tamam mı, sonucu ne? s: ortak saat. → sonuç kaydı ya da null */
-export function kapat(n, a, oku, tohum, s) {
+export function kapat(n, a, oku, tohum, s, ayar) {
   const c = { A: oku('A.c/' + n) || null, B: oku('B.c/' + n) || null }, q = a.q ? soru(a.q) : null, z = sureler(a, q), gecti = s - a.at > z.ac + z.sure + T.gec; if ((!c.A || !c.B) && !gecti) return null;
   const zar = rng(tohum + '/kapat/' + n), on = puan(n - 1, oku);
   if (a.t === 'kat') { const A = a.o.includes(c.A?.i) ? c.A.i : zar.pick(a.o), B = a.o.includes(c.B?.i) ? c.B.i : zar.pick(a.o); return { A, B, kat: A === B ? A : null }; }
   if (a.t === 'bahis') { const g = x => [0, 25, 50, 100].includes(x?.i) ? x.i : 25; return { A: g(c.A), B: g(c.B) }; }
   const j = { A: oku('A.j/' + n) || null, B: oku('B.j/' + n) || null }, R = hesap(a, q, c, j, on, z.sure);
   if (a.t === 'hizli') { const w = R.once; R.kat = w ? a[w === 'A' ? 'ka' : 'kb'] : zar.pick([a.ka, a.kb]); }
+  tahtBak(n, a, oku, ayar, R);
   return R;
 }
 /** n. adımın sonunda puan ve seri */

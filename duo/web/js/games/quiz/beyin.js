@@ -1,7 +1,7 @@
 // Botun ve otomatik oyuncunun aklı. Kendi rolüyle, `eyle` üzerinden oynar; partnerin gizli cevabına bakmaz, yalnız “kilitledi mi” bilgisini kullanır.
 import { rng, clamp } from '../../core/util.js';
 import { KATLAR, soru } from './soru/banka.js';
-import { sureler, jokerler, uyar, karsi, puan, JOKER } from './motor.js';
+import { sureler, jokerler, uyar, karsi, puan, tahtlar, JOKER } from './motor.js';
 
 const BIL = { kolay: [.70, .46, .26], orta: [.88, .68, .45], zor: [.97, .87, .70] }, HIZ = { kolay: [4.2, 9.2], orta: [2.7, 7.2], zor: [1.5, 5.0] };
 const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random(); return (s - 3) / .707; };
@@ -13,7 +13,7 @@ export function createBeyin(ctx, { rol = ctx.role, zor = 'orta', eyle }) {
   function gez(sn, liste, varis) { if (liste.length < 2) return; let t = sn * .35; const n = Math.random() < .5 ? 1 : 2; for (let i = 0; i < n; i++) { const v = liste[Math.random() * liste.length | 0]; bekle(t, () => eyle.goz(v)); t += sn * .2; } bekle(sn - .22, () => eyle.goz(varis)); }
   function dusun(n, a) {
     const q = a.q && soru(a.q), z = sureler(a, q), simdi = ctx.time() - a.at, bas = Math.max(0, z.ac - simdi), [h0, h1] = HIZ[zor];
-    if (a.t === 'kat') { const l = [...a.o].sort((x, y) => (sever.has(y) - zayif.has(y)) - (sever.has(x) - zayif.has(x))), v = Math.random() < .75 ? l[0] : l[1 + (Math.random() * 3 | 0)], t = bas + 1.2 + Math.random() * 2.6; gez(t - bas, a.o, v); bekle(t, () => eyle.sec(v)); return; }
+    if (a.t === 'kat') { const th = tahtlar(n, oku), deg = k => sever.has(k) - zayif.has(k) + (th[k] === o ? .6 : 0), l = [...a.o].sort((x, y) => deg(y) - deg(x)), v = Math.random() < .75 ? l[0] : l[1 + (Math.random() * 3 | 0)], t = bas + 1.2 + Math.random() * 2.6; gez(t - bas, a.o, v); bekle(t, () => eyle.sec(v)); return; }
     if (a.t === 'bahis') { const p = puan(n - 1, oku), fark = p[rol].top - p[o].top, x = (sever.has(a.k) ? .25 : zayif.has(a.k) ? -.25 : 0) + cesur * .5 + (fark < 0 ? .3 : -.15) + (Math.random() - .5) * .5, v = fark < -400 || x > .85 ? 100 : x > .5 ? 50 : x > .18 ? 25 : 0, t = bas + 2.2 + Math.random() * 4; gez(t - bas, [0, 25, 50, 100], v); bekle(t, () => eyle.sec(v)); return; }
     const bilir = Math.random() < sans(q), kisa = q.f === 'dy' ? .62 : 1, S = z.sure; let t, v;
     if (q.f === 'tahmin') { const w = (q.ust - q.en) * { kolay: .17, orta: .095, zor: .045 }[zor]; v = clamp(Math.round((q.d + gauss() * w - q.en) / q.adim) * q.adim + q.en, q.en, q.ust); if (zor !== 'kolay' && Math.random() < .12) v = q.d; t = 4 + Math.random() * 6.5; const n0 = 5; let x = q.en + (q.ust - q.en) / 2; for (let i = 1; i <= n0; i++) { const y = x + (v - x) * i / n0 + gauss() * w * .3 * (1 - i / n0); bekle(bas + t * (.2 + .7 * i / n0), () => eyle.goz(Math.round(y))); } }

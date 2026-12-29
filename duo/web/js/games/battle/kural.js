@@ -10,7 +10,7 @@ export const TIP = [
   { id: 'hucum', ad: 'Hücumbot', boy: 2 },
 ];
 export const SUB = 3;
-export const TAHTA = { hizli: { N: 8, filo: [1, 2, 3, 4], atis: 3, dizme: 60, sure: 25 }, klasik: { N: 10, filo: [0, 1, 2, 3, 4], atis: 4, dizme: 75, sure: 30 } };
+export const TAHTA = { hizli: { N: 8, filo: [1, 2, 3, 4], atis: 3, dizme: 60, sure: 25, firtina: [15, 24] }, klasik: { N: 10, filo: [0, 1, 2, 3, 4], atis: 4, dizme: 75, sure: 30, firtina: [26, 40] } };
 
 /** Özel silahlar. bilgi: atış hakkını harcamaz */
 export const SILAH = {
@@ -18,11 +18,13 @@ export const SILAH = {
   sonar: { ad: 'Sonar', en: 2, bilgi: true, d: 'En yakın gemi kaç kare ötede, söyler' },
   radar: { ad: 'Radar', en: 3, bilgi: true, d: '3×3 alanı tarar. Denizaltıyı görmez!' },
   sis: { ad: 'Sis', en: 3, bilgi: true, kendi: true, d: 'Yara almamış bir gemini gizlice taşı' },
-  torpido: { ad: 'Torpido', en: 4, d: 'Sütun boyunca gider, ilk gemiye çarpar' },
+  torpido: { ad: 'Torpido', en: 4, d: 'Alttan yukarı gider, ilk gemiye çarpar' },
   bomba: { ad: 'Bomba', en: 5, d: 'Artı biçiminde beş kareyi vurur' },
 };
 export const SIRA = ['sonar', 'radar', 'sis', 'torpido', 'bomba'];
 export const ENMAX = 8;
+/** Fırtına: iki tarafın toplam atışı bu sayıyı bulunca kopar; sonrasında her atış 1 enerji daha verir (son gemi avı uzamasın) */
+export const firtinaEsik = A => A.silah ? A.firtina[A.salvo ? 1 : 0] : Infinity;
 
 // Bilinen kare durumları (saldıranın gözünden savunanın denizi)
 export const BOS = 0, KARAVANA = 1, ISABET = 2, BATIK = 3, HALE = 4, TEMAS = 5, TEMIZ_R = 6, TEMIZ_S = 7;
@@ -75,6 +77,7 @@ export function isle(K, tipler, N, w, c, r) {
   for (const k of r.m) K[k] = KARAVANA; for (const k of r.h) K[k] = ISABET;
   for (const [i, g, d] of r.s) { const kr = kareler(TIP[tipler[i]].boy, [g, d], N); for (const k of kr) K[k] = BATIK; for (const k of kr) for (const n of komsular(k, N)) if (![KARAVANA, BATIK, HALE, ISABET].includes(K[n])) K[n] = HALE; }
 }
+const vurulan = K => { let n = 0; for (const v of K) if (v === ISABET || v === BATIK) n++; return n; };
 export const atilir = (K, c) => c >= 0 && ![KARAVANA, ISABET, BATIK, HALE].includes(K[c]);
 /** Bu silah bu kareye atılabilir mi (boşa gitmesin) */
 export function gecerli(K, N, w, c) { if (c == null || c < 0 || c >= N * N) return false; if (w === 'top') return atilir(K, c); if (w === 'bomba') return arti(c, N).some(k => atilir(K, k)); if (w === 'torpido') { for (let y = 0; y < N; y++) if (atilir(K, y * N + c % N)) return true; return false; } if (w === 'radar') return alan3(c, N).some(k => atilir(K, k)); return w === 'sonar'; }
@@ -85,14 +88,14 @@ export function gecerli(K, N, w, c) { if (c == null || c < 0 || c >= N * N) retu
 export function durum(al, A, t, ilk) {
   const { N, filo: T } = A, yan = () => ({ K: new Uint8Array(N * N), bat: [], en: 0, vur: 0, atis: 0, seri: 0, enSeri: 0, sisler: [] });
   // S[R]: R'nin SALDIRAN olarak bildikleri; bat: R'nin batırdığı gemiler [i,c,d]
-  const S = { A: yan(), B: yan() }, d = { t, S, hazir: { A: !!al(`p/${t}/A`), B: !!al(`p/${t}/B`) }, evre: 'dizilis', sira: ilk, olay: [], bekle: null, volley: 0, emir: {}, kazanan: undefined, bilgi: { A: 0, B: 0 } };
-  if (!d.hazir.A || !d.hazir.B) return d; d.evre = 'savas'; S[ilk].en = 1; S[other(ilk)].en = 2; const top = T.length;
+  const S = { A: yan(), B: yan() }, d = { t, S, hazir: { A: !!al(`p/${t}/A`), B: !!al(`p/${t}/B`) }, evre: 'dizilis', sira: ilk, olay: [], bekle: null, volley: 0, emir: {}, kazanan: undefined, firtina: false, bilgi: { A: 0, B: 0 } };
+  if (!d.hazir.A || !d.hazir.B) return d; d.evre = 'savas'; S[ilk].en = 1; S[other(ilk)].en = 2; const top = T.length, esik = firtinaEsik(A);
   const enerji = (R, n) => { S[R].en = Math.min(ENMAX, S[R].en + n); };
   const uygula = (R, h, r, ek) => {
     const s = S[R], o = other(R); s.en = Math.max(0, s.en - SILAH[h.w].en); const e = { R, w: h.w, c: h.c, r, onceki: s.K.slice(), ...ek };
     if (h.w === 'sis') { const k = S[o].K; for (let i = 0; i < k.length; i++) if ([TEMAS, TEMIZ_R, TEMIZ_S].includes(k[i])) k[i] = BOS; s.sisler.push(h); }
-    else { isle(s.K, T, N, h.w, h.c, r); if (r.h) { s.atis++; if (r.h.length) { s.vur++; s.seri++; s.enSeri = Math.max(s.enSeri, s.seri); enerji(R, Math.min(2, r.h.length) + r.s.length); enerji(o, 1); } else { s.seri = 0; enerji(R, 1); } for (const b of r.s) s.bat.push(b); } }
-    e.sonra = S[h.w === 'sis' ? o : R].K.slice(); e.seri = s.seri; e.son = s.bat.length >= top; d.olay.push(e); return e;
+    else { isle(s.K, T, N, h.w, h.c, r); if (r.h) { s.atis++; if (d.firtina && !A.salvo) enerji(R, 1); if (r.h.length) { s.vur++; s.seri++; s.enSeri = Math.max(s.enSeri, s.seri); enerji(R, Math.min(2, r.h.length) + r.s.length); enerji(o, 1); } else { s.seri = 0; if (!A.salvo) enerji(R, 1); } for (const b of r.s) s.bat.push(b); } }
+    e.sonra = S[h.w === 'sis' ? o : R].K.slice(); e.seri = s.seri; e.son = s.bat.length >= top; if (!d.firtina && !A.salvo) e.firtina = d.firtina = S.A.atis + S.B.atis >= esik; d.olay.push(e); return e;
   };
   if (!A.salvo) for (let n = 0; ; n++) {
     const h = al(`n/${t}/${n}`); d.no = n; if (!h || h.k !== d.sira) break; const r = h.w === 'sis' ? {} : al(`c/${t}/${n}`); if (!r) { d.bekle = { ...h, n }; break; }
@@ -100,8 +103,8 @@ export function durum(al, A, t, ilk) {
   } else for (let k = 0; ; k++) {
     d.volley = k; const bil = R => { for (; ;) { const j = d.bilgi[R], h = al(`i/${t}/${R}/${j}`); if (!h || h.v !== k) break; const r = h.w === 'sis' ? {} : al(`j/${t}/${R}/${j}`); if (!r) { (d.bilgiBekle ||= {})[R] = { ...h, j }; break; } uygula(R, h, r, { id: `i${R}${j}` }); d.bilgi[R]++; } };
     bil('A'); bil('B'); const v = { A: al(`v/${t}/${k}/A`), B: al(`v/${t}/${k}/B`) }, w = { A: al(`w/${t}/${k}/A`), B: al(`w/${t}/${k}/B`) }; d.emir = v; d.cevap = w; if (!v.A || !v.B || !w.A || !w.B) break;
-    for (const R of ['A', 'B']) v[R].forEach((h, q) => uygula(R, h, w[R][q], { id: `v${k}${R}${q}`, v: k })); d.emir = {}; d.cevap = {}; enerji('A', 1); enerji('B', 1);
-    const a = S.A.bat.length >= top, b = S.B.bat.length >= top; if (a || b) { d.evre = 'bitti'; d.kazanan = a && b ? null : a ? 'A' : 'B'; break; }
+    const once = { A: vurulan(S.A.K), B: vurulan(S.B.K) }; let sonE; for (const R of ['A', 'B']) v[R].forEach((h, q) => { sonE = uygula(R, h, w[R][q], { id: `v${k}${R}${q}`, v: k }); }); if (!d.firtina && sonE) sonE.firtina = d.firtina = S.A.atis + S.B.atis >= esik; d.emir = {}; d.cevap = {}; for (const R of ['A', 'B']) enerji(R, d.firtina ? 3 : 1); // salvoda karavana enerji vermez: çok atış var, silah seçimi anlamlı kalsın
+    const a = S.A.bat.length >= top, b = S.B.bat.length >= top; if (a || b) { d.evre = 'bitti'; d.foto = a && b && once.A !== once.B; d.kazanan = a && b ? d.foto ? once.A > once.B ? 'A' : 'B' : null : a ? 'A' : 'B'; break; } // aynı salvoda battılarsa: son salvoya daha çok isabetle giren alır
   }
   return d;
 }

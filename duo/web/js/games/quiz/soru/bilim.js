@@ -104,4 +104,15 @@ export default `
 3|Halley kuyruklu yıldızı yaklaşık kaç yılda bir görünür?|76|10|33|150
 2|Dünya’dan çıplak gözle görülen en parlak gezegen hangisidir?|Venüs|Mars|Satürn|Merkür
 2|Çoban Yıldızı aslında nedir?|Venüs gezegeni|Bir kuyruklu yıldız|Kutup Yıldızı|Ay’ın uydusu
+2|Genetik olarak insana en çok benzeyen hayvanlardan biri hangisidir?|Şempanze|Kedi|Yunus|Papağan
+2|Bir bölümü alınsa da kendini büyük ölçüde yenileyebilen organ hangisidir?|Karaciğer|Kalp|Böbrek|Akciğer
+3|Uzay istasyonunda ağlayan birinin gözyaşına ne olur?|Gözünde top gibi birikir|Hemen buz olur|Tavana uçar|Anında buharlaşır
+3|Su kaç °C’de en yoğun hâlindedir?|4|0|20|100|Bu yüzden göller yüzeyden donar.
+2|Güneş Sistemi’ndeki kütlenin ne kadarı Güneş’tedir?|Yüzde 99’dan fazlası|Yarısı|Dörtte üçü|Onda biri
+3|Elmas, oksijenli ortamda çok yüksek ısıda ne olur?|Yanar|Altına dönüşür|Cama dönüşür|Hiç etkilenmez
+3|Suda uzun kalınca parmakları buruşturan asıl nedir?|Sinir sistemi|Sudaki kireç|Derinin erimesi|Kanın donması
+2|Hıçkırık hangi kasın istemsiz kasılmasıdır?|Diyafram|Kalp|Dil|Omuz
+2|Acı biberin “acısı” aslında nasıl bir duyudur?|Yanma ve ağrı|Beşinci tat|Koku|Ekşilik
+3|Beşinci tat “umami” en çok neyi andırır?|Et suyunu|Limonu|Balı|Kahveyi
+3|Kemiklerimizdeki kalsiyum ilk nerede oluşmuştur?|Yıldızların içinde|Okyanus dibinde|Yanardağlarda|Kutuplarda
 `;

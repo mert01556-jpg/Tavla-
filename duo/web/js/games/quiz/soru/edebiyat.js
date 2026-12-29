@@ -104,7 +104,7 @@ export default `
 2|Hercule Poirot’yu yaratan yazar kimdir?|Agatha Christie|Arthur Conan Doyle|Georges Simenon|Raymond Chandler
 2|Agatha Christie’nin ünlü romanı hangi trende geçer?|Doğu Ekspresi|Trans Sibirya|Haydarpaşa Ekspresi|Hogwarts Ekspresi
 1|“Robinson Crusoe”nun ıssız adadaki arkadaşı kimdir?|Cuma|Pazar|Sancho|Watson
-1|“Guliver’in Gezileri”nde minik insanların ülkesi hangisidir?|Lilliput|Neverland|Narnia|Oz
+1|“Güliver’in Gezileri”nde minik insanların ülkesi hangisidir?|Lilliput|Neverland|Narnia|Oz
 1|Alice hangi hayvanın peşinden Harikalar Diyarı’na iner?|Tavşan|Kedi|Fare|Tilki
 1|Pinokyo yalan söyleyince ne olur?|Burnu uzar|Kulağı büyür|Saçı beyazlar|Boyu kısalır
 2|“Heidi” hangi dağlarda yaşar?|Alpler|Karpatlar|Pireneler|Himalayalar
@@ -117,4 +117,13 @@ export default `
 1|“Kırk Haramiler”in mağarasını açan söz nedir?|Açıl susam açıl|Abrakadabra|Hokus pokus|Kapı kapı açıl
 2|Turgut’un içinden konuştuğu “Olric” hangi romandadır?|Tutunamayanlar|Aylak Adam|Huzur|Kara Kitap
 3|“Aylak Adam” romanının yazarı kimdir?|Yusuf Atılgan|Oğuz Atay|Sait Faik Abasıyanık|Ferit Edgü
+3|Agatha Christie 1926’da neyiyle manşetlere çıkmıştır?|11 gün kaybolmasıyla|Banka soymasıyla|Uçak kullanmasıyla|Başbakan olmasıyla
+3|“Çok basit, sevgili Watson” sözü özgün Holmes kitaplarında kaç kez geçer?|Hiç|Bir kez|Yedi kez|Her öyküde|Tam bu hâliyle filmlerden gelir.
+3|Victor Hugo, romanını bitirene dek evden çıkmamak için ne yapmıştır?|Giysilerini kilitletmiştir|Saçını kazıtmıştır|Kapıyı ördürmüştür|Evini satmıştır
+1|Nasreddin Hoca “Ya tutarsa!” diyerek göle ne çalar?|Yoğurt mayası|Peynir mayası|Ekmek mayası|Turşu suyu
+2|Nasreddin Hoca eşeğine neden ters bindiğini söyler?|Arkadakilere sırtını dönmemek için|Güneşten kaçmak için|Eşek öyle istediği için|Düşmemek için
+3|Drakula’ya esin veren Kazıklı Voyvoda hangi bölgeyi yönetmiştir?|Eflak|Bavyera|Toskana|Kırım
+2|“Küçük Prens”in yazarının asıl mesleği neydi?|Pilotluk|Doktorluk|Avukatlık|Terzilik
+2|Franz Kafka, arkadaşı Max Brod’dan yazılarını ne yapmasını istemiştir?|Yakmasını|Bestelemesini|Satmasını|Çevirmesini|Neyse ki arkadaşı sözünü dinlemedi.
+2|“Alice Harikalar Diyarında”da Cheshire Kedisi kaybolunca geriye ne kalır?|Gülüşü|Kuyruğu|Bıyığı|Patisi
 `;

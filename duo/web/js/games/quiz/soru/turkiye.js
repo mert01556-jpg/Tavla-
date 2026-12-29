@@ -108,4 +108,15 @@ export default `
 3|Urartuların başkenti Tuşpa bugün hangi ildedir?|Van|Ağrı|Erzurum|Hakkâri
 2|Bodrum Kalesi hangi ildedir?|Muğla|Aydın|İzmir|Antalya
 2|Halikarnas bugünkü hangi ilçedir?|Bodrum|Fethiye|Kuşadası|Didim
+3|Kara sınırımızın en uzun olduğu komşu hangisidir?|Suriye|İran|Irak|Bulgaristan
+3|Kara sınırımızın en kısa olduğu komşu hangisidir?|Azerbaycan|Ermenistan|Yunanistan|Gürcistan|Nahçıvan ile yalnız 17 kilometre kadar.
+2|Türkiye’nin kaç ülkeyle kara sınırı vardır?|8|6|7|10
+3|İstanbul’daki tarihî “Tünel” hangi şehrin metrosundan sonra açılmıştır?|Londra|Paris|New York|Berlin|1875’te açıldı, dünyanın en eski ikinci yer altı hattıdır.
+2|Atatürk’ün naaşı Anıtkabir’den önce nerede bulunuyordu?|Etnografya Müzesi|Dolmabahçe Sarayı|Çankaya Köşkü|Birinci Meclis
+3|Anıtkabir’in mimarları kimlerdir?|Emin Onat ve Orhan Arda|Vedat Tek ve Kemalettin Bey|Sedad Eldem ve Turgut Cansever|Balyan kardeşler
+3|En yüksek rakımlı il merkezimiz hangisidir?|Erzurum|Bitlis|Van|Kayseri
+3|Türkiye’nin en doğusundaki il hangisidir?|Iğdır|Kars|Van|Ardahan
+3|Türkiye’nin en batı ucu hangi adadadır?|Gökçeada|Bozcaada|Marmara Adası|Cunda
+3|Nemrut Krater Gölü hangi ildedir?|Bitlis|Adıyaman|Van|Muş|Adıyaman’daki heykellerle karıştırma!
+2|“Truva” filminde kullanılan dev tahta at hangi şehrin sahilindedir?|Çanakkale|İzmir|Tekirdağ|Balıkesir
 `;

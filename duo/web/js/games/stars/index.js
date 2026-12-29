@@ -12,7 +12,7 @@ export default {
     async function win() {
       if (fin) return; fin = true; const r = m.result(), first = ctx.progress.stars(lvl) === 0; delete r.light; delete r.time;
       if (first && m.fig.orig) { try { await ctx.memory({ title: m.fig.name, text: 'Birlikte yaktığımız özgün takımyıldız', image: await v.snapshot(m.fig.name, `${ctx.me.name} ve ${ctx.partner.name}`, m.fig, v.art), key: 'fig-' + m.lv.f }); } catch (e) { console.warn(e); } }
-      ctx.finish({ ...r, title: m.boss ? 'Gölge dağıldı!' : `${m.fig.name} artık altın!`, text: m.boss ? `${m.fig.name} göğü yeniden aydınlattı.` : first ? 'Gök Atlasınıza yeni bir sayfa eklendi.' : '' });
+      const tam = m.perf >= m.act.length; ctx.finish({ ...r, title: m.boss ? 'Gölge dağıldı!' : tam ? 'Kusursuz gökyüzü!' : `${m.fig.name} artık altın!`, text: m.boss ? lvl === 60 ? 'İki kalp, bütün göğü birlikte aydınlattı.' : `${m.fig.name} göğü yeniden aydınlattı.` : first ? 'Gök Atlasınıza yeni bir sayfa eklendi.' : tam ? `${m.fig.name}: her yakalayış tam isabet.` : '' });
     }
     function lose() { fin = true; const n = m.act.length, d = n - m.left.length; ctx.finish({ win: false, stars: 0, score: d * 40, sync: Math.max(20, 40 + m.perf * 5), stats: [{ label: 'Bağlanan', value: `${d}/${n}` }, { label: 'Kusursuz yakalayış', value: String(m.perf) }], title: 'Gök bekler', text: 'Yıldızlar yerinde duruyor. Hazır olunca yine bakarız.' }); }
     function judge() {
@@ -22,7 +22,7 @@ export default {
     return {
       model: m, view: v, preload: () => v.preload(),
       start({ resumed } = {}) { if (!music) { music = true; ctx.audio.music?.('sky', { vol: .62 }); } if (m.complete) v.finale(0, 0, resumed || ctx.resumed); else if (m.end) v.lose(m.end); else if (!resumed) v.intro(); },
-      pause() { auto?.stop(); v.release(); }, resume() {}, destroy() { clearInterval(tm); auto?.destroy(); m.destroy(); v.destroy(); },
+      pause(why) { auto?.stop(); v.release(); if (why === 'end') { v.at.kapat(); v.el.fin.hidden = v.el.fail.hidden = true; v.hud.style.visibility = 'hidden'; } }, resume() {}, destroy() { clearInterval(tm); auto?.destroy(); m.destroy(); v.destroy(); },
       test: { autoplay(on = true, opt = {}) { auto?.destroy(); auto = on ? new Auto(m, { skill: 'usta', budget: 6, ...opt }) : null; clearInterval(tm); if (on) tm = setInterval(() => { if (!ctx.running) return; if (m.complete && !v.el.fin.hidden && !S.get(m.role + '.ok')) v.el.ok.click(); else if (m.end && !m.end.w && !v.el.fail.hidden && m.auth) m.retry(true); }, 600); } },
     };
   },

@@ -21,6 +21,7 @@ export class Ses {
     else if (k === 'down') { S('bad', { vol: v.mine ? .8 : .5 }); S('thud', { vol: .7 }); }
     else if (k === 'up' && v.by) { S('magic', { vol: .7, pitch: 1.1 }); S('heart', { vol: .7 }); }
     else if (k === 'dash') { S('whoosh', { vol: mine ? .65 : .28, pitch: v.s ? .8 : 1.25 }); if (v.s) S('go', { vol: .5 }); }
+    else if (k === 'graze') { if (mine) { S('swoosh', { vol: .45, pitch: 1.7 }); audio.tone({ freq: 1180, to: 1760, dur: .1, vol: .07, type: 'sine' }); } }
     else if (k === 'nodash') S('tick', { vol: .25, pitch: .7 });
     else if (k === 'pull') S('swoosh', { vol: .6, pitch: .8 });
     else if (k === 'hot') S('unlock', { vol: .7 });

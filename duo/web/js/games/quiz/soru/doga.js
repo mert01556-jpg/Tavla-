@@ -106,4 +106,13 @@ export default `
 2|Guguk kuşu yumurtasını nereye bırakır?|Başka kuşların yuvasına|Kendi yaptığı mağaraya|Suya|Kuma
 2|Ateş böceği ışığını en çok ne için kullanır?|Eş bulmak|Isınmak|Yol aydınlatmak|Uyumak
 2|Toprak solucanı için hangisi doğrudur?|Omurgasızdır|Memelidir|Kabukludur|Tüylüdür
+3|Mavi balinanın yalnız dili bile yaklaşık neyin ağırlığındadır?|Bir filin|Bir koyunun|Bir köpeğin|Bir insanın
+3|Timsah aşağıdakilerden hangisini yapamaz?|Dilini dışarı çıkarmayı|Koşmayı|Dalmayı|Ağzını açık tutmayı
+3|Bir işçi arı ömrü boyunca ne kadar bal yapar?|Bir çay kaşığından az|Bir kavanoz|Bir su bardağı|Bir kilo
+2|Baykuş gözlerini oynatamadığı için etrafa nasıl bakar?|Başını çevirerek|Zıplayarak|Geri geri uçarak|Sesle
+3|Kaplanın çizgileri kürkünden başka nerede vardır?|Derisinde|Dişlerinde|Dilinde|Gözlerinde
+2|İmparator penguenlerde yumurtayı buzda kim bekler?|Baba|Anne|Büyükanne|Kimse beklemez
+2|Günde yarım metreden fazla uzayabilen bitki hangisidir?|Bambu|Çam|Zeytin|Kaktüs
+3|Fillerin gerçekten çekindiği küçük hayvan hangisidir?|Arı|Fare|Kelebek|Karınca
+3|Karidesin kalbi vücudunun neresindedir?|Baş bölümünde|Kuyruğunda|Bacaklarında|Kalbi yoktur
 `;

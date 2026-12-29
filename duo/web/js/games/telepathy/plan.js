@@ -31,13 +31,13 @@ export function buildPlan(ctx) {
   if (mode === 'klasik') { const cats = (ctx.params?.cats || []).filter(c => SOLO_CATS.includes(c)); for (let i = 0; i < 10; i++) add('k', { cats: cats.length ? cats : SOLO_CATS, m: i === 9 ? 'x' : '' }); }
   else if (mode === 'yildirim') for (let i = 0; i < 14; i++) add('i', { m: i === 13 ? 'x' : '' });
   else if (mode === 'kim') for (let i = 0; i < 12; i++) add('m', { m: i === 11 ? 'x' : '' });
-  else if (mode === 'iddia') { for (const k of 'kkkkckkkk') add(k, { m: k === 'k' ? 'e' : '' }); add('c', { m: 'x' }); }
+  else if (mode === 'iddia') { for (const k of 'kkkkckkkk') add(k, { m: k === 'k' ? 'e' : '' }); for (let i = 0; i < 3; i++) add('c', { m: 'x' }); } // son ikisi uzatma: yalnız eşitlikte oynanır
   else if (mode === 'derin') for (let i = 0; i < 6; i++) add('d');
   else if (mode === 'bizim') {
     const seen = new Set(ctx.progress.get((ctx.solo ? 'solo/' : 'seen/') + 'c', [])), all = customList(), fresh = all.filter(q => !seen.has(q.id)), list = [...r.shuffle(fresh), ...r.shuffle(all.filter(q => seen.has(q.id)))].slice(0, 10);
     for (const q of list) { const ic = guessIcons(q.o); const nm = ['A', 'B'].find(x => ctx.players[x].name === q.by); add(q.k === 'b' ? 'b' : 'k', { ...(q.k === 'b' ? {} : { s: (ctx.solo ? nm : q.s || nm) || undefined }), q: 'c:' + q.id, c: { q: q.q, o: q.o.map((t, i) => [ic[i], t]) } }); } while (out.length < 5) add('k');
   } else for (const [, k, m] of lv.r.matchAll(/([kbimct])([*!~]*)/g)) add(k, { cats: lv.c.split(' '), m: (m.includes('*') ? 'x' : '') + (m.includes('!') && 'k' === k ? 'e' : '') + (m.includes('~') && k !== 'i' && k !== 'm' ? 's' : '') });
-  return { mode, r: out, wipe: bag.wipe, g: easedGoals(ctx.level, n => ctx.progress.get(n, 0), ctx.solo) };
+  return { mode, ...(mode === 'iddia' ? { n: 10 } : {}), r: out, wipe: bag.wipe, g: easedGoals(ctx.level, n => ctx.progress.get(n, 0), ctx.solo) };
 }
 /** Tur bittiğinde soruyu görüldü yaz (kurucu) */
 export function markSeen(ctx, id) { const pre = ctx.solo ? 'solo/' : 'seen/', [c, n] = id.split(':'); if (c === 'c') { const a = ctx.progress.get(pre + 'c', []); if (!a.includes(n)) ctx.progress.set(pre + 'c', [...a, n].slice(-200)); return; } const s = [...ctx.progress.get(pre + c, '').padEnd(BANK[c].length, '0')]; s[+n] = '1'; ctx.progress.set(pre + c, s.join('')); }

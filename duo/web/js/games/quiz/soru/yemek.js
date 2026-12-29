@@ -107,4 +107,15 @@ export default `
 3|Somon balığına turuncu rengi veren nedir?|Yediği kabuklular|Tuzlu su|Güneş ışığı|Yaşı
 3|Çerkez tavuğunun sosunda hangi kuruyemiş bulunur?|Ceviz|Fındık|Badem|Antep fıstığı
 2|Zeytinyağında “sızma” neyi anlatır?|Isıl işlemsiz ilk kaliteyi|Rengin koyuluğunu|Şişenin rengini|Karıştırılmış yağı
+3|Kaju nerede büyür?|Bir meyvenin ucuna asılı|Toprağın altında|Kozalağın içinde|Suyun dibinde
+2|Yer fıstığı aslında hangi ailedendir?|Baklagiller|Palmiyegiller|Gülgiller|Turunçgiller
+3|Ananas nasıl yetişir?|Yere yakın bir bitkinin ortasında|Yüksek bir ağaçta|Toprağın altında|Sarmaşık dalında
+3|Beyaz çikolatada hangisi bulunmaz?|Kakao kütlesi|Süt|Şeker|Kakao yağı
+3|Patates kızartmasının doğum yeri konusunda Fransa ile çekişen ülke hangisidir?|Belçika|Hollanda|İspanya|İrlanda
+3|İçinden kısmet çıkan “fal kurabiyesi” en çok hangi ülkede yaygınlaşmıştır?|ABD|Çin|Tayland|Vietnam
+2|Türk kahvesi kültürü 2013’te hangi kurumun listesine girmiştir?|UNESCO|NATO|FIFA|NASA
+1|Kız istemede damadın kahvesine şakayla ne konur?|Tuz|Nane|Un|Kakao
+2|Karpuzun yaklaşık yüzde kaçı sudur?|92|50|70|35
+2|Kivi meyvesi adını neyden almıştır?|Bir kuştan|Bir adadan|Bir çiftçiden|Bir ırmaktan
+3|Meyvelerin olgunlaşmasını hızlandıran gaz hangisidir?|Etilen|Helyum|Metan|Neon|Olgun muz bu yüzden komşularını da olgunlaştırır.
 `;

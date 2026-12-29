@@ -2,7 +2,7 @@
 // Dünya birimi: tavan y=0, zemin y=720. Kamera ortak saatten türer; kuşların x'i kameraya göredir. Her engel yalnız bölüm saatinin (lt) işlevidir → iki telefonda birebir aynı.
 export const H = 720, R = 16, TOP = 20, BOT = H - 20;
 export const REST = 118, SLING = 205, CATCH = 56, DASH_CD = .95, SAVE = 3.4, FEVER = 7.5;
-export const HOME = { A: -26, B: 26 };
+export const HOME = { A: -26, B: 26 }, LEFT = -108; // LEFT: düşen kuşun sürüklendiği en geri yer (ekranda kalır)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, sin = Math.sin;
 
 // ---------- zaman çizgisi: hız parça parça sabit ----------
@@ -60,8 +60,9 @@ export function hit(e, x, y, r, lt, st, role) {
 export const open = (g, st) => { for (const i of g.need) if (!st.cut.has(i)) return false; return true; };
 
 // ---------- kuş ----------
-export const bird = role => ({ role, x: HOME[role], y: H / 2, vx: 0, vy: 0, hold: false, du: -9, sl: -9, cd: -9, limp: 0, tl: 0, inv: 0, idle: 1, kx: 0, ky: 0 });
-export const copy = (a, b) => { a.x = b.x; a.y = b.y; a.vx = b.vx; a.vy = b.vy; a.hold = b.hold; a.du = b.du; a.sl = b.sl; a.cd = b.cd; a.limp = b.limp; a.tl = b.tl; a.inv = b.inv; a.idle = b.idle; return a; };
+/** home: kameraya göre dinlenme yeri; kapışmada ikisi de 0 (önde başlayan yok) */
+export const bird = (role, home = HOME[role]) => ({ role, h: home, x: home, y: H / 2, vx: 0, vy: 0, hold: false, du: -9, sl: -9, cd: -9, limp: 0, tl: 0, inv: 0, idle: 1, kx: 0, ky: 0 });
+export const copy = (a, b) => { a.h = b.h; a.x = b.x; a.y = b.y; a.vx = b.vx; a.vy = b.vy; a.hold = b.hold; a.du = b.du; a.sl = b.sl; a.cd = b.cd; a.limp = b.limp; a.tl = b.tl; a.inv = b.inv; a.idle = b.idle; return a; };
 /** Gergin bağın dolandığı nokta: aradaki sarkıt ucu ya da kaya (yoksa null). W.near: yakın engeller, W.slip: bağın kurtulduğu kayalar */
 const PT = { x: 0, y: 0, rock: null };
 export function wrap(ax, ay, bx, by, W) {
@@ -75,10 +76,10 @@ export function wrap(ax, ay, bx, by, W) {
 /** Bir adım. W: {lt, cam, near, slip, wind[], ice, vs, k (bağ sertliği çarpanı), rest} · o: öbür kuş (yoksa null) */
 export function step(b, o, dt, W) {
   const lt = W.lt, wx = W.cam + b.x; let ax, ay, dy = 3.2;
-  if (b.idle) { b.vy *= Math.exp(-6 * dt); b.vx *= Math.exp(-4 * dt); b.x += (HOME[b.role] - b.x) * Math.min(1, 3 * dt); b.y += b.vy * dt; b.kx = b.ky = 0; return; }
+  if (b.idle) { b.vy *= Math.exp(-6 * dt); b.vx *= Math.exp(-4 * dt); b.x += (b.h - b.x) * Math.min(1, 3 * dt); b.y += b.vy * dt; b.kx = b.ky = 0; return; }
   const iced = W.ice && W.ice === b.role && !b.limp, carry = W.ice && W.ice !== b.role && !b.limp, dash = lt < b.du;
   if (b.limp) { ay = 470; dy = 2.5; } else if (iced) { ay = 600; dy = 1.1; } else ay = b.hold ? (carry ? -1640 : -1120) : 1020; if (dash) ay *= .12;
-  ax = -(b.x - HOME[b.role]) * (b.limp ? .8 : 1.45) + (b.limp ? 0 : b.vy * .46);
+  ax = -(b.x - b.h) * (b.limp ? .8 : 1.45) + (b.limp ? 0 : b.vy * .46);
   for (const w of W.wind) if (wx > w.x0 && wx < w.x1 && b.y > w.y0 && b.y < w.y1) { ay += w.fy; ax += w.fx; }
   if (b.kx || b.ky) { ax += b.kx / dt; ay += b.ky / dt; b.kx = b.ky = 0; }
   if (o && !o.idle && W.k) {
@@ -88,6 +89,6 @@ export function step(b, o, dt, W) {
   b.vy += ay * dt; b.vy *= Math.exp(-(dash ? 5.5 : dy) * dt); b.vx += ax * dt; b.vx *= Math.exp(-1.7 * dt);
   b.x += b.vx * dt; b.y += b.vy * dt;
   if (b.y > BOT - R) { b.y = BOT - R; if (b.vy > 0) b.vy *= b.limp ? -.35 : -.18; b.vx -= 95 * dt; } else if (b.y < TOP + R) { b.y = TOP + R; if (b.vy < 0) b.vy *= -.18; b.vx -= 95 * dt; }
-  if (b.x > 205) { b.x = 205; if (b.vx > 0) b.vx = 0; } else if (b.limp && b.x < -165) { b.x = -165; if (b.vx < 0) b.vx = 0; }
+  if (b.x > 205) { b.x = 205; if (b.vx > 0) b.vx = 0; } else if (b.limp && b.x < LEFT) { b.x = LEFT; if (b.vx < 0) b.vx = 0; }
 }
 export const dashPow = sling => sling ? 640 : 430;

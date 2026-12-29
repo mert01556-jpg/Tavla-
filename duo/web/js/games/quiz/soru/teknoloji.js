@@ -105,4 +105,16 @@ export default `
 2|Hızlı tren Shinkansen hangi ülkededir?|Japonya|Çin|Fransa|Güney Kore
 2|Hızlı tren TGV hangi ülkededir?|Fransa|İspanya|Almanya|İtalya
 1|Elektrikli araçların gücünü depoladığı parça nedir?|Batarya|Karbüratör|Radyatör|Egzoz
+2|1947’de bilgisayarın içinden çıkıp ilk “bug” diye deftere yapıştırılan neydi?|Bir güve|Bir örümcek|Bir arı|Bir hamam böceği
+3|Bluetooth simgesi hangi eski yazının harflerinden oluşur?|Runik|Hiyeroglif|Çivi yazısı|Kiril
+3|YouTube’a yüklenen ilk video nerede çekilmiştir?|Hayvanat bahçesinde|Mutfakta|Konserde|Okulda
+3|İnternete bağlanan ilk cihazlardan biri hangisiydi?|Kola otomatı|Buzdolabı|Çamaşır makinesi|Kapı zili
+1|Sitelerdeki “CAPTCHA” testi neyi ayırt eder?|İnsanı robottan|Büyüğü çocuktan|Zengini fakirden|Yeni telefonu eskiden
+3|Apple’ın iPhone tanıtım görsellerinde saat genellikle kaçtır?|9.41|12.00|7.30|10.10
+2|Reklamlardaki kol saatleri çoğunlukla kaçı gösterir?|10.10|6.30|12.00|3.15|Kollar markayı çerçeveler ve gülümser gibi durur.
+2|Google’ın adı hangi matematik sözcüğünden gelir?|Googol|Logaritma|Kosinüs|Gogol|Googol, 1’in yanında yüz sıfırdır.
+2|Tarayıcının gizli sekmesi geçmişi kimden saklar?|Aynı cihazı kullananlardan|İnternet sağlayıcısından|Girilen siteden|İş yerinin ağından
+3|Apple’ın ilk logosunda kim vardı?|Isaac Newton|Steve Jobs|Albert Einstein|Pamuk Prenses|Ağacın altında, elması düşmek üzere.
+3|Twitter’ın eski logosundaki mavi kuşun adı neydi?|Larry|Jack|Tweety|Bluey
+3|Nokia’nın ünlü melodisi hangi çalgı için yazılmış bir parçadan alınmıştır?|Gitar|Piyano|Keman|Akordeon
 `;

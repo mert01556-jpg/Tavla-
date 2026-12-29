@@ -9,7 +9,8 @@ export const CUHA = [['yesil', 'Zümrüt', '#1a7c52'], ['bordo', 'Nar', '#8e1f38
 
 export const setup = {
   options: [
-    { key: 'hedef', label: 'Kaçtan geri?', def: 6, items: [{ v: 1, t: 'Tek el', d: 'Bir el, bir kazanan' }, { v: 6, t: '6', d: 'Üç beş el; tatlı bir hesaplaşma' }, { v: 10, t: '10', d: 'Orta boy masa, geri dönüşlere yer var' }, { v: 20, t: '20', d: 'Kahvehane usulü, uzun gece' }] },
+    { key: 'hedef', label: 'Kaçtan geri?', def: 6, items: [{ v: 1, t: 'Tek el', d: 'Bir el, bir kazanan' }, { v: 6, t: '6', d: 'Üç dört el; tatlı bir hesaplaşma' }, { v: 10, t: '10', d: 'Orta boy masa, geri dönüşlere yer var' }, { v: 20, t: '20', d: 'Kahvehane usulü, uzun gece' }] },
+    { key: 'kat', label: 'Eli katlama', def: 'acik', items: [{ v: 'acik', t: 'Açık', d: 'Eline güvenen ×2 ister; partner kabul eder ya da çekilir. Blöf serbest', ic: 'flame' }, { v: 'kapali', t: 'Kapalı', d: 'Klasik okey, sade hesap', ic: 'layers' }] },
     { key: 'yardim', label: 'Istaka yardımı', def: 'acik', items: [{ v: 'acik', t: 'Açık', d: 'Gruplar parlar, bitebilince haber verir', ic: 'lightbulb' }, { v: 'kapali', t: 'Kapalı', d: 'Kendin say, kendin bitir. Yanlış bitiş 1 puan götürür', ic: 'eye-off' }] },
     { key: 'sure', label: 'Hamle süresi', def: 30, items: [{ v: 20, t: '20 sn', d: 'Şimşek: düşünen kaybeder', ic: 'zap' }, { v: 30, t: '30 sn', d: 'Tadında bir tempo', ic: 'timer' }, { v: 60, t: '60 sn', d: 'Çay eşliğinde, acelesiz', ic: 'clock' }] },
   ],

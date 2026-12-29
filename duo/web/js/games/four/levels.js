@@ -7,7 +7,7 @@ const V = new URL('../../../assets/games/four/', import.meta.url).href;
 
 export const setup = {
   options: [
-    { key: 'mod', label: 'Nasıl oynansın?', def: 'klasik', items: [{ v: 'klasik', t: 'Klasik', d: 'Saf akıl, dördü dizen alır', ic: 'grid-2x2' }, { v: 'guclu', t: 'Güçlü', d: 'Üç dizen güç taşı kazanır', ic: 'flame' }, { v: 'hizli', t: 'Hızlı', d: 'Her taş için yalnız 5 saniye', ic: 'zap' }] },
+    { key: 'mod', label: 'Nasıl oynansın?', def: 'karma', items: [{ v: 'karma', t: 'Karma', d: 'Kaybeden yeni kural seçer', ic: 'shuffle' }, { v: 'klasik', t: 'Klasik', d: 'Saf akıl, dördü dizen alır', ic: 'grid-2x2' }, { v: 'guclu', t: 'Güçlü', d: 'Üç dizen güç taşı kazanır', ic: 'flame' }, { v: 'hizli', t: 'Hızlı', d: 'Her taş için yalnız 5 saniye', ic: 'zap' }] },
     { key: 'tur', label: 'Kaç el alan kazanır?', def: 3, items: [{ v: 1, t: 'Tek el', d: 'Bulaşık kimde, buradan çıkar' }, { v: 2, t: '2 el', d: 'Kısa, üç dakikalık çekişme' }, { v: 3, t: '3 el', d: 'Tam maç, geri dönüşe yer var' }, { v: 5, t: '5 el', d: 'Uzun gece, büyük hesap' }] },
   ],
   extra(el, api) {

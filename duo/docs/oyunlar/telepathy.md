@@ -13,7 +13,7 @@ Kod: `web/js/games/telepathy/` · Varlıklar: `web/assets/games/telepathy/`
 | `index.js` | Oyun ekranı, kurucu hakem, açılış animasyonu, bot, test kancaları |
 | `report.js` | Oyun sonu raporu ve albüm kartı |
 | `iddia.js` | İddia kartları (40), puan, kim kimi tanıyor sayacı, borç senedi |
-| `soz.js` | Atışma sözleri (14 an) ve hazır sözler |
+| `soz.js` | Atışma sözleri (16 an) ve hazır sözler |
 | `fx.js`, `style.css` | Parçacık, iz, nabız çizgisi, arka plan; görünüm |
 
 ## Soru bankası
@@ -102,6 +102,10 @@ Kalıcı kayıt (`ctx.progress`): `seen/<havuz>` görülen sorular (havuz bitmed
 1. Üç iddia kartı açılır, ikisi 20 sn içinde birer kart seçer. Aynı kartsa kabul; farklıysa kura çekilir. Çiftin kendi yazdığı iddialar da kartların arasına karışır, en az bir kart uzaktan da ödenebilir.
 2. 10 tur: sırayla birbirini tahmin etme, araya karşılıklı turlar, sonda altın tur. Doğru tahmin 1 puan, “Kalbim Emin” ile 2 puan; emin olup yanılmak ötekine puan yazar.
 3. Çok bilen kazanır. Borç senedi çıkar, borç **İddia defteri**ne yazılır (`g/telepathy/borc`), ödenince işaretlenir. Bitirilen İddia yolculuğa 3 yıldız katar.
+
+**İtiraz.** Kendi cevabını çarpıtıp puan kaçırmak bedava değildir: bilemeyen oyuncunun oyun başına bir “İtiraz et” hakkı vardır. Cevabın sahibi 14 sn içinde “Yemin ederim” (cevap geçerli) ya da “Yakalandım” (puan tahmin edene geçer) der; süre dolarsa yemin sayılır. Hakem açık itiraz varken turu geçirmez. Anahtarlar: `it<rol>` {i,t} itiraz eden, `iy<rol>` {i,v} cevap sahibi, karar `r<i>.itz`/`itt` (A).
+
+**Uzatma.** 10 tur sonunda eşitlik varsa en çok iki karşılıklı tur daha oynanır (plan 12 turdur, `plan.n` = 10); yine eşitse borç ikisinindir.
 
 Ortak anahtarlar: `bk` kartlar (A), `bA`/`bB` seçimler (kendi rolü), `bet` sonuç (A). Kalıcı: `bil {A:[doğru, toplam], B:[…]}` bütün oyunlarda birikir ve menüde “Kim kimi daha iyi tanıyor?” olarak durur; `iddiam` çiftin kendi iddiaları.
 Sonuç `finish({vs:true, winner, points, extra:{bahis}})` ile verilir. Kabuğun rastgele bahsi bu sonuçta `tp-bahis` sınıfıyla gizlenir.

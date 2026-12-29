@@ -61,7 +61,7 @@ export const MALZ = {
   mese: { ad: 'Meşe', es: 'odun', lay: 2, us: .8, renk: ['#cda47c', '#b58a64', '#dcbf98', '#9a6e50'] }, tahta: { ad: 'Boyalı Tahta', es: 'odun', lay: 1, us: .9, renk: ['#f4ece0', '#ff9fb6', '#8fd0e0', '#ffd27a', '#a8d08a', '#c0a0e0', '#e8705a', '#5f7fae'] }, siva: { ad: 'Sıva', es: 'kil', lay: 5, us: .8, renk: ['#f6ead6', '#f2c9b8', '#cfe0e6', '#ffe0a0', '#d8e6c0', '#e0d0f0'] },
   tas: { ad: 'Taş', es: 'tas', lay: 4, us: .7, renk: ['#a9a39c', '#8a8680', '#c8bca8', '#7a7e90'] }, tugla: { ad: 'Tuğla', es: 'tugla', lay: 9, us: .55, renk: ['#cc6246', '#b04e3c', '#e09a6a', '#d8d0c4'] },
 };
-export const CATI = { kiremit: { ad: 'Kiremit', es: 'tugla', lay: 10, us: .55, renk: ['#c8644a', '#a84a4a', '#6f86b8', '#5a8a7a', '#8a6a9a'] }, saman: { ad: 'Saman', es: 'lif', lay: 11, us: .8, renk: ['#dcb05a', '#c89a4a', '#b8a878'] }, tahta: { ad: 'Tahta', es: 'odun', lay: 1, us: .8, renk: ['#a8704a', '#c98a58', '#8a5a3c', '#f0e6d8'] } };
+export const CATI = { kiremit: { ad: 'Kiremit', es: 'tugla', lay: 10, us: .55, renk: ['#c8644a', '#a84a4a', '#6f86b8', '#5a8a7a', '#8a6a9a'] }, saman: { ad: 'Saman', es: 'lif', lay: 11, us: .8, renk: ['#c4a062', '#a98a50', '#a39a7c'] }, tahta: { ad: 'Tahta', es: 'odun', lay: 1, us: .8, renk: ['#a8704a', '#c98a58', '#8a5a3c', '#f0e6d8'] } };
 const DUV = ['mese', 'tahta', 'siva', 'tas', 'tugla'], AH = ['mese', 'tahta'];
 /** Yapı parçaları. yer: duvar (kenar) | zemin | cati | govde. yuk: kapladığı kat birimi (1,25 m), n: bedel adedi, ek: ek bedel. gec: geçilebilir açıklık; ust: üstüne çıkılır */
 export const PARCA = {

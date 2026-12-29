@@ -52,6 +52,8 @@ export function hakem(D, o, cep) {
 /** Hüner: istenen toplar istenen ceplere girdi, beyaz masada → başarılı */
 export const numaraOldu = (k, o) => { const m = NUMARALAR[k], pot = o.pot; return !pot.some(x => x[0] === 0) && !pot.some(x => x[0] === 8 && !m.h.some(h => h[0] === 8)) && m.h.every(([n, c]) => pot.some(x => x[0] === n && (c == null || x[1] === c))) && !(m.bant && o.bb < m.bant) && !(m.bk && !m.h.every(([n]) => o.bk.includes(n))); };
 
+/** Vuranın bu vuruşu işe yaradı mı (sırası sürdü, eli aldı, numarayı yaptı)? Bekleyenin tahmini buna göre ölçülür */
+export const tuttu = (D, d) => D.tip === 'h' ? !!d.sonuc[D.sira] : d.evre === 'oyun' ? d.sira === D.sira : d.son?.w === D.sira;
 /** Olayı uygula. e: {k:'v'|'s'|'y', …} → {d, an:[{k, kim, …}]} */
 export function isle(D, e) {
   const an = [], p = D.sira, q = 1 - p;
@@ -60,7 +62,8 @@ export function isle(D, e) {
   if (D.tip === 'h') return numaraIsle(D, d, e, an, p, q, I);
   if (e.k === 's') { I.faul++; d.sira = q; d.seri = 0; d.eld = D.kir ? 'mutfak' : 'serbest'; d.faulAd = 'sure'; d.at = e.t + 1.6; an.push({ k: 'faul', ad: 'sure', kim: p }); return { d, an }; }
   if (e.k !== 'v') return null;
-  const o = e.o, r = hakem(D, o, e.cep), top = o.pot.map(x => x[0]).filter(n => n); I.vur++; d.toplar = ac(e.f); d.kir = false; d.eld = null; d.at = e.t + e.su + .7;
+  const o = e.o, r = hakem(D, o, e.cep), top = o.pot.map(x => x[0]).filter(n => n); I.vur++; d.toplar = ac(e.f); d.kir = false; d.eld = null; d.at = e.t + e.su + 1.2 + (r.faul ? 1.7 : 0) + (sekizde(D) ? 1.4 : 0); // anlatım süresi yeni oyuncunun saatinden yenmez
+ 
   const benim = top.filter(n => D.tip === '9' || D.kir || !(d.grup[p] || r.grup) || grupNe(n) === (d.grup[p] || r.grup)); if (!r.faul) { I.sok += benim.length; d.seri = r.devam || r.bit === 'kazandi' ? D.seri + benim.length : 0; I.seri = Math.max(I.seri, d.seri); } else { d.seri = 0; I.faul++; } if (!top.length) I.bos++;
   if (r.grup) { d.grup[p] = r.grup; d.grup[q] = r.grup === 'd' ? 'c' : 'd'; an.push({ k: 'grup', kim: p, g: r.grup }); }
   if (!r.bit) { // siyah ya da dokuz açılışta/faulde girdiyse yerine döner
@@ -73,7 +76,9 @@ export function isle(D, e) {
     d.son = { w, p, neden: r.neden, sildi: r.bit === 'kazandi' && !kir8 && D.temiz[w] && D.sira === w && D.seri + benim.length >= (D.tip === '9' ? 5 : 7), kalan: D.tip === '8' && D.grup[1 - w] ? kalan(d.toplar, D.grup[1 - w]).length : kalan(d.toplar, 'd').length };
     if (d.puan[w] >= HEDEF(D.tur)) d.evre = 'bitti'; an.push({ k: 'elbitti', kim: w, neden: r.neden, sildi: d.son.sildi, bit: d.evre === 'bitti' }); return { d, an };
   }
-  if (r.faul) { d.sira = q; d.eld = 'serbest'; d.faulAd = r.faul; if (!d.toplar[0]) d.toplar[0] = enYakinBos(d.toplar, 0, BAS_Y); an.push({ k: 'faul', ad: r.faul, kim: p, ilk: o.ilk }); }
+  if (r.faul && D.kir && !top.length && o.bn < 4) { // boşa giden açılış: toplar yeniden dizilir, açılış karşıya geçer
+    d.sira = q; d.kir = true; d.eld = 'mutfak'; d.faulAd = r.faul; d.at += 1.2; d.toplar = dizilis(D.tip, rng(D.tohum + ':el' + D.el + ':' + D.n)); an.push({ k: 'faul', ad: r.faul, kim: p, ilk: o.ilk }, { k: 'yenidiz', kim: q }); }
+  else if (r.faul) { d.sira = q; d.eld = 'serbest'; d.faulAd = r.faul; if (!d.toplar[0]) d.toplar[0] = enYakinBos(d.toplar, 0, BAS_Y); an.push({ k: 'faul', ad: r.faul, kim: p, ilk: o.ilk }); }
   else if (!r.devam) { d.sira = q; if (o.kil.length) an.push({ k: 'kilpayi', kim: p }); else if (top.length) an.push({ k: 'hediye', kim: p }); else if (!D.kir) an.push({ k: 'kacti', kim: p }); }
   else { if (d.seri >= 3) an.push({ k: 'seri', kim: p, n: d.seri }); else if (!an.length) an.push({ k: 'soktu', kim: p }); }
   if (D.tip === '8' && sekizde(d, p) && !sekizde(D, p)) an.push({ k: 'sekizde', kim: p }); if (d.sira !== p) d.temiz[p] = false;

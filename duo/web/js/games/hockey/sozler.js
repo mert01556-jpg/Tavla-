@@ -15,16 +15,19 @@ export const SOZLER = {
   macTopu: { ben: ['Bir gol kaldı, elim titriyor', 'Son golü sana adıyorum', 'Kutlama şarkısını seçtin mi?', '!Teslim ol, sarılarak bitirelim'], o: ['Buradan dönmek benim sanatım', 'Son gol en zorudur, bilirsin', 'Kapı duvar, geçiş yok', '!Kupa siparişini iptal et'] },
   altin: { ben: ['Bir gol, bütün hikâye bu', 'Nefesini tut, bitiriyorum', 'Kaybeden kahvaltıyı hazırlar', '!Dizlerin mi titriyor?'], o: ['Kalp atışını buradan duyuyorum', 'Kahvaltımı şimdiden söyledim', 'Bu golü yıllarca anlatırım', '!Heyecandan diski görme'] },
   oyalanma: { ben: ['Diskle dertleşiyorduk', 'Kusursuz an için bekledim', 'Seni özletiyorum', '!Seyret, belki öğrenirsin'], o: ['Diski evlat mı edindin?', 'Ver artık, yaşlandık', 'O disk ikimizin, haberin olsun', '!Korkma, ısırmaz, vur'] },
+  altinKalp: { ben: ['Altın kalp, çifte sevinç', 'Birlikte ısıttık, ben attım', 'İki sayı, tek kalp: seninki', 'O kadar vuruştuk, değdi', '!Kampanya: bir gole iki sayı'], o: ['O kalbi beraber ısıtmıştık!', 'İki sayı mı? Kalbim kırıldı', 'Altını aldın, beni bıraktın', 'Bu ralliyi unutmam', '!Kuyumcu musun, golcü mü?'] },
+  geri: { ben: ['Bitti demeden bitmez', 'Filmin sonunu değiştirdim', 'Farkı sevgiyle kapattım', '!Kupayı erken parlatmışsın'], o: ['Fark az önce buradaydı!', 'Öndeydim, şahidim de var', 'Geri dönüş sana yakıştı', '!Acıdım da bıraktım, alışma'] },
   tur: { ben: ['Bir tur cepte', 'İlk perde benim', 'Isınma bitti sayılır', '!Bavulunu topla istersen'], o: ['Maraton bu, koşu değil', 'Bir tur borç, geri isterim', 'Sahneyi sana bıraktım, azıcık', '!Erken öten horozu bilirsin'] },
 };
 export const SOZ_RAY = ['Hadi be!', 'Duvar gibiyim', 'Direğe say', 'O gol müydü şimdi?', 'Elim kaydı, valla', 'Yavaş, buz çatlayacak', '!Kaleni ben mi tutsam?', '!Isınman bitti mi {ad}?'];
 /** Spiker: kısa saha içi cümleler. {k}: vuran, {o}: karşısı */
 export const SPIKER = {
-  servis: ['{k} servis atıyor', 'Disk {k} önünde', 'Söz {k} raketinde'],
+  servis: ['{k} servis atıyor', 'Disk {k.in} önünde', 'Söz {k.in} raketinde'],
   kurtaris: ['{o} kapıyı kapattı!', 'Son anda çıkardı {o}!', 'Refleks şaheseri: {o}!'],
   direk: ['Direkten döndü!', 'Direk izin vermedi!', 'Milimlerle dışarıda!'],
   fuze: ['Füze gibi geldi!', 'Bu nasıl vuruş, {k}!', 'Buz çatladı!'],
   ralli: ['Nefis bir ralli!', 'Kimse pes etmiyor!', 'Salon ayakta!'],
   oyalanma: ['{k}, oyalanma! Vur artık', 'Seyirci sabırsızlanıyor!'],
-  kritik: ['Bir gol uzakta: {k}', '{k} maça bir gol yakın'],
+  altin: ['Altın kalp! Bu gol 2 sayı', 'Disk ısındı: sıradaki gol 2 sayı'],
+  cift: ['Disk ikiye bölündü!', 'İki disk birden, gözünü aç!'],
 };
