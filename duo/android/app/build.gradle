@@ -13,5 +13,5 @@ android {
     lint { checkReleaseBuilds false }
 }
 // Web uygulaması www/ altında paketlenir
-def web = tasks.register('copyWeb', Sync) { from '../../web'; exclude 'js/games/_test/**', 'js/games/maze/gen/**', '**/*.mjs'; into layout.buildDirectory.dir('web/www') }
+def web = tasks.register('copyWeb', Sync) { from '../../web'; exclude 'js/games/_test/**', 'js/games/maze/gen/**', 'js/games/worlds/check.mjs'; into layout.buildDirectory.dir('web/www') }
 tasks.configureEach { if (name.startsWith('merge') && name.endsWith('Assets') || name.contains('Lint') || name.startsWith('lint')) dependsOn web }
