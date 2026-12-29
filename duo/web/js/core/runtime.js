@@ -44,7 +44,7 @@ export const runtime = new (class extends Emitter {
   _mount(d, resume) {
     const role = d.role; d.root = h('div.game.fill', { dataset: { game: d.game } });
     const tx = (k, a, b) => { if (d.hub && !session.online) return; if (d.solo) setTimeout(() => this.cur === d && d.botEp?.rx(k, a, b), 40); else if (k === 's') session.send('g:s', [d.id, a]); else if (k === 'm') session.send('g:m', [d.id, a, b]); else session.state('g', [d.id, a, b]); };
-    d.ep = new Endpoint(role, (k, a) => tx(k, a)); d.tx = tx; if (resume?.shared) d.ep.shared.merge(resume.shared);
+    d.ep = new Endpoint(role, (k, a) => tx(k, a)); d.tx = tx; if (resume?.shared) d.ep.shared.merge(resume.shared); if (d.early) { for (const o of d.early) d.ep.shared.merge(o); d.early = null; }
     this.emit('mount', d); d.ctx = this._ctx(d, d.ep, false); d.view = d.mod.create(d.ctx) || {};
     if (d.solo) { d.botEp = new Endpoint(role === 'A' ? 'B' : 'A', (k, ops) => setTimeout(() => this.cur === d && d.ep.rx(k, ops), 40)); d.botCtx = this._ctx(d, d.botEp, true); d.bot = d.mod.createBot?.(d.botCtx, d.view) || {}; }
   }
@@ -140,6 +140,7 @@ export const runtime = new (class extends Emitter {
     const mine = f => (x, ...r) => { if (this.cur && x && this.cur.id === (Array.isArray(x) ? x[0] : x.id) && !this.cur.solo) f(x, this.cur, ...r); };
     session.onMsg('g:invite', async x => {
       const m = gameById(x?.game), c = this.cur; if (!m || (c && c.id === x.id)) return; // aynı davet (yeniden bağlanma) → zaten içerideyiz
+      if (this._left.has(x.id)) return session.send('g:quit', { id: x.id }); // çıktığımız oyuna geri çekilme
       if (c && !c.solo && !c.hub && ['play', 'count', 'pause'].includes(this.phase)) return session.send('g:quit', { id: x.id });
       if (c && !c.solo && !c.hub && this.phase === 'ready' && c.id > x.id) return; // aynı anda davet: küçük kimlik kazanır
       if (!await this._mayJoin(x, m)) return;
@@ -151,7 +152,7 @@ export const runtime = new (class extends Emitter {
     session.onMsg('g:resume', mine((x, d) => { if (!session.isHost || d.done) return; if (x.shared) d.ep?.shared.merge(x.shared); this._freeze('partner'); if (this.phase === 'pause') { d.gt = Math.max(d.gt, x.gt || 0); audio.pauseMusic?.(false); this._go(d.gt, 3000); } }));
     session.onMsg('g:quit', x => { if (this._ask === x?.id) { this._ask = null; closeSheets(); } }); session.onMsg('g:quit', mine((x, d) => { if (this.phase === 'result') { d.peerLeft = true; this.emit('ready', d); return; } toast(`${session.partner?.name || 'Partnerin'} oyundan çıktı`, { ic: 'log-out' }); this.leave(true); }));
     session.onMsg('g:end', mine((x, d) => this._end(d, x.r)));
-    session.onMsg('g:s', mine((x, d) => d.ep?.rx('s', x[1])));
+    session.onMsg('g:s', mine((x, d) => d.ep ? d.ep.rx('s', x[1]) : (d.early ||= []).push(x[1])));
     session.onMsg('g:m', mine((x, d) => d.ep?.rx('m', x[1], x[2])));
     session.onMsg('react', e => { if (typeof e === 'string' && e.length < 12) { floatEmoji(e, 'right'); audio.sfx('react'); this.cur?.ep?.rx('m', '#react', e); } });
     session.onMsg('say', t => { if (typeof t === 'string') { this.emit('say', t.slice(0, 140), session.partner); this.cur?.ep?.rx('m', '#say', t.slice(0, 140)); } });
