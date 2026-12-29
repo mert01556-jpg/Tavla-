@@ -82,7 +82,7 @@ export function gecerli(s, h, p) {
 export const oynanir = (s, p) => { const l = s.el[p].slice(), b = s.buz[p]; if (b) { const i = l.indexOf(b.h); if (i >= 0) l.splice(i, 1); } return l; };
 function elde(s, p, l) { const e = oynanir(s, p); return l.every(h => { const i = e.indexOf(h); if (i < 0) return false; e.splice(i, 1); return true; }); }
 
-function surprizSec(s, p, r) { const f = s.puan[p] - s.puan[oteki(p)], g = Math.max(0, Math.min(1, (-f + 8) / 45)), l = []; let t = 0; for (const k in SURPRIZ) { const x = SURPRIZ[k]; if (k === 'yarim' && !s.sureli || (k === 'cal' || k === 'takas') && !s.el[oteki(p)].length || k === 'takas' && !s.torba.length || k === 'mayin' && s.mayin.some(m => m.kim === p)) continue; const w = x.g + (x.geride - x.g) * g; l.push([k, w]); t += w; } let v = r() * t; for (const [k, w] of l) if ((v -= w) <= 0) return k; return 'bahsis'; }
+function surprizSec(s, p, r) { const f = s.puan[p] - s.puan[oteki(p)], g = Math.max(0, Math.min(1, (-f + 8) / 45)), l = []; let t = 0; for (const k in SURPRIZ) { const x = SURPRIZ[k]; if (k === 'yarim' && !s.sureli || (k === 'cal' || k === 'takas') && !s.el[oteki(p)].length || k === 'takas' && !s.torba.length || k === 'cal' && !s.torba.length && s.el[oteki(p)].length < 2 || k === 'mayin' && s.mayin.some(m => m.kim === p)) continue; const w = x.g + (x.geride - x.g) * g; l.push([k, w]); t += w; } let v = r() * t; for (const [k, w] of l) if ((v -= w) <= 0) return k; return 'bahsis'; }
 
 /** Hamleyi uygula; s değişir. Döner: olay listesi (sunum için). h: {t:'k',p:[…]} koy · {t:'d',i:[harfler]} değiştir · {t:'p'} pas · {t:'m',c} mayın göm */
 export function uygula(s, h) {

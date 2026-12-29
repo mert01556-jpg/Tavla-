@@ -1,9 +1,9 @@
 // Yıldız Haritası'nın oyun görünümü: kuyruklu yıldız, sapan nişanı, yakalama halkası, gezegenler, kapılar, tutulma. Kurallar model.js'te.
 import { h, clamp, damp, lerp, smooth, ease } from '../../core/util.js';
 import { icon, btn } from '../../core/ui.js';
-import { Scene, TAU, D2R, now } from './scene.js';
+import { Scene, TAU, now } from './scene.js';
 import { Model, CHAIN, PULL, mmss, other } from './model.js';
-import { RC, PERF, EARLY, CORE, HOLD_MAX, DIAL } from './world.js';
+import { RC, PERF, EARLY, CORE } from './world.js';
 import { HUE, GOLD, sprites, obj, glowLine, rgba } from './gfx.js';
 import { createAtisma } from '../../shared/atisma.js';
 import { SOZLER, SOZ_YELPAZE, YENI, KAYIP } from './sozler.js';
@@ -31,7 +31,7 @@ export class View extends Scene {
   _hideIntro() { this.introT = 0; const e = this.el.yeni; e.classList.add('bye'); setTimeout(() => { e.hidden = true; e.classList.remove('bye'); }, 260); }
   _pips() { const m = this.m, L = this.el.light, v = Math.max(0, m.light), N = Math.min(18, Math.max(Math.ceil(m.e0 / 2), Math.ceil(v / 2))); if (L.children.length !== N) L.replaceChildren(...Array.from({ length: N }, () => h('i'))); [...L.children].forEach((p, i) => { const k = v >= i * 2 + 2 ? 'f' : v === i * 2 + 1 ? 'h' : ''; if (p.className !== k) p.className = k; }); L.classList.toggle('low', v < 5 && !m.over); }
   _ui() {
-    const m = this.m, e = this.el, T = now(); if (this.introT && T - this.introT > 9) this._hideIntro(); this.hint(this._hint()); if (m.light !== this.pl || m.e0 !== this.pe) { this.pl = m.light; this.pe = m.e0; this._pips(); }
+    const m = this.m, e = this.el, T = now(), t0 = m.t; if (this.introT && T - this.introT > 9) this._hideIntro(); if (!this.gs && m.night && t0 > 14 && !m.n && (m.boss ? this.ctx.level === 10 : this.ctx.level > 10 && this.ctx.level < 15)) { this.gs = 1; this.say(m.boss ? 'Ay sayacı bitince gölge göğü tamamen örter.' : 'Güneş sayacı bitince şafak söker, yıldızlar kaybolur.', 3600); } this.hint(this._hint()); if (m.light !== this.pl || m.e0 !== this.pe) { this.pl = m.light; this.pe = m.e0; this._pips(); }
     const t = Math.max(0, m.over ? m.end.t : m.t), left = m.night ? Math.max(0, Math.ceil(m.night - t)) : Math.floor(t); if (left !== this.ls) { this.ls = left; e.time.querySelector('b').textContent = mmss(left); const low = m.night && left <= 25; e.time.classList.toggle('low', !!low); if (low && left <= 10 && left > 0 && !m.over && this.ctx.running) this.ctx.audio.sfx('tick', { vol: .5 }); const g = m.goals(), ok = t <= g.par; e.goal.classList.toggle('off', !ok); e.goal.querySelector('b').textContent = ok ? mmss(g.par) : 'geçti'; }
     const ch = m.chain >= 2 && !m.over && m.t - m.chainT < CHAIN ? m.chain : 0; if (ch !== this.chainShown) { this.chainShown = ch; e.chain.hidden = !ch; e.chain.querySelector('b').textContent = '×' + ch; } if (ch) e.chain.style.setProperty('--u', clamp(1 - (m.t - m.chainT) / CHAIN).toFixed(2));
     if (e.hp && m.bx) [...e.hp.children].forEach((p, i) => p.className = i < m.bx.k ? 'on' : i === m.bx.k && m.bx.open ? 'go' : ''); for (const q of e.holds || []) { const c = m.world.ctl[q.ids[0]], u = c.charge(m.t), on = c.at(m.t); q.b.style.setProperty('--u', u.toFixed(2)); q.b.classList.toggle('on', !!on); q.b.classList.toggle('cool', !on && u < 1); }
@@ -44,7 +44,7 @@ export class View extends Scene {
     const inc = m.incoming(); if (inc) return inc.f.z.lock && m.t < inc.f.z.lock[1] ? 'Erken dokundun, yıldız kapandı.' : m.world.gates.some(g => g.c.o === this.role) && inc.d > EARLY ? 'Işık geliyor: kapını zamanında aç, sonra yakala.' : n <= 4 ? 'Geliyor! Halka tam kapanınca dokun.' : 'Hazır ol, yakala!';
     if (m.busy()) return m.kicksLeft() > 0 && n <= 9 ? 'İtki hakkın var: gitmesini istediğin yöne dokun.' : `Işığın yolda. ${P} yakalasın!`; if (m.aim) return Math.hypot(m.aim.dx, m.aim.dy) < .1 ? 'Çek, yönünü ayarla. Bırakmadan iptal: geri getir.' : m.paim ? '' : `Bırakınca uçar. ${P} hazır mı?`;
     const met = c.met && m.meteors().some(q => q.o === this.role); if (met) return 'Kendi rengindeki meteora dokun, çizgiyi koru!'; if (!m.canAfford) return 'Işık kalmadı.';
-    if (mine.length) { const e = m.left.find(e => mine.includes(e.a) || mine.includes(e.b)), known = m.left.some(e => (mine.includes(e.a) || mine.includes(e.b)) && m.sees(e)); if (c.hid && !known && e) return m.tip() >= 0 ? `${P} hedefi parlattı. Nişan al!` : `Hedefini yalnız ${P} görüyor. Ona sor.`; if (n <= 2) return 'Ekranda parmağını çek ve bırak: ışık ters yöne fırlar.'; if (c.v) return 'Hangi çizgi yolu kapatır? Sırayı konuşun.'; if (c.dial && c.dial !== this.role) return `Göğü ${P} döndürüyor. Hizalanınca fırlat.`; if (mine.length > 1) return 'Başka bir parlak yıldızına dokunup oradan da atabilirsin.'; return 'Nişan al, ' + E('e') + ' haber ver.'; }
+    if (mine.length) { const e = m.left.find(e => mine.includes(e.a) || mine.includes(e.b)), known = m.left.some(e => (mine.includes(e.a) || mine.includes(e.b)) && m.sees(e)); if (c.hid && !known && e) return m.tip() >= 0 ? `${P} hedefi parlattı. Nişan al!` : `Hedefini yalnız ${P} görüyor. Ona sor.`; if (n <= 2) return 'Boş bir yere bas, geri çek ve bırak: ışık ters yöne fırlar.'; if (c.v) return 'Hangi çizgi yolu kapatır? Sırayı konuşun.'; if (c.dial && c.dial !== this.role) return `Göğü ${P} döndürüyor. Hizalanınca fırlat.`; if (mine.length > 1) return 'Başka bir parlak yıldızına dokunup oradan da atabilirsin.'; return 'Nişan al, ' + E('e') + ' haber ver.'; }
     if (c.hid && m.left.some(e => m.sees(e) && (m.canLaunch(e.a, m.peer) || m.canLaunch(e.b, m.peer)))) return `${E('in')} hedefini sen görüyorsun. Yıldıza dokun, ona parlat.`; if (c.dial === this.role) return `Kadranı çevir, ${E('e')} yol aç.`; if (m.world.ctl.some(q => q.kind === 'slew' && q.o === this.role)) return `Sıra ${E('de')}. Gezegenini kaydırıp yolunu aç.`.replace('Gezegenini', m.world.moons.some(q => q.o === this.role) ? 'Ayını' : 'Gezegenini'); return `Sıra ${E('de')}. Yakalamaya hazır ol.`;
   }
   // ---------- girdi ----------
@@ -94,7 +94,7 @@ export class View extends Scene {
 
   // ---------- kare ----------
   frame(dt) {
-    if (!this.w) return;     const m = this.m, w = m.world, t = m.t, run = this.ctx.running, K = this.role; if (run) this._ui(); const x = this.begin(dt, w.dial ? w.phi(Math.max(0, t)) : Math.sin(this.t * .05) * 4), T = this.T; this.tt = Math.max(0, t);
+    if (!this.w) return; const m = this.m, w = m.world, t = m.t, run = this.ctx.running, K = this.role; if (run) this._ui(); const x = this.begin(dt, w.dial ? w.phi(Math.max(0, t)) : Math.sin(this.t * .05) * 4), T = this.T; this.tt = Math.max(0, t);
     const dw = m.night && !m.over ? clamp(t / m.night) ** 2.4 * (m.boss ? 0 : 1) : 0; this.dawnV = damp(this.dawnV || 0, dw, 2, dt); if (Math.abs(this.dawnV - (this.dawnS || 0)) > .01) { this.dawnS = this.dawnV; this.dawnEl.style.display = this.dawnV > .01 ? 'block' : 'none'; this.dawnEl.style.opacity = this.dawnV.toFixed(2); }
     const S = w.pos(this.tt); for (let i = 0; i < m.stars.length; i++) { const p = this.P[i]; p.x = S[i].x; p.y = S[i].y; p.sx = this.X(p.x); p.sy = this.Y(p.y); } const lost = this.lt >= 0 ? clamp(this.lt / 1.6) : 0, sp = sprites(), end = this.ft >= 0;
     this.drawArt(x, T); this.dust(x, T); if (!end) { x.globalCompositeOperation = 'source-over'; this._rails(x, T); this._shadeBoss(x); x.globalCompositeOperation = 'lighter'; this._fields(x, T); this._guides(x, T); } this._lines(x, T, lost); if (!end) { this._ghosts(x); x.globalCompositeOperation = 'source-over'; this._bodies(x, T, dt); x.globalCompositeOperation = 'lighter'; }

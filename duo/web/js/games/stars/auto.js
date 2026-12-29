@@ -39,7 +39,7 @@ export class Auto {
     const m = this.m; if (m.over || m.t < 0) { if (this.job) this.stop(); return; } this._catch(); this._holds(); this._meteors(dt); if (this.job) return this._aimRun(dt); if ((this.wait -= dt) > 0) return;
     if (this.gen) { const t0 = performance.now(); let r, n = 0; do r = this.gen.next(); while (!r.done && (this.budget ? performance.now() - t0 < this.budget : ++n < 400)); if (!r.done) return; const p = r.value, help = this.genHelp; this.gen = null; if (help) { this.helpT = m.t; if (p?.q?.c) this._setCtl(p.q); this.wait = .3; return; } return this._ready(p); }
     const mine = this._edges(m.role).some(q => this._knows(q)) || m.bx?.open; this._ping();
-    if (mine && !m.busy() && !m.busy(m.peer) && !m.cooling() && m.canAfford) { this.gen = this._think(); this.genHelp = false; } else if (!m.busy() && !m.busy(m.peer) && m.t > this.helpT + 1.6 && !m.bx?.open) { this.gen = this._help(); this.genHelp = true; } else this.wait = .12;
+    if (mine && !m.busy() && !m.busy(m.peer) && !m.cooling() && m.canAfford) { this.gen = this._think(); this.genHelp = false; } else if (!m.busy() && !m.busy(m.peer) && m.t > this.helpT + (this.budget ? 1.6 : 3.4) && !m.bx?.open) { this.gen = this._help(); this.genHelp = true; } else this.wait = .12;
     // Botla oynarken insan tarif etmezse sonsuza dek bekleme
     if (!mine && this.bot && !m.busy(m.peer) && this._edges(m.role).length && !this._edges(m.peer).length) { this.askT += .12 + dt; if (this.askT > 9) { this.askT = 0; m._ping(this._edges(m.role)[0].j, false); } }
   }

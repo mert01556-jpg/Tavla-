@@ -22,6 +22,8 @@ import { RelayCodec } from './voice-relay.js';
 const N = globalThis.DuoNative, ROOM_MS = 6 * 36e5, MUTE_KEEP = 3 * 36e5, now = () => Date.now(), q = new URLSearchParams(location.search);
 const AUTO = !q.has('dev') || q.has('ses');
 const BASE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } };
+// 'ideal' yazınca Chrome gürültü bastırmayı kapatmak için yankı önlemeyi de kapatıyor; şarkıda hoparlör açıkken yankı şart → exact
+const RAW = { echoCancellation: { exact: true }, noiseSuppression: { exact: false }, autoGainControl: { exact: false }, channelCount: { ideal: 1 } };
 const LABEL = { 4: 'Net hat', 3: 'İyi hat', 2: 'Zayıf hat', 1: 'Zayıf hat', 0: 'Hat yok' };
 
 class Voice extends Emitter {
@@ -80,7 +82,7 @@ class Voice extends Emitter {
     if (this._alive() && this._isRaw === this._raw) return this.stream;
     return this._opening ||= (async () => {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('mikrofon yok'), { name: 'NotFoundError' });
-      const raw = this._raw, old = this._alive() ? this.stream : null; let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: raw ? { ...BASE, noiseSuppression: false, autoGainControl: false } : BASE }); } catch (e) { if (old && this.stream === old) { this._isRaw = raw; return old; } throw e; }
+      const raw = this._raw, old = this._alive() ? this.stream : null; let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: raw ? RAW : BASE }).catch(e => { if (raw && e?.name === 'OverconstrainedError') return navigator.mediaDevices.getUserMedia({ audio: { ...BASE, noiseSuppression: false, autoGainControl: false } }); throw e; }); } catch (e) { if (old && this.stream === old) { this._isRaw = raw; return old; } throw e; }
       if (old && this.stream !== old) { s.getTracks().forEach(t => t.stop()); if (this.stream) return this.stream; throw Object.assign(new Error('kapandı'), { name: 'AbortError' }); } // değişim sürerken hat kapandı
       const t = s.getAudioTracks()[0]; this.stream = s; this._isRaw = raw; this._bad = 0; this.perm = 'granted'; this.err = null; if (!old) try { N?.voiceMode?.(true); } catch {}
       t.addEventListener('ended', () => { if (this.stream !== s) return; this._drop(); this._retry = performance.now() + 400; this._sync(); }); // başka uygulama aldı, kulaklık çıktı…

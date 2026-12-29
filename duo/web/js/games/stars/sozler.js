@@ -20,7 +20,7 @@ export const SOZLER = {
 export const SOZ_YELPAZE = ['Şimdi yakala!', 'Biraz sola', 'Biraz sağa', 'Daha hafif at', 'Bekle, açıyorum', 'Harika yakaladın!', 'Bu taraftan', 'Bir daha!'];
 /** Yeni mekaniğin geldiği bölümde gösterilen kısa kart: [ikon, başlık, metin] */
 export const YENI = {
-  1: ['sparkles', 'Fırlat, yakala', 'Parmağını çek ve bırak: ışık ters yöne fırlar. Partnerin yıldıza değdiği an ekrana dokunup onu yakalar.'],
+  1: ['sparkles', 'Fırlat, yakala', 'Boş bir yere bas, geri çek ve bırak: ışık ters yöne fırlar. Partnerin yıldıza değdiği an ekrana dokunup onu yakalar.'],
   2: ['star', 'Kusursuz yakalayış', 'Kuyruklu yıldız tam ortadayken dokunursan harcanan ışık geri gelir. Üst üste yakalayışlar zincir olur.'],
   3: ['moon', 'Gezegen çekimi', 'Gezegenler ışığı kendine büker. Kısa nişan izine bak; ıskaladığın yol soluk kalır, ona göre düzelt.'],
   4: ['refresh-cw', 'Raylı gezegen', 'Kendi renginde halkası olan gezegeni ray boyunca sürükle. Partnerinin yolunu açabilir ya da ışığını bükebilirsin.'],

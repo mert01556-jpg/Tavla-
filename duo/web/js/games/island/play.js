@@ -6,7 +6,6 @@ import { audio } from '../../core/audio.js';
 import { haptic } from '../../core/native.js';
 import { aic } from './icons.js';
 import { simge } from './simge.js';
-import { geoOf } from './pack.js';
 import { batch, mat } from './bolge.js';
 import { U, BOLGE, BIDS } from './geo.js';
 import { ESYA, EKIN, AGAC, GUC, DK } from './data.js';
@@ -103,5 +102,5 @@ export function createGezi(ctx, g) {
       const m = Math.min(1, Math.hypot(x, y)); if (m > .1) { const yw = cam.C.yaw, c = Math.cos(yw), s = Math.sin(yw); A.joy = { x: x * c + y * s, z: -x * s + y * c }; if (hud.root.classList.contains('info')) hud.home(); if (elle <= 0) { const w = me().yaw + Math.PI - cam.uy; cam.uy += Math.sin(w) * dt * 1.15 * m * (y > .5 ? .25 : 1); } if (cam.up !== 0 && elle <= 0) cam.up = damp(cam.up, 0, .8, dt); } else if (A.joy) A.joy = null;
       if ((t10 -= dt) < 0) { t10 = .1; if (!mesgul || basili) hedefKoy(mesgul && hedef?.tur === 'dugum' ? hedef : bul()); if (basili && !mesgul && hedef && !hedef.tek && hedef.tur === 'karo') yap(); } if (mesgul && !A.me.is) mesgul = false; isM.opacity = .62 + Math.sin(stage.time * 5) * .2; if (hedef?.tur !== 'dugum') aBar.style.setProperty('--p', 0); etiketler();
     }, dispose() { kz(); clearTimeout(tCip); clearTimeout(afT); isM.dispose(); },
-  }; void geoOf; return api;
+  }; return api;
 }

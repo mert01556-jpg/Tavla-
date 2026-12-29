@@ -1,13 +1,13 @@
 // İnşa kipi: üstten bakış, dokunduğun yere parça koy, basılı tutup çizerek sıra sıra döşe, sil, döndür, geri al, plan kur. Partnerin imleci canlı görünür.
 import { THREE } from '../../shared/gfx3d.js';
-import { h, clamp } from '../../core/util.js';
-import { icon, toast } from '../../core/ui.js';
+import { h } from '../../core/util.js';
+import { toast } from '../../core/ui.js';
 import { audio } from '../../core/audio.js';
 import { haptic } from '../../core/native.js';
 import { aic } from './icons.js';
 import { simge } from './simge.js';
 import { U } from './geo.js';
-import { PARCA, GRUP, PLAN, MALZ, CATI, malzOf, bedel, ESYA } from './data.js';
+import { PARCA, PLAN, MALZ, CATI, bedel, ESYA } from './data.js';
 import { pName } from '../../screens/sh-lib.js';
 
 const V = THREE.Vector3, v = new V(), v2 = new V(), pr = (f, s = 'tap') => e => { audio.sfx(s); haptic.tap(); f?.(e); };
@@ -47,5 +47,5 @@ export function createInsa(ctx, g) {
     // index.js dokunuş köprüsü
     bas(x, y) { cizim = null; kilitK = null; onizle(x, y); }, /** Basılı tutunca çizim başlar */ uzun(x, y) { if (plani()) return false; const q = onizle(x, y); if (!q) return false; cizim = new Set([anah(q)]); if (q.s && PARCA[sec].yer === 'duvar') cizim.ilk = q; uygula(q, true); audio.sfx('tick'); haptic.tap(); return true; }, surukle(x, y) { if (!cizim) return false; const i0 = cizim.ilk; if (i0 && !kilitK) kilitK = { k: i0.s.at(-1), v: i0.s.at(-1) === 'x' ? i0.i : i0.j }; const q = yer(x, y), k = anah(q); if (q && !cizim.has(k)) { cizim.add(k); if (cizim.ilk && q.l !== i0.l) q.l = i0.l; uygula(q, true); } return true; }, birak(x, y, iptal) { const c = cizim; cizim = null; kilitK = null; if (iptal || c) { yapi.haySil(); if (c) ciz(); return; } const q = yer(x, y); uygula(q); }, kay() { yapi.haySil(); son = null; if (plan) planGoster(plan.i, plan.j); }, get cizim() { return !!cizim; },
     degisti() { if (on) { clearTimeout(this.t_); this.t_ = setTimeout(bedCiz, 80); } }, tick(dt) { if (on && ctx.partnerHere) { const q = son && !son.sil ? son : null, x = q ? (q.i + .5) * U : cam.pan.x, z = q ? (q.j + .5) * U : cam.pan.z; ctx.state('i', { p: sil ? 'sil' : sec, x: +x.toFixed(2), z: +z.toFixed(2), l: q?.l || 0 }); } else if (this.o_) ctx.state('i', { p: 0 }); this.o_ = on && ctx.partnerHere; if (pq && ctx.partnerHere) { const kk = 1 - Math.exp(-9 * dt); pw.lerp(v.set(pq.x, pq.l * U + world.height(pq.x, pq.z) * (pq.l ? 0 : 1) + .3, pq.z), pw.lengthSq() ? kk : 1); const o = {}; stage.toScreen(pw, o); pim.hidden = o.behind || o.x < 0 || o.x > stage.width; pim.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px)`; const t = `${pName()}: ${pq.p === 'sil' ? 'siliyor' : PLAN[pq.p]?.ad || TOPRAK[pq.p]?.ad || PARCA[pq.p]?.ad || 'inşa ediyor'}`; if (pim.children[1].textContent !== t) pim.children[1].textContent = t; } else pim.hidden = true; },
-  }; void lv; void malzOf; void clamp; void icon;
+  };
 }

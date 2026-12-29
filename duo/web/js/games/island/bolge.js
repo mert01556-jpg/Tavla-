@@ -1,9 +1,9 @@
 // Bölgelerin içeriği: ağaçlar, kayalar, köy, maden, plaj… Yerleşim tohumla üretilir (iki telefonda aynı). Yakındaki bölge ayrıntılı, uzaktaki sade çizilir.
 import { THREE } from '../../shared/gfx3d.js';
 import { rng, clamp } from '../../core/util.js';
-import { mergeGeo, geoOf, thin } from './pack.js';
-import { BOLGE, BIDS, EVX, EVZ, EV_ROT, KOPRU, kopruY, heightB, inlandB, sm } from './geo.js';
-import { KAYNAK, BAGIS } from './data.js';
+import { mergeGeo, thin } from './pack.js';
+import { BOLGE, BIDS, EVX, EVZ, EV_ROT, KOPRU, kopruY, heightB, inlandB } from './geo.js';
+import { KAYNAK } from './data.js';
 
 const V = THREE.Vector3, Y = new V(0, 1, 0), q0 = new THREE.Quaternion(), v = new V(); export const mat = (x, y, z, r = 0, k = 1, kx = 1) => new THREE.Matrix4().compose(new V(x, y, z), q0.setFromAxisAngle(Y, r), new V(k * kx, k, k));
 /** Birleşik ağ; girdiler tek tek gizlenip gösterilebilir (üçgen aralığı sıfırlanır) */
@@ -63,7 +63,7 @@ export function createBolgeler(stage, world, P, P2, M, carp, { low, S, eklenti }
   const goster = (n, on) => { if (n.var === on) return; n.var = on; if (n.c) n.c.off = !on; for (const m of [...(n.reg.m || []), ...(n.reg.uzak || [])]) { m.show(n.id, on); if (n.d.kal) m.show(n.id + '#', !on); } };
   // ── köprüler ──
   let kop = []; function kopruCiz() {
-    at(kop); kop = []; const A = [], cp = []; const dr = ['kapi']; void dr; isik = isik.filter(l => !l.kop); for (const id in carp.kopru) {
+    at(kop); kop = []; const A = [], cp = []; const dr = ['kapi']; isik = isik.filter(l => !l.kop); for (const id in carp.kopru) {
       const k = carp.kopru[id], ok = carp.acik(id), isk = id === 'iskele', md = isk ? P2.iskele : P2.kopru, bs = P2.koprubas, st = isk ? 1.25 : 1, n = Math.ceil(k.len / st); for (let i = 0; i <= n; i++) { const t = i * k.len / n; if (!ok && t > k.len * .16 && t < k.len * .84) continue; const y = kopruY(k, t), eg = (kopruY(k, Math.min(k.len, t + .3)) - kopruY(k, Math.max(0, t - .3))) / .6, m = mat(k.a[0] + k.ux * t, y, k.a[1] + k.uz * t, k.yaw); m.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(eg) + (!ok && Math.abs(t / k.len - .5) < .36 ? .22 : 0))); m.scale(new V(1, 1, k.len / n / st)); A.push({ g: md.s, m }); }
       if (!isk) for (const t of [-.25, k.len + .25]) { const x = k.a[0] + k.ux * t, z = k.a[1] + k.uz * t, m = mat(x, kopruY(k, t), z, k.yaw); A.push({ g: bs.s, m }); for (const l of bs.lights) { v.set(l[0], l[1], l[2]).applyMatrix4(m); isik.push({ p: [v.x, v.y, v.z], i: l[3], size: l[4], color: l[5], g: 0, kop: 1 }); } for (const s of [-1, 1]) cp.push({ x: x + Math.cos(k.yaw) * s * .95, z: z - Math.sin(k.yaw) * s * .95, r: .2 }); }
     }
@@ -91,5 +91,5 @@ export function createBolgeler(stage, world, P, P2, M, carp, { low, S, eklenti }
     ciz2(id) { const g = all[id]; at(g.m); at(g.uzak); g.m = g.uzak = null; const s = g.hal; g.hal = ''; hal(g, s); },
     dispose() { clearTimeout(it); clearTimeout(zt); },
   };
-  for (const id of BIDS) kur(id); for (const id of BIDS) { carp.koy('b-' + id, all[id].carp); api.engelYaz(id); } zeminYaz(); void sm; void geoOf; void low; void S; void BAGIS; return api;
+  for (const id of BIDS) kur(id); for (const id of BIDS) { carp.koy('b-' + id, all[id].carp); api.engelYaz(id); } zeminYaz(); return api;
 }
