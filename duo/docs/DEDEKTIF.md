@@ -172,7 +172,7 @@ Hepsinde `tip`, `zor` (1–3), `gerek`, `sonuc: { m, delil }` bulunur. Vaka baş
 |---|---|---|
 | `parmakizi` | A izin üst yarısı, B alt yarısı | `kisiler: [şüpheli…]`, `dogru` (sicil kayıtları kendiliğinden eklenir) |
 | `dna` | A bir bant, B öteki; ikisi de hizalar | `kisiler`, `dogru` |
-| `ayakizi` | A izi ölçer, B ayakkabı rafına bakar | `kisiler`, `dogru` |
+| `ayakizi` | A izi ölçer, B ayakkabı rafına bakar | `kisiler`, `dogru`; isteğe bağlı `numara: { kisi: 37 }` ve `desen` (0 zikzak, 1 kareli, 2 enine çizgili, 3 petek, 4 yuvarlak): metinde ölçü ya da taban adı geçiyorsa mutlaka yazın |
 | `belge` | Yırtık kâğıdın parçaları ikiye bölünür | `metin`: 5–11 satır, satır en çok 32 harf |
 | `ses` | Herkes bir ayarı çevirir, ötekinin göstergesini görür | `kayit` (130), `soru` (60), `secenek` (en az 3, 24), `dogru` (sıra no), `arka` (lab/index.js içindeki `SESLER`), `kadin` |
 | `sifre` | A işaretleri, B cetveli görür | `kelime`: büyük Türk harfleri, en çok 9 |
@@ -191,7 +191,7 @@ Hepsinde `tip`, `zor` (1–3), `gerek`, `sonuc: { m, delil }` bulunur. Vaka baş
 
 `komiser`, `bilim_kadini`, `kadin_polis`, `emekli_ogretmen` yüzleri karargâha ayrılmıştır; kurban ya da şüpheli olamazlar (tek istisna: 50. dosyada `emekli_ogretmen`).
 
-Yer tutucular: `{A}` `{B}` oyuncu adları; `{ben}` ekrana bakan; `{o}` ortağı. Ekler kendiliğinden uyar: `{A.in}` (Can’ın), `{A.i}`, `{A.e}`, `{A.le}`, `{A.de}`, `{A.den}`. Eki elle yazmayın. Oyuncuların cinsiyetini, ilişkisini varsaymayın.
+Yer tutucular: `{A}` `{B}` oyuncu adları; `{ben}` ekrana bakan; `{o}` ortağı (sorgu konularında `{ben}` iki telefonda da soruyu soran, `{o}` gözlemcidir; `{ben}` ile başlayan soru tırnaksız, eylem olarak yazılır). Ekler kendiliğinden uyar: `{A.in}` (Can’ın), `{A.i}`, `{A.e}`, `{A.le}`, `{A.de}`, `{A.den}`. Eki elle yazmayın. Oyuncuların cinsiyetini, ilişkisini varsaymayın.
 
 ## 6. Yüzler
 

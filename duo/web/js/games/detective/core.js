@@ -21,7 +21,7 @@ export function yerlestir(K, st, M, seed) {
   };
   const put = (o, want) => { let a = o.a != null ? an[o.a] : o.x != null ? { x: o.x, y: o.y, s: o.s ?? .5, rot: o.rot ?? 0, z: 0, i: -1 } : pick(o.i, want); if (!a) return null; used.add(a.i); const m = M.items[o.i] || {}; out.push({ ...o, x: a.x, y: a.y, s: o.s ?? (o.iz ? Math.max(.62, a.s) : a.s), rot: o.rot ?? a.rot, z: a.z || 0, c: a.c, dik: m.tags?.[0] === 'dik', w: m.w || 200, h: m.h || 200, ad: o.ad || m.name || o.i }); return out[out.length - 1]; };
   const listed = (st.esyalar || []).map(o => put({ ...o, list: true }, o.yer)), izler = (st.izler || []).map(o => put({ ...o, i: null, list: true, gor: 'B', w: 200, h: 150 }, o.yer || 'zemin'));
-  const adlar = new Set(listed.filter(Boolean).map(o => o.ad)), idler = new Set((st.esyalar || []).map(o => o.i)), yasak = new Set([...(st.olmasin || []), 'kan_lekesi', 'parmak_izi', 'ayak_izi', 'lastik_izi']), bos = r.shuffle(Object.keys(M.items).filter(i => !idler.has(i) && !yasak.has(i) && !adlar.has(M.items[i].name)));
+  const adlar = new Set(listed.filter(Boolean).map(o => o.ad)), idler = new Set((st.esyalar || []).map(o => o.i)), yasak = new Set([...(st.olmasin || []), 'mavi_fincan', 'makara', 'kan_lekesi', 'parmak_izi', 'ayak_izi', 'lastik_izi']), bos = r.shuffle(Object.keys(M.items).filter(i => !idler.has(i) && !yasak.has(i) && !adlar.has(M.items[i].name)));
   const dolgu = Array.isArray(st.dolgu) ? st.dolgu.slice() : bos.splice(0, st.dolgu ?? 6), gn = st.ozel ?? 2; // ozel: dolgu eşyalarından kaçı yalnız A'nın fenerinde görünür
   const dl = dolgu.map((i, j) => put({ i, list: true, gor: j < gn ? 'A' : undefined })).filter(Boolean), kal = Array.isArray(st.kalabalik) ? st.kalabalik : bos.splice(0, st.kalabalik ?? 6), kl = kal.map(i => put({ i })).filter(Boolean);
   const list = [...listed, ...izler].filter(Boolean); // delil ve dolgu karışık sırada aransın
@@ -121,7 +121,7 @@ export function hakem(X) {
     const yz = X.yuz; if (yz) { const a = X.gosterilen('A'), b = X.gosterilen('B'); if (a && a === b) { if (!bekle('yuz', 800)) return; const I = X.IF[yz.i], ok = !!I.yalan && arr(I.yalan.kanit).includes(a); S.set('y', { ...yz, bitti: ok ? 'ok' : 'yok', d: a }); if (ok) S.set('c.' + yz.i, Math.round(t)); else { S.set(`q.${st.id}.w`, S.get(`q.${st.id}.w`, 0) + 1); X.kir(1, I.yalan ? 'Yanlış delille yüklendiniz' : 'Doğru söyleyeni yalancı çıkardınız'); } } else sil('yuz'); }
     if (Q.tamam && !X.yuz && X.ikisi('bit.' + st.id)) kapa();
   } else if (st.t === 'pano') {
-    if (X.ikisi('pano')) { const p = X.panoYanlis(), n = S.get('p.n', 0) + 1; S.set('ok.pano.A', 0); S.set('ok.pano.B', 0); S.set('p.n', n); S.set('p.k', K.supheliler.filter(X.satirTamam).map(s => s.id)); S.set('p.r', { ...p, n, t }); if (!p.c && !p.i) S.set('p.ok', t); else if (n % 2 === 0) X.kir(1, 'Pano iki kez tutmadı'); }
+    if (X.ikisi('pano')) { const p = X.panoYanlis(), e = S.get('p.r'), n = S.get('p.n', 0) + 1, iyi = e && p.c + p.i < e.c + e.i; /* yanlış azaldıysa güven düşmez */ S.set('ok.pano.A', 0); S.set('ok.pano.B', 0); S.set('p.n', n); S.set('p.k', K.supheliler.filter(X.satirTamam).map(s => s.id)); S.set('p.r', { ...p, n, t }); if (!p.c && !p.i) S.set('p.ok', t); else if (n % 2 === 0 && !iyi) X.kir(1, 'Pano iki kez tutmadı'); }
     if (S.get('p.ok') && X.ikisi('bit.' + st.id)) kapa();
   }
 }

@@ -8,7 +8,7 @@ export const setup = {
   options: [
     { key: 'tur', label: 'Kaça kadar?', def: 3, items: [{ v: 1, t: 'Tek el' }, { v: 3, t: '3 sayı' }, { v: 5, t: '5 sayı' }, { v: 7, t: '7 sayı' }] },
     { key: 'tip', label: 'Oyun', def: 'klasik', items: [{ v: 'klasik', t: 'Klasik', d: 'Bildiğin tavla: kır, kapa, topla', ic: 'dices' }, { v: 'hapis', t: 'Hapis', d: 'Pul kırılmaz; açık pulun üstüne oturulur', ic: 'lock' }] },
-    { key: 'nesine', label: 'Nesine?', def: 'seref', items: [{ v: 'seref', t: 'Şerefine', d: 'İddia yok, gurur var' }, { v: 'cay', t: 'Çayına', d: 'Kaybeden çayı demler' }, { v: 'bulasik', t: 'Bulaşığına', d: 'Kaybeden bulaşığa girer' }, { v: 'opucuk', t: 'Öpücüğüne', d: 'Kaybeden öpücük borçlanır' }] },
+    { key: 'nesine', label: 'Nesine?', def: 'seref', items: [{ v: 'seref', t: 'Şerefine', d: 'İddia yok, gurur var' }, { v: 'cay', t: 'Çayına', d: 'Kaybeden çayı demler' }, { v: 'bulasik', t: 'Bulaşığa', d: 'Kaybeden bulaşığa girer' }, { v: 'opucuk', t: 'Öpücüğe', d: 'Kaybeden öpücük borçlanır' }] },
     { key: 'sure', label: 'Hamle süresi', def: 60, items: [{ v: 90, t: 'Rahat' }, { v: 60, t: 'Normal' }, { v: 25, t: 'Hızlı' }] },
   ],
   /** Tahta takımı: her telefon kendi görünümünü seçer */

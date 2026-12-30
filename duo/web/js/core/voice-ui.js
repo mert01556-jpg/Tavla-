@@ -17,13 +17,14 @@ export function voiceUI(voice) {
     live: ['mic', () => `Mikrofonun açık, ${name()} seni duyuyor. Susturmak için dokun`], relay: ['mic', () => `Mikrofonun açık, yedek hattan ${eki('e')} gidiyor. Susturmak için dokun`], muted: ['mic-off', () => 'Mikrofonun kapalı. Açmak için dokun'],
     ask: ['mic', () => 'Birbirinizi duymak için mikrofon izni ver'], denied: ['mic-off', () => 'Mikrofon izni kapalı'], room: ['users', () => 'Yan yanasınız, ses kapalı. Ayrılınca dokun'], off: ['mic-off', () => 'Ses hattı kapalı'],
   };
-  const inPlay = () => document.body.dataset.screen === 'game' && !!document.querySelector('.gm-rail.on .mic:not([hidden])'); // oyunda raydaki mikrofon düğmesi aynı işi görür
+  const inPlay = () => document.body.dataset.screen === 'game' && !!document.querySelector('.gm-rail.on'); // oyun akarken sağ üst köşe rayındır (duraklat + mikrofon)
   function place() { H = root()?.clientHeight || innerHeight; const g = document.body.dataset.screen === 'game'; tab.className = `vx-tab ${g ? 'r game' : pos.s} ${voice.state} ${session.isHost ? 'ca' : 'cb'}`;  tab.style.top = g ? '' : clampY(H * (free ?? pos.y)) + 'px'; }
   const clampY = y => Math.max(90, Math.min(H - 190, y));
   /** Kulakçık bir düğmenin, sürgünün ya da yazının üstüne denk gelirse en yakın boş yere kayar. Kullanıcının seçtiği yer değişmez, yalnız o ekranda kaçınır. */
+  const resim = e => { if (e.closest('[data-vx-kacin]')) return true; const g = e.closest('svg') || (e.matches('img,canvas') ? e : null); if (!g) return false; const r = g.getBoundingClientRect(); return r.width * r.height < innerWidth * H * .3; }; // ekranı kaplayan sahne sayılmaz
   let free = null, avT = 0, avS = ''; const avoid = ms => { clearTimeout(avT); avT = setTimeout(() => {
     if (!shown || drag || document.body.dataset.screen === 'game' || !tab.isConnected) return; if (document.querySelector('.scrim')) return avoid(900); const R = root().getBoundingClientRect(), y0 = clampY(H * pos.y), x0 = pos.s === 'l' ? R.left : R.right - 44; tab.style.visibility = 'hidden';
-    const cost = y => { let c = 0; for (const dy of [3, 16, 28, 40, 50]) for (const dx of pos.s === 'l' ? [43, 30, 14] : [1, 14, 30]) { const e = document.elementFromPoint(x0 + dx, R.top + y + dy); if (!e) continue; if (e.closest('button,a,input,select,textarea,[role=button],[role=switch],[role=slider]')) c += 3; else if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) c += 1; } return c; };
+    const cost = y => { let c = 0; for (const dy of [3, 16, 28, 40, 50]) for (const dx of pos.s === 'l' ? [43, 30, 14] : [1, 14, 30]) { const e = document.elementFromPoint(x0 + dx, R.top + y + dy); if (!e) continue; if (e.closest('button,a,input,select,textarea,[role=button],[role=switch],[role=slider]')) c += 3; else if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || resim(e)) c += 1; } return c; };
     let best = y0, bc = Infinity; for (let d = 0; d <= 230 && bc > 0; d += 14) for (const y of d ? [y0 - d, y0 + d] : [y0]) { if (y !== clampY(y)) continue; const c = cost(y) + d / 200; if (c < bc - .5 || c < 1 && bc >= 1) { bc = c; best = y; } if (c < 1.2) d = 999; }
     tab.style.visibility = ''; const f = best === y0 ? null : best / H; if (f !== free) { free = f; place(); } }, ms); };
   addEventListener('scroll', () => { if (shown) avoid(420); }, { capture: true, passive: true });
@@ -48,13 +49,13 @@ export function voiceUI(voice) {
   let asking = null; const row = (i, t, s) => h('li', h('span', icon(i, 20)), h('div', h('b', t), s && h('small', s)));
   /** Amacı anlatır, sonra sistem iznini ister → Promise<bool>; reddedilirse hata */
   function ask() {
-    if (asking) return asking; let done = false;
+    if (asking) return asking; let done = false; const sonra = (close, res) => { done = true; const a = local.get('voiceAsk', { n: 0 }); local.set('voiceAsk', { n: a.n + 1, at: Date.now() }); close(); res(false); };
     return asking = new Promise((res, rej) => {
-      const open = () => sheet((el, close) => {
+      const open = () => { const s = sheet((el, close) => {
         const go = btn('İzin ver', async () => { done = true; go.disabled = true; try { await voice._request(); audio.sfx('unlock'); haptic.ok(); close(); toast(session.online ? `Ses açık. ${name()} seni duyabilir` : 'Mikrofon hazır', { ic: 'mic' }); res(true); } catch (e) { close(); rej(e); setTimeout(denied, 250); } }, { cls: 'primary block big', ic: 'mic', sfx: 'pop' });
         return [h('div.vx-hero', h('i'), h('i'), h('i'), h('span', icon('mic', 34))), h('h3.center', 'Birbirinizi hep duyun'), h('p.dim.center', `Oyunda da menüde de ${eki('le')} aynı odadaymış gibi konuşun. Düğmeye basmak yok.`),
-          h('ul.vx-ul', row('heart-handshake', 'Yalnız ikiniz uygulamadayken', 'Biriniz çıkınca mikrofon kapanır.'), row('mic-off', 'Tek dokunuşla sessiz', 'Kenardaki düğmeye bir kez dokun.'), row('lock', 'Aranızda kalır', 'Ses şifreli gider, kaydedilmez.')), go, btn('Sonra', () => { done = true; const a = local.get('voiceAsk', { n: 0 }); local.set('voiceAsk', { n: a.n + 1, at: Date.now() }); close(); res(false); }, { cls: 'ghost block', sfx: 'back' })];
-      }, { lock: true, cls: 'vx-ask', onClose: () => { if (!done) setTimeout(() => !done && (session.online ? open() : (done = true, res(false))), 900); } }); // ekran değişince kapanırsa yeniden gelir
+          h('ul.vx-ul', row('heart-handshake', 'Yalnız ikiniz uygulamadayken', 'Biriniz çıkınca mikrofon kapanır.'), row('mic-off', 'Tek dokunuşla sessiz', 'Kenardaki düğmeye bir kez dokun.'), row('lock', 'Aranızda kalır', 'Ses şifreli gider, kaydedilmez.')), go, btn('Sonra', () => sonra(close, res), { cls: 'ghost block', sfx: 'back' })];
+      }, { lock: true, cls: 'vx-ask', onBack: () => sonra(s.close, res), onClose: () => { if (!done) setTimeout(() => !done && (session.online ? open() : (done = true, res(false))), 900); } }); }; // ekran değişince kapanırsa yeniden gelir
       open();
     }).finally(() => { asking = null; });
   }
@@ -70,7 +71,10 @@ export function voiceUI(voice) {
   function ask2(ic, title, text, yes, onYes, no, onNo, ms) {
     dropCard(); const c = card = h('div.vx-card', { role: 'alertdialog', 'aria-label': title }, h('span.vx-ci', icon(ic, 22)), h('div.grow', h('b', title), h('p', text)), h('div.vx-cb', btn(yes, () => { dropCard(); onYes(); }, { cls: 'cyan sm' }), btn(no, () => { dropCard(); onNo?.(); }, { cls: 'ghost sm', sfx: 'back' }))); root().append(c); c.t = setTimeout(() => card === c && dropCard(), ms);
   }
-  function near() { if (card || voice.room) return; haptic(20); ask2('users', 'Yan yana mısınız?', 'Sesiniz yankılanıyor gibi. Aynı odadaysanız iki mikrofonu da kapatayım.', 'Yan yanayız', () => voice.setRoom(true), 'Hayır', () => local.set('nearNo', Date.now() + 12 * 36e5), 14000); }
+  let yakin = 0, ipucu = null;
+  /** Oyun akarken kart açılmaz (üst kenardaki puanı ve düğmeleri örter): duraklatma, sonuç ya da menü beklenir. Uğultu varsa oyun başına bir kez küçük bir not düşülür. Ada duraklamaz, orada hemen sorulur. */
+  const akiyor = () => runtime.active && !runtime.cur.hub && runtime.phase !== 'pause' && runtime.phase !== 'result';
+  function near(why) { if (card || voice.room) return; if (akiyor()) { yakin = Date.now(); const d = runtime.cur; if (why === 'howl' && ipucu !== d.id) { ipucu = d.id; toast('Ses uğulduyor. Yan yanaysanız duraklatıp sesi kapatabilirsin', { ic: 'users', ms: 3400 }); } return; } yakin = 0; haptic(20); ask2('users', 'Yan yana mısınız?', 'Sesiniz yankılanıyor gibi. Aynı odadaysanız iki mikrofonu da kapatayım.', 'Yan yanayız', () => voice.setRoom(true), 'Hayır', () => local.set('nearNo', Date.now() + 12 * 36e5), 14000); card.yakin = true; }
   /** Yan yana kipinde yanlışlıkla dokununca iki telefon birden ötmesin */
   function apart() { if (!card) ask2('users', 'Ayrıldınız mı?', 'Aynı odadayken ses açılırsa telefonlar uğuldar.', 'Ayrıldık, sesi aç', () => voice.setRoom(false), 'Hâlâ yan yanayız', null, 9000); }
 
@@ -92,9 +96,10 @@ export function voiceUI(voice) {
   /** Oyunun ya da açık bir sayfanın üstüne atlama; eşleşme kutlaması bitsin */
   const idle = () => !topSheet() && document.body.dataset.screen !== 'game' && !runtime.active && !document.querySelector('.scan') && performance.now() - paired > 3200;
   setInterval(() => {
-    draw(); if (voice.state !== 'ask' || asking || document.hidden || !idle()) { calmAt = 0; return; } calmAt ||= performance.now(); if (performance.now() - calmAt < 1200 || local.get('voiceSeen')) return; const a = local.get('voiceAsk'); if (a && (a.n >= 3 || Date.now() - a.at < 2 * 36e5)) return; ask().catch(() => {});
+    draw(); if (yakin && !akiyor()) { const eski = Date.now() - yakin > 20 * 6e4; if (eski || voice.room || !session.online) yakin = 0; else if (!topSheet() && !document.hidden) near(); }
+    if (voice.state !== 'ask' || asking || document.hidden || !idle()) { calmAt = 0; return; } calmAt ||= performance.now(); if (performance.now() - calmAt < 1200 || local.get('voiceSeen')) return; const a = local.get('voiceAsk'); if (a && (a.n >= 3 || Date.now() - a.at < 2 * 36e5)) return; ask().catch(() => {});
   }, 300);
-  voice.on('change', draw); voice.on('near', near); runtime.on('phase', () => { sig = ''; draw(); }); addEventListener('resize', () => { sig = ''; draw(); });
+  voice.on('change', draw); voice.on('near', near); runtime.on('phase', () => { if (card?.yakin && akiyor()) { dropCard(); yakin = Date.now(); } sig = ''; draw(); setTimeout(draw, 0); /* rayın yeni hâli bu olaydan sonra oturur */ }); addEventListener('resize', () => { sig = ''; draw(); });
   voice.on('state', (s, old) => { if (s === 'room') dropCard(); if (!hello && (s === 'live' || s === 'relay') && old === 'off') { hello = true; if (document.body.dataset.screen !== 'game') toast(`Ses açık. ${name()} seni duyabilir`, { ic: 'mic', ms: 2200 }); } });
   let pm = null, pmAt = 0; voice.on('change', () => { // partner bilerek susunca neden duyulmadığı belli olsun
     const v = !session.online ? null : voice.partnerOn ? 'on' : voice.partnerWhy === 'mute' ? 'mute' : voice.partnerWhy ? null : pm; if (v === pm) return; const was = pm; pm = v; if (!was || !v || document.body.dataset.screen === 'voice' || document.hidden || performance.now() - pmAt < 3000) return; pmAt = performance.now(); toast(v === 'mute' ? `${name()} mikrofonunu kapattı` : `${name()} mikrofonunu açtı`, { ic: v === 'mute' ? 'mic-off' : 'mic', ms: 1900 });

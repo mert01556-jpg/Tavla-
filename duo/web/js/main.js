@@ -4,6 +4,7 @@ import { session } from './core/session.js';
 import { runtime } from './core/runtime.js';
 import { audio } from './core/audio.js';
 import './core/voice.js';
+import './screens/sh-rulet.js'; // partnerin ruleti uygulama açılır açılmaz duyulsun
 
 globalThis.__duo.app = app;
 addEventListener('contextmenu', e => e.preventDefault());

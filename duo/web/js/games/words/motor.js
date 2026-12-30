@@ -124,9 +124,9 @@ export function uygula(s, h) {
   // eksilen yıldızın yerine, kelimelerin yetişebileceği boş bir karede yenisi doğar
   if (s.surpriz && b.yildiz.length && s.torba.length > 4) { const l = yildizYeri(s).filter(c => s.yildiz.every(d => uzak(s.N, c, d) > 2) && komsu(s.N, c).every(k => !s.tas[k]) && s.tas.some((t, k) => t && uzak(s.N, c, k) < 4) && !s.mayin.some(m => m.c === c)); if (l.length) { const c = r.pick(l); s.yildiz.push(c); de('yildizDogdu', { c }); } }
   if (!s.el[p].length && !s.torba.length) return bitir('el');
-  if (s.bekle) { de('bekle'); return ev; }
+  if (s.bekle) { s.yine = yine; de('bekle'); return ev; } // aynı sözle “Bir Daha” da açıldıysa hak, mayın gömülünce kullanılır
   if (yine) { s.tur++; de('sira', { yine: true }); return ev; } return gec();
-  function sonra() { if (!s.el[p].length && !s.torba.length) return bitir('el'); return gec(); }
+  function sonra() { if (!s.el[p].length && !s.torba.length) return bitir('el'); if (s.yine) { s.yine = false; s.tur++; de('sira', { yine: true }); return ev; } return gec(); }
   function gec() { s.sira = o; s.tur++; de('sira', { kim: o }); return ev; }
   function bitir(neden) {
     s.bitti = true; s.bekle = null; const top = q => s.el[q].reduce((a, h) => a + puan(h), 0), ka = { A: top('A'), B: top('B') }, once = foto(); if (neden === 'el') { const v = ka[o]; s.puan[p] += v; s.puan[o] = Math.max(0, s.puan[o] - v); } else for (const q of ['A', 'B']) s.puan[q] = Math.max(0, s.puan[q] - ka[q]);

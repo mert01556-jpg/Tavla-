@@ -1,6 +1,6 @@
 # Işık Kuşları (birds)
 
-İki kuş, tek ışık bağı. İki telefon aynı mağarada aynı anda uçar. Basılı tut: yüksel. Bırak: süzül. Sol alttaki düğme, çift dokunuş, sağa kaydırma ya da ikinci parmak: atıl. Düğme o anda ne yapacağını yazar (Atıl, Sapan!, Çek!, Birlikte!, Sallan, İt!) ve bekleme halkasını gösterir; geçilmiş yolun üstünde durur, önü kapatmaz.
+İki kuş, tek ışık bağı. İki telefon aynı mağarada aynı anda uçar. Basılı tut: yüksel. Bırak: süzül. Sol alttaki düğme, çift dokunuş, sağa kaydırma ya da ikinci parmak: atıl. Düğme o anda ne yapacağını yazar (Atıl, Sapan!, Çek!, Birlikte!, Sallan, İt!) ve bekleme halkasını gösterir; geçilmiş yolun üstünde durur, önü kapatmaz. İlk iki kayıptan sonra öğretici yazılar yeniden görünür.
 
 ## Kurallar
 * **Bağ** 118 birimden sonra gerilir ve çeker. 205 birimden uzakken atılan kuş **sapan** gibi fırlar (kalın duvarı tek vuruşta kırar).
@@ -15,7 +15,7 @@
 | | |
 |---|---|
 | Yolculuk (`level` 1–40) | 5 bölge × 8. 8/16/24/32/40 bekçi. 4 can. Yıldız: bitir, %75 ışık, hiç can verme |
-| Sonsuz (`mode:'sonsuz', hafta`) | Haftalık tohum + haftalık huy (`TWISTS`). 3 can. Skor = metre; 400 / 1000 / 2000 m. Rekor `g/birds/hafta/<no>` (botla yazılmaz) |
+| Sonsuz (`mode:'sonsuz', hafta`) | Haftalık tohum + haftalık huy (`TWISTS`). 3 can. Skor = varılan en uzak metre (son canda daha geride düşmek azaltmaz); 400 / 1000 / 2000 m. Rekor `g/birds/hafta/<no>` (botla yazılmaz) |
 | Kapışma (`mode:'vs', tur, bag, bot`) | 45 sn'lik turlar. Işık ilk dokunanın. Tekme ±2, kement ±3, düşüş −4'e kadar. `finish({vs:true, …})` |
 
 ## Dosyalar

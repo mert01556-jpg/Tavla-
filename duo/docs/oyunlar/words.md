@@ -37,7 +37,7 @@ Kısa maçta en çok 8, uzunda 10 yıldız vardır; dördü ortaya yakındır. K
 | Altın Bulut | 3×3 bulut: iki tur içinde oraya değen kelimen iki kat |
 | Kum Saati | Partnerin sıradaki süresi yarıya iner (süresiz maçta çıkmaz) |
 | Bahşiş | 6–14 puan |
-| Bir Daha | Sıra yine sende |
+| Bir Daha | Sıra yine sende (aynı sözle mayın da çıktıysa, mayın gömüldükten sonra) |
 | Istaka Takası | Istakalar yer değiştirir |
 
 ## Kurallar: Hızlı Kelime
@@ -50,7 +50,7 @@ Kısa maçta en çok 8, uzunda 10 yıldız vardır; dördü ortaya yakındır. K
 
 ## Kazanma ve kaybetme
 * **Tahta:** torba boşken harflerini bitiren, partnerinde kalan harflerin puanını ondan alır. Pasla biten maçta herkes kendi kalan harfini öder. Yüksek puan kazanır, eşitse berabere.
-* **Hızlı:** tur puanı, eşitse bütün turların söz puanı toplamı.
+* **Hızlı:** tur puanı, eşitse bütün turların söz puanı toplamı (sonuç ekranı bunu yazar).
 * “Pes et” kabuğun duraklatma menüsündedir. Kararı kurucu yazar: `ctx.finish({winner, points, rounds, stats})`.
 * Maç sonunda herkes “Gözünden kaçan” en iyi kelimesini görür.
 

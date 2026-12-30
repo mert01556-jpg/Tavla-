@@ -49,6 +49,7 @@ export default {
       },
       start() {
         geriBagla(); tohumla(); S.on('*', () => { kirli = true; tazele(); }); S.on('uyari', u => { if (!u || u._g) return; if (u.son) { ctx.audio.sfx('lose', { vol: .6 }); U.kartSira({ cls: 'mini', ust: 'Müdür Kenan', baslik: 'Son şansınız', metin: ['“İkinizi de severim, ama bir hata daha olursa bu dosya sizden gider. Acele etmeyin, konuşun, sonra karar verin.”'] }, 1700, () => !S.get('kayip')); } else if (u.why) { U.slip(`${u.why}. Güven ${u.n > 1 ? u.n + ' puan ' : ''}düştü.`, { ic: 'triangle-alert', cls: 'kotu', ms: 4600 }); } });
+        let ipO = S.get('ip.' + X.other, 0); S.on('ip.' + X.other, v => { if (v > ipO) { ipO = v; X.at.an('ipucu', { kim: X.other }); } }); // ortak arşive sordu: takılma fırsatı
         ctx.on('laf', t => U.slip(`${X.N[X.other]}: ${t}`, { kim: X.other, ms: 7000 })); tazele(); if (X.yer === 'acilis') at.an('basla', { kim: ctx.role }); else if (S.get('hz')?.dev) U.slip(`Kaldığınız yerden sürüyor. En baştan almak için arşivde “Baştan başla” var.`, { ic: 'folder', ms: 6000 });
       },
       pause() { yazK(true); }, resume() { geriBagla(); }, destroy() { yazK(); alive = false; cancelAnimationFrame(rq); backOff?.(); agent?.yok(); V?.destroy(); birak(); },

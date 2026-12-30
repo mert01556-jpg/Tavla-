@@ -100,5 +100,5 @@ Masa, defter, mühürler ve kart arkaları Blender'da bu oyun için üretildi; s
 - **Seri:** pas geçilmeden biten kart sayısı. 3. karttan sonra kart başına +0,25, 6.’dan sonra +0,5 kalp.
 - **Meydan oku:** partnerin cesaret kartı açıkken bekleyen oyuncu “Yapamazsın!” diyebilir (oturumda 2 hak, `mo` = an). Kart yapılırsa yapana, pas geçilirse meydan okuyana +2 cesaret. Pastan sonra ulaşan meydan okuma sayılmaz.
 - **Cesaret puanı:** cevaplanan kart derinliği kadar, cesaret kartı +1, kalbi eriten cevap +1, düello +2. Oturumun cesuru `g/secrets/cesur` içinde birikir ve menüde görünür.
-- **Atışma:** `soz.js`, 17 an. Derin ve gece destelerinde yalnız yumuşak anlar konuşur.
+- **Atışma:** `soz.js`, 17 an. Derin ve gece destelerinde yalnız yumuşak anlar konuşur. Aşama değişince açık şerit kapanır; yenisi alt bölüm yerine oturduktan (0,34 sn) sonra açılır, böylece soru ve düğmelerin üstüne binmez.
 - Menü sırası `SIRA` ile verilir; deste numaraları (ve eski bölümler) değişmez.

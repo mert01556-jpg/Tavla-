@@ -47,6 +47,7 @@ Yaklaşım: *yerel algı süzgeci* + sahiplik devri. Bir disk her an tek telefon
 7. **Bayat devir:** devralan, eski sahibin daha önceki bir vuruşunu sonradan öğrenirse devri geri verir.
 8. Düzeltme farkı görüntüde 70 ms'lik üstel sönümle erir; fizik anında doğrudur.
 9. **Gol:** yiyen telefon ilan eder (`gB`), kurucu `sk` kaydına bir kez işler (disk kimliğiyle tekilleştirme). Diğer telefon golü diskin kendi ekranında kaleye girdiği anda görür.
+10. **Sahipsiz disk kalmaz:** paketleri geciken ya da takılan telefonda disk kendi kalemin ağzına kadar geri sarılırsa ve eski sahibinden yeni yol gelmezse kararı savunan verir (diski devralır); sahibi yolu sonradan sürdürmüşse o yola atlanır. Böylece disk kale ağzında donup 11 saniyelik bekçiye kalmaz.
 
 ### Ortak kayıt (`ctx.shared`)
 `sk` (kurucu): `{n ralli, at servis adımı, side, A, B, rA, rB, rs turlar, done golü işlenen diskler, lg gol sırası, ph oyun|ara|bitti, tn, nb turun ilk rallisi}` · `gB` (B): B'nin yediği disk kimlikleri (altınsa `id*2`) · `hz/<rol>`: raketini tuttu · `tk` (kurucu): jeton · `al/<n>`: jetonu cebine alan (diskin sahibi yazar) · `kl/<n>`: gücü kullanan ve kullanıldığı adım (cebin sahibi yazar) · `dw/<n>`: kırılan duvar (duvarın sahibi) · `st`: B'nin istatistikleri.

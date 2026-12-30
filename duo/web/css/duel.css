@@ -118,7 +118,7 @@
 @supports not (color:color-mix(in srgb,red,blue)){.vs-ekran>.vs-isik{background:linear-gradient(180deg,rgba(255,250,225,.5),transparent)}}
 
 /* takım sonucunda söz şeridi */
-.rs-ekran .at-k{flex:none;margin:2px 0}.rs-ekran .at-l{z-index:32}.rs-ekran .at-b{top:calc(var(--st) + 54px);right:50px}@media(max-height:760px){.rs-ekran .at-k{display:none}}
+.rs-ekran .at-k{flex:none;margin:2px 0}.rs-ekran .at-l{z-index:32}.rs-ekran .at-b{top:calc(var(--st) + 54px);right:50px}@media(max-height:700px){.rs-ekran .at-k{display:none}}
 
 /* ================= Oyun çerçevesi ekleri ================= */
 .gm-ok,.gm-ms em{font:700 14px/20px var(--ui);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff4f8f;color:#fff;text-align:center}.gm-ok{position:absolute;right:-4px;top:-4px;box-shadow:0 0 0 2px #0e1334;animation:popin .3s var(--pop)}.gm-ok[hidden]{display:none}

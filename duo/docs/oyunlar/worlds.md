@@ -25,7 +25,7 @@ Kod: `web/js/games/worlds/` · Varlıklar: `web/assets/games/worlds/` (≈ 580 K
 - **Suçlu kim:** düşmeye partner yol açtıysa (kapıyı/eziciyi/köprüyü bırakmak, siperi çekmek, kötü fırlatmak, omuz ya da sandığı ayağın altından almak) iki telefonda ayrı mesaj çıkar, partner sahnede “SUÇLU” diye duyurulur (25 sn’de en çok bir kez, kovalamaca ve bekçide yok), sonuç metni kimin kimi kaç kez düşürdüğünü söyler. Bırakma penceresi 1,7 sn + plakanın `lag` süresi. Yalnız partnerin gördüğü dikene basmak `sus` sayılır, suç yazılmaz. Kod: `World.blame`.
 - **İşaret:** dünyaya kısa dokunuş (< 280 ms, ekranın %16–66 yüksekliği) iki telefonda numaralı iğne bırakır; kişi başı en çok 3, ömür 6 sn. Tek kişilik oyunda bot, insanın göremediği dikenleri ve taşları böyle gösterir.
 - **Nişan:** elinde bir şey varken çubuk yukarı/çapraz itilirse karakter yerinde durur. Fırlatılan oyuncu çubuğa dokunmazsa ön izleme yayını izler.
-- **Aşağı in:** tek yönlü platformda çubuğu 0,3 sn aşağı tutmak, altta güvenli zemin varsa indirir (elinde eşya varken çalışmaz). Öldürücü havuzda yüzen sandık, üstündeyken alınamaz.
+- **Aşağı in:** tek yönlü platformda çubuğu 0,3 sn aşağı tutmak, altta güvenli zemin varsa indirir (elinde eşya varken çalışmaz). Öldürücü havuzda yüzen sandık, üstündeyken alınamaz. Elinde sandıkla uygulaması kapanıp açılan oyuncu sandığı aldığı yerde bulur.
 - Bölüm başına en iyi süre `sure<no>` ilerleme anahtarında durur; hedef geçildiyse üst şeritte “rekor” yazar.
 - Yıldız: bitirmek, bütün taşlar, hedef süre. Taşı yalnız kendi renginin sahibi alır.
 

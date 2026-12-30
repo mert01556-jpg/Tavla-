@@ -14,7 +14,7 @@ export const setup = {
     { key: 'mod', label: 'Nasıl oynansın?', def: 'tahta', items: [{ v: 'tahta', t: 'Tahta', d: 'Sırayla kelime dizin, yıldızlardan sürpriz kapın', ic: 'grid-2x2' }, { v: 'hizli', t: 'Hızlı Kelime', d: 'Aynı harfler, aynı 60 saniye. Her turun kuralı başka', ic: 'zap' }] },
     { key: 'boy', label: 'Ne kadar sürsün?', def: 'kisa', items: [{ v: 'kisa', t: 'Kısa', d: '64 taş (20 dk) ya da 5 tur (7 dk)' }, { v: 'uzun', t: 'Uzun', d: '102 taş (40 dk) ya da 9 tur (12 dk)' }] },
     { key: 'sure', label: 'Tahtada hamle süresi', def: 120, items: [{ v: 60, t: '60 sn', d: 'Çabuk düşün, çabuk diz' }, { v: 120, t: '2 dk', d: 'Rahat ama uyuklama yok' }, { v: 0, t: 'Süresiz', d: 'Çay koyun. Maç yarım kalsa da kaldığı yerden sürer' }] },
-    { key: 'surpriz', label: 'Yıldızlı kareler', def: 'acik', items: [{ v: 'acik', t: 'Açık', d: 'Mayın, mıknatıs, buz, bulut… Beklerken de iddia', ic: 'star' }, { v: 'kapali', t: 'Kapalı', d: 'Yalnız kelimeler konuşur', ic: 'x' }] },
+    { key: 'surpriz', label: 'Yıldızlı kareler', def: 'acik', items: [{ v: 'acik', t: 'Yıldızlı', d: 'Mayın, mıknatıs, buz, bulut… Beklerken de iddia', ic: 'star' }, { v: 'kapali', t: 'Yıldızsız', d: 'Yalnız kelimeler konuşur', ic: 'x' }] },
   ],
   extra(el, api) {
     css(); const S = api.store, ses = () => { audio.sfx('page'); haptic.tap(); };

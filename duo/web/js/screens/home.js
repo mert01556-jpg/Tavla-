@@ -13,7 +13,7 @@ import { openIsland } from './sh-dock.js';
 import { coupleCard, duelScore } from './sh-couple.js';
 import { calm, trail, wait } from './sh-move.js';
 import { durum } from './sh-duel.js';
-import { loadLevels, nextLevel, launch, quickPlay, worldArt, bestSync, heartIcon, countUp, setupText, warmArt } from './sh-lib.js';
+import { loadLevels, nextLevel, launch, quickPlay, worldArt, bestSync, heartIcon, countUp, setupText, warmArt, adiyla } from './sh-lib.js';
 
 const starIc = s => { const i = icon('star', s); i.classList.add('fillh'); return i; };
 const CHIPS = [{ id: '', title: 'Hepsi', icon: 'sparkles' }, ...KINDS], listOf = k => k ? GAMES.filter(g => g.kind === k) : GAMES;
@@ -90,7 +90,7 @@ function section(g, app) {
   const draw = () => {
     if (g.hub) { lab.textContent = 'Seviye ' + store.level.level; meta.replaceChildren(h('span', icon('users', 17), store.count('plays') ? `${fmt(store.count('plays'))} oyun birlikte` : 'İlk ışıkları yakın')); return; }
     if (g.vs) { const s = series(g.id), n = s.A + s.B + s.draw; tag.textContent = n && session.paired ? durum(g.id) : g.tag; tag.classList.toggle('laf', !!n && session.paired); lab.textContent = L ? setupText(g.id, L) : ''; lab.hidden = !lab.textContent; meta.replaceChildren(n ? duelScore(s) : h('span', icon('swords', 17), 'İlk kapışma sizi bekliyor')); return; }
-    if (!L) { lab.textContent = ''; return; } const s = totalStars(g.id), b = bestSync(g.id), n = nextLevel(g.id, L), T = L.total * 3; lab.textContent = L.flat[n - 1] ? 'Bölüm ' + n : ''; lab.hidden = !lab.textContent;
+    if (!L) { lab.textContent = ''; return; } const s = totalStars(g.id), b = bestSync(g.id), n = nextLevel(g.id, L), T = L.total * 3; lab.textContent = L.flat[n - 1] && !adiyla(L.flat[n - 1]) ? 'Bölüm ' + n : ''; lab.hidden = !lab.textContent;
     meta.replaceChildren(...[(T || s > 0) && h('span.st', starIc(17), h('b', fmt(s)), T ? ` / ${fmt(T)}` : ' yıldız'), h('span', icon('heart-handshake', 17), b ? h('b', 'En iyi uyum %' + b) : 'Henüz oynanmadı')].filter(Boolean)); };
   if (!g.hub) loadLevels(g.id).then(x => { L = x; draw(); }); draw();
   const threads = (W, S, tp, i) => { if (!S) return; const cx = W / 2, k = tp + 6, amp = W * .44, dir = i % 2 ? -1 : 1, x = (y, s) => cx + s * dir * amp * Math.sin(Math.PI * (y - k) / S); const path = s => { let d = ''; for (let j = 0; j <= 28; j++) { const y = -2 + (S + 4) * j / 28; d += (j ? 'L' : 'M') + x(y, s).toFixed(1) + ' ' + y.toFixed(1); } return d; };

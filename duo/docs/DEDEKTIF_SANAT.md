@@ -26,6 +26,7 @@
 * `close` önemli ipuçlarının büyük görüntüsüdür (en çok 640 piksel), inceleme penceresi içindir.
 * Belgelerin üzerindeki yazılar bilerek okunaksızdır. Metni oyun, büyük görüntünün üstünde ya da yanında gösterir.
 * `ayak_izi`, `parmak_izi`, `lastik_izi` sahnede açık renkli toz izidir, koyu ve açık zeminde okunur; büyük görüntüleri cetvelli delil kartıdır. `kan_lekesi` saydam lekedir. Dördü de zemine ya da masaya yakışır, duvara değil.
+* `mavi_fincan` ve `makara` yalnız vakanın kendi listesinde kullanılır, dolgu eşyası olarak çıkmaz (`core.js`, `yasak`).
 
 ## Kişiler
 

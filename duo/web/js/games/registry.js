@@ -4,6 +4,7 @@
 // saklar: (bölüm, seçimler) => maç yarım kalınca saklanıyor mu (çıkış ve kopma metinleri buna göre).
 // duello: birlikte oynanan oyunun içindeki kapışma kipi: { mi(bölüm, seçimler), ad, how, pics, elAdi, ozet(seçimler) }. Kabuk bu kipte “Pes et”, skor ve doğru anlatımı gösterir.
 // ozel: (bölüm, seçimler) => bölüm dışı kiplerin hazır ekranındaki adı { ad, alt }.
+// anlat: (seçimler) => seçime göre değişen anlatım { how, pics } ya da null (kapatılan jokerleri anlatmasın).
 export const KINDS = [{ id: 'kapisma', title: 'Kapışma', sub: 'Birbirinize karşı', icon: 'swords' }, { id: 'takim', title: 'Takım', sub: 'Birlikte başarın', icon: 'users' }, { id: 'biz', title: 'Biz', sub: 'Size özel', icon: 'heart' }];
 export const GAMES = [
   { id: 'race', elAdi: 'yarış', no: 1, kind: 'kapisma', vs: true, title: 'Gece Sürüşü', sub: 'Neon Düello', tag: 'Yan yana değil, burun buruna', c1: '#38c8ff', c2: '#c04cff', sky: ['#0a1038', '#2a1452'], roles: { A: 'Mavi araç', B: 'Pembe araç' },
@@ -29,9 +30,11 @@ export const GAMES = [
   { id: 'battle', elAdi: 'savaş', no: 11, kind: 'kapisma', vs: true, title: 'Amiral Battı', sub: 'Gizli Filo', tag: 'Sakla, bul, batır', c1: '#5fc4ff', c2: '#ff9a6a', sky: ['#041a33', '#0f3350'], roles: { A: 'Oyuncu 1', B: 'Oyuncu 2' },
     how: ['Filonu gizlice yerleştir.', 'Sırayla ateş et; vurursan bir atış daha.', 'Radar, torpido ve bombayla partnerinin filosunu bul.'] },
   { id: 'quiz', elAdi: 'raunt', no: 12, kind: 'kapisma', vs: true, title: 'Bilgi Düellosu', sub: 'Hızlı Beyin', tag: 'Bilen değil, önce bilen', c1: '#a58bff', c2: '#ffc46b', sky: ['#170f3c', '#3a1f5e'], roles: { A: 'Oyuncu 1', B: 'Oyuncu 2' },
-    how: ['Aynı soru, aynı an: doğruyu önce seç.', 'Seri yaptıkça puanın katlanır.', 'Jokerlerini partnerine at: dondur, karıştır, sis bas. Finalde puanını ortaya koy!'] },
+    how: ['Aynı soru, aynı an: doğruyu önce seç.', 'Seri yaptıkça puanın katlanır.', 'Jokerlerini partnerine at: dondur, karıştır, sis bas. Finalde puanını ortaya koy!'],
+    anlat: p => p?.joker === 'kapali' ? { how: ['Aynı soru, aynı an: doğruyu önce seç.', 'Seri yaptıkça puanın katlanır.', 'Joker yok, yalnız bilgi ve hız konuşur. Finalde puanını ortaya koy!'], pics: ['quSec', 'quSeri', 'kartSec'] } : null },
   { id: 'draw', elAdi: 'tur', no: 13, kind: 'kapisma', vs: true, title: 'Çiz Bakalım', sub: 'Parmak Ressamı', tag: 'Kötü çiz, çok gül', c1: '#ff9ed1', c2: '#8fd3ff', sky: ['#2a1c4a', '#4a2f66'], roles: { A: 'Oyuncu 1', B: 'Oyuncu 2' },
-    how: ['Bir kelime seç ve çiz; yazı yazmak yok.', 'Partnerin canlı izler, harfleri dizip tahmin eder.', 'Çabuk bilen çok kazanır. Jetonun varsa ona tuzak at: Ters El, Deprem, Tek Çizgi…'] },
+    how: ['Bir kelime seç ve çiz; yazı yazmak yok.', 'Partnerin canlı izler, harfleri dizip tahmin eder.', 'Çabuk bilen çok kazanır. Jetonun varsa ona tuzak at: Ters El, Deprem, Tek Çizgi…'],
+    anlat: p => p?.sabotaj === 'kapali' ? { how: ['Bir kelime seç ve çiz; yazı yazmak yok.', 'Partnerin canlı izler, harfleri dizip tahmin eder.', 'Tuzak yok, yalnız kalem konuşur. Çabuk bilen çok kazanır.'] } : null },
   { id: 'names', no: 14, kind: 'kapisma', vs: true, title: 'İsim Şehir', sub: 'Harf Yarışı', tag: 'Dur diyen kapar', c1: '#ffd98a', c2: '#7fd0a8', sky: ['#1a2440', '#34506a'], roles: { A: 'Oyuncu 1', B: 'Oyuncu 2' },
     how: ['Harf çıkar, sütunları doldurmaya başla.', 'İlk bitiren “Dur!” der, son saniyeler başlar.', 'Aynı cevap 5, farklı 10, yalnız sende varsa 20 puan. Her elin ayrı sürprizi var.'] },
   { id: 'detective', saklar: () => true, no: 15, kind: 'takim', title: 'Dedektif', sub: 'Katil Kim?', tag: 'İki dedektif, elli dosya', c1: '#ffc46b', c2: '#7f8cff', sky: ['#14100c', '#2d2233'], roles: { A: 'Dedektif', B: 'Dedektif' },

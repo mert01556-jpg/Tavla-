@@ -3,7 +3,7 @@
 // Kullanım:  node tools/test-oyunlar.mjs [oyun[:tür],…] [--resim klasör] [--sure sn] [--kopmasiz] [--liste] [--dar] [--hafif] [--rapor dosya]
 //   --dar 360×640 ekran.  --hafif: otomatik oynarken WebGL çizimi atlanır (ekran kartsız makinede çok daha hızlı); açılış, görüntü alma, sonuç ve rövanş gerçekten çizilir.
 //   ör.  node tools/test-oyunlar.mjs pisti:hileli,okey --resim /tmp/r      Hepsi uzun sürer; oyun oyun bölerek çalıştır.
-import fs from 'fs'; import { open, waitPhase, shot } from './duo.mjs';
+import fs from 'fs'; import os from 'os'; import { open, waitPhase, shot } from './duo.mjs';
 const arg = process.argv.slice(2), bay = k => arg.includes(k), deg = (k, d) => { const i = arg.indexOf(k); return i < 0 ? d : arg[i + 1]; }, sec = arg[0] && !arg[0].startsWith('--') ? arg[0].split(',') : null, dir = deg('--resim'), sleep = ms => new Promise(r => setTimeout(r, ms));
 /** oyun → tür → {l: bölüm, p: kurallar, h: saat çarpanı (yalnız sıra tabanlı oyunlarda), a: autoplay ek değerleri, t: en çok gerçek saniye} */
 export const TURLER = {
@@ -67,7 +67,10 @@ async function oyna(id, tur, X) {
     // çıkış: duraklat → Oyundan çık → onay
     await A.evaluate(() => __duo.runtime.pause()); await sleep(700); ok(await ev(B, () => __duo.runtime.phase === 'pause'), 'duraklatma iki telefonda'); await dokun(A, '.gm-pn button:has-text("Oyundan çık")'); await sleep(500); const onay = A.getByRole('button', { name: /^(Çık|Mola ver)$/ }); if (await onay.count()) await onay.last().evaluate(e => e.click());
     ok(await Promise.all(P.map(p => p.waitForFunction(() => __duo.runtime.phase === 'idle' && !document.querySelector('.game[data-game]'), null, { timeout: 20000 }))).then(() => 1, () => 0), 'çıkış: iki telefon menüde'); await sleep(1500);
-  } catch (e) { ok(false, 'beklenmeyen: ' + e.message.split('\n')[0]); await cek('hata'); }
+  } catch (e) {
+    ok(false, 'beklenmeyen: ' + e.message.split('\n')[0]); // sayfa mı takıldı, makine mi yavaş? evre ve kare süresi (yanıt yoksa sayfanın ana işi tıkalı)
+    const dr = await Promise.all(P.map(p => Promise.race([p.evaluate(() => new Promise(r => { const t0 = performance.now(); let n = 0; const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else r({ evre: __duo.runtime.phase, oyun: __duo.runtime.cur?.game, ekran: __duo.app.cur?.name, kareMs: Math.round((performance.now() - t0) / n) }); }; requestAnimationFrame(f); })), sleep(20000).then(() => 'yanıt yok')]).catch(x => String(x.message).split('\n')[0]))); console.log('    ', JSON.stringify(dr), 'yük', os.loadavg()[0].toFixed(1)); await cek('hata');
+  }
   finally { const h = [...new Set(D.errors.map(e => String(e).slice(0, 300)))]; ok(!h.length, 'hata ve eksik dosya yok', h.slice(0, 6).join('\n      ')); if (not.length) console.log('    not:', [...new Set(not)].slice(0, 3).join(' | ')); R.toplam = Math.round((Date.now() - T0) / 1000); rapor.push(R); console.log(`  ${R.tamam ? 'TAMAM' : 'SORUNLU'} ${ad} ${R.sonuc || ''} (${R.toplam} sn)`); if (deg('--rapor')) fs.appendFileSync(deg('--rapor'), JSON.stringify(R) + '\n'); await D.close(); }
 }
 /** Merkez oyun: bitiş yok; iki telefon birbirini görür, biri çıkıp yeniden girer. */

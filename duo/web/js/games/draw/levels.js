@@ -10,7 +10,7 @@ export const setup = {
     { key: 'sure', label: 'Çizim süresi', def: 80, items: [
       { v: 60, t: '60 sn', d: 'Hızlı eller', ic: 'zap' }, { v: 80, t: '80 sn', d: 'Dengeli', ic: 'timer' }, { v: 110, t: '110 sn', d: 'Keyfini çıkar', ic: 'clock' }] },
     { key: 'sabotaj', label: 'Tuzaklar', def: 'acik', items: [
-      { v: 'acik', t: 'Açık', d: 'Ters el, göz bandı, deprem… fırlat!', ic: 'wand-sparkles' }, { v: 'kapali', t: 'Kapalı', d: 'Yalnız kalem konuşur', ic: 'lock' }] },
+      { v: 'acik', t: 'Tuzaklı', d: 'Ters el, göz bandı, deprem… fırlat!', ic: 'wand-sparkles' }, { v: 'kapali', t: 'Tuzaksız', d: 'Yalnız kalem konuşur', ic: 'lock' }] },
   ],
   /** Çiftin resim defteri ve hız rekoru */
   extra(el, { store }) {

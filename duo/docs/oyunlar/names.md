@@ -42,7 +42,7 @@ El sayısı 3/5, kalem hızı, sürprizler açık (ilk el sade) / dolu dolu (ilk
 Partnerin **oyla** onayladığı kelime çiftin kalıcı kaydına girer (`g/names/soz/<kategori>` = `{anahtar: yazılış}`) ve sonraki maçlarda doğrudan geçerlidir. Kurulum ekranından silinebilir. Yeminle ya da partner susunca geçen kelime o el sayılır ama sözlüğe yazılmaz. Botla oynarken yazılmaz. Maçın ilk kabulü albüme bir anı ekler.
 
 ## Denetim (`kural.js` → `denetle`)
-`sozluk.check` sonucu şu durumlara iner: `ok`, `sor` (partnere), `harf`, `kisa`, `yasak`, `bos`, `ayip`. Yazarken yalnız ilk harf, yasak harf ve uzunluk uyarısı verilir (`ilkHarf`: S ile “sahin” yazana “Bu Ş ile başlıyor” der). Sözlükte olmayan yaygın cevaplar (Side, Kore, Alya…) `kural.js` `EK` listesindedir. Sözlük uzun metinde iki harfe kadar düzeltir; harf farkı (Türkçe işaretler hariç) birden çoksa düzeltme kabul edilmez, partnere “Yoksa Kına Çiçeği mi?” ipucuyla sorulur.
+`sozluk.check` sonucu şu durumlara iner: `ok`, `sor` (partnere), `harf`, `kisa`, `yasak`, `bos`, `ayip`. Yazarken yalnız ilk harf, yasak harf ve uzunluk uyarısı verilir (`ilkHarf`: S ile “sahin” yazana “Bu Ş ile başlıyor” der). Sözlükte olmayan yaygın cevaplar (Side, Kore, Alya…) `kural.js` `EK` listesindedir. Sözlük uzun metinde iki harfe kadar düzeltir; harf farkı (Türkçe işaretler hariç) birden çoksa düzeltme kabul edilmez, partnere “Yoksa Kına Çiçeği mi?” ipucuyla sorulur. Yazılan söz harfi harfine başka bir sütunun cevabıysa da (hayvana “Paris”, ülkeye “Konya”) düzeltilmez, sorulur.
 Harf havuzu seçili sütunların hepsinde en az 3–4 cevap bulunan harflerdir; kolay harfler dörtte üç ağırlıkla gelir, bir maçta harf tekrar etmez.
 
 ## Ağ ve senkron

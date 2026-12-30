@@ -203,6 +203,7 @@ export class World {
   /** inp: {x:-1..1, y, jump, jp, act}. t: ortak saat */
   tick(t, inp) {
     if (this.last < 0 || t < this.last - .02) this.last = t; if ((this.net.get('ep') | 0) !== this.ep) { this.t = t; this.reset(); }
+    if (!this.uyandi) { this.uyandi = true; for (const q of this.crates) if (q.hold === this.me && !this.c.hold) { q.hold = null; q.rest = false; this.t = t; this.carry(q.i); } } // elinde eşyayla kapanıp açılan oyuncu onu aldığı yerde bulur, başına yapışmaz
     let n = Math.min(96, Math.floor((t - this.last) / DT)); if ((t - this.last) / DT > 97) this.last = t - 96 * DT; this.t = t; this.signals(t); this.drive(t); this.trace(t); const L = this.L, c = this.c;
     if (inp.act) { this.act(t, [inp.x || 0, inp.y || 0]); inp.act = false; }
     const out = (e, x) => { if (e === 'crum') { const s = this.S('r.' + x); if (s == null || this.last > s + CRUM[1]) { this.put('r.' + x, r2(this.last)); this.emit('crack', { i: x }); } } else if (e === 'free') { this.net.send('free', 1); this.emit('free'); } else this.emit(e, x); };

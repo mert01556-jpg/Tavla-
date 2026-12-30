@@ -9,7 +9,7 @@ export const setup = {
     { key: 'hiz', label: 'Kalem hızı', def: 'normal', items: [
       { v: 'rahat', t: 'Rahat', d: 'Sütun başına 20 saniye', ic: 'smile' }, { v: 'normal', t: 'Normal', d: 'Sütun başına 14 saniye', ic: 'pencil' }, { v: 'hizli', t: 'Hızlı', d: 'Sütun başına 9 saniye, parmaklar yansın', ic: 'flame' }] },
     { key: 'surpriz', label: 'El sürprizleri', def: 'acik', items: [
-      { v: 'acik', t: 'Açık', d: 'İkinci elden başlar', ic: 'sparkles' }, { v: 'dolu', t: 'Dolu dolu', d: 'Daha ilk elden başlar', ic: 'flame' }, { v: 'kapali', t: 'Kapalı', d: 'Dededen kalma usul, süs yok', ic: 'notebook-pen' }] },
+      { v: 'acik', t: 'Sürprizli', d: 'İkinci elden başlar', ic: 'sparkles' }, { v: 'dolu', t: 'Dolu dolu', d: 'Daha ilk elden başlar', ic: 'flame' }, { v: 'kapali', t: 'Sürprizsiz', d: 'Dededen kalma usul, süs yok', ic: 'notebook-pen' }] },
   ],
   /** Sütun seçimi ve çiftin kendi sözlüğü */
   extra(el, api) {

@@ -39,7 +39,7 @@ Kalıcı doğru `ctx.shared` içindedir:
 
 ## Gerilim katmanı
 * **Çekişme çubuğu** (çerçevenin sağ pervazı): botun ağı, onaylanan her hamleden sonra elin kimden yana olduğunu hesaplar; iki telefon aynı sonucu bulur. %28’in altından %56’nın üstüne çıkan için “MASA DÖNDÜ!”. Hamle önermez, taslakta değişmez. Kazananın en dip olasılığı %20’nin altındaysa sonuçta “En dipten dönüş” yazar.
-* **Nesine?** Kurulumda Şerefine (iddiasız) / Çayına / Bulaşığına / Öpücüğüne. Açılışta duyurulur, atışmaya özel söz ekler, sonuç cümlesini kurar (`sozler.js` `NESINE`). `finish({extra:{bahis}})` ile kabuğa da verilir; sonuç ekranının kendi rastgele bahsi bunu şimdilik kullanmaz.
+* **Nesine?** Kurulumda Şerefine (iddiasız) / Çayına / Bulaşığa / Öpücüğe. Açılışta duyurulur, atışmaya özel söz ekler, sonuç cümlesini kurar (`sozler.js` `NESINE`). `finish({extra:{bahis}})` ile kabuğa da verilir; sonuç ekranı rastgele bahis yerine bunu yazar.
 * **Maç sayısı / son el** duyuruları; her zarın hicaz dizisinde iki notalık ezgisi; zar adı, zarların durduğu yarının karşısına yazılır.
 
 ## Kazanma, süre

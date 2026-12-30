@@ -20,6 +20,6 @@ export const DECKS = [
 export const SIRA = [9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8];
 export const levelOf = (deck, depth, len) => deck * 9 + (depth - 1) * 3 + len + 1;
 export const parts = n => { const i = Math.max(0, Math.min(DECKS.length * 9 - 1, (n | 0) - 1)); return { deck: i / 9 | 0, depth: (i % 9 / 3 | 0) + 1, len: i % 3 }; };
-export const chapters = DECKS.map(d => ({ title: d.name, sub: d.sub, color: d.color, needStars: d.need, levels: DEPTH.flatMap(p => LEN.map(n => ({ title: `${d.name}: ${p}`, tag: `${n} kart` }))) }));
+export const chapters = DECKS.map(d => ({ title: d.name, sub: d.sub, color: d.color, needStars: d.need, levels: DEPTH.flatMap(p => LEN.map(n => ({ title: `${d.name}: ${p}`, tag: `${n} kart`, adiyla: true }))) }));
 /** Deste/oturum seçimi ve ortak defter (ağır kısmı ayrı dosyada) */
 export function renderMenu(el, api) { let un, dead; import('./menu.js').then(m => { if (!dead && el.isConnected) un = m.render(el, api); }).catch(e => console.error(e)); return () => { dead = true; un?.(); }; }

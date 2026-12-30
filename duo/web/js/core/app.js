@@ -21,21 +21,25 @@ const painted = async (el, ms) => { const r = root().getBoundingClientRect(), im
 const pose = d => { const W = view().clientWidth, a = Math.min(1.1, Math.abs(d)); return { transform: `translate3d(${(d * W * 1.05).toFixed(1)}px,0,0) perspective(900px) translateZ(${(-a * 110).toFixed(1)}px) rotateY(${(-d * 13).toFixed(2)}deg)`, opacity: +(1 - a * .22).toFixed(3) }; };
 /** Ekran içi derinlik: öndeki katmanlar biraz geriden gelir */
 const DEEP = { home: [['.hm-art', .34], ['.hm-top', .1]], world: [['.wd-hero', .26], ['.wd-top', .1]], quests: [['.wd-hero', .26]], voice: [['.vc-stage', .24], ['.vc-comp', .1]], album: [['.ab-body', .16], ['.ab-fab', .3]] };
+/** Geri dönünce kalınan yer: ekranın kaymış listeleri (sırası + yeri) */
+const yerler = el => [...el.querySelectorAll('.scroll')].map((e, i) => [i, e.scrollTop]).filter(x => x[1] > 0);
+/** İçerik geç dolabilir: yer bulunana dek kısa süre izlenir, kullanıcı dokunursa bırakılır */
+const yerineKoy = (cur, yer) => { let birak = false; const son = performance.now() + 1600, dur = () => { birak = true; }; cur.el.addEventListener('pointerdown', dur, { once: true, passive: true, capture: true }); const koy = () => { if (birak || cur.dead) return; const l = cur.el.querySelectorAll('.scroll'); let eksik = false; for (const [i, y] of yer) { const e = l[i]; if (!e) { eksik = true; continue; } if (Math.abs(e.scrollTop - y) > 1) e.scrollTop = y; if (Math.abs(e.scrollTop - y) > 1) eksik = true; } if (eksik && performance.now() < son) requestAnimationFrame(koy); }; koy(); };
 const layersOf = c => c._deep?.length ? c._deep : c._deep = (DEEP[c.name] || []).flatMap(([s, k]) => [...c.el.querySelectorAll(s)].filter(e => e.offsetParent !== null).slice(0, 3).map(e => [e, k]));
 
 export const app = {
   cur: null, stack: [], layers: [], cam: still(0), _live: new Set(), _pt: null,
 
   /** go('home'), go('levels', {game:'race'}, {replace:true, root:true}) */
-  async go(name, params = {}, { replace, root: isRoot, pop, tab } = {}) {
+  async go(name, params = {}, { replace, root: isRoot, pop, tab, yer } = {}) {
     const token = this._tk = {}; closeSheets(); this.closeLayers(); this._dragEnd?.(); boot(); const bar = dockBar(this), ti = isTab(name) ? tabOf(name) : -1; if (ti >= 0 && isTab(this.cur?.name)) bar.aim(ti);
     const busy = setTimeout(() => this._tk === token && root().classList.add('busy'), 280), quiet = () => { clearTimeout(busy); if (this._tk === token) root().classList.remove('busy'); };
     let mod = MODS.get(name); if (!mod) try { mod = await load(name); } catch (e) { quiet(); if (this._tk === token && isTab(this.cur?.name)) bar.aim(tabOf(this.cur.name)); throw e; } if (this._tk !== token) return quiet();
     const old = this.cur, both = old && ti >= 0 && isTab(old.name);
-    if (isRoot) this.stack = []; else if (old && !replace && old.name !== 'game') { if (both || tab) this.stack = name === 'home' ? [] : [{ name: 'home', params: {} }]; else this.stack.push({ name: old.name, params: old.params }); }
+    if (isRoot) this.stack = []; else if (old && !replace && old.name !== 'game') { if (both || tab) this.stack = name === 'home' ? [] : [{ name: 'home', params: {} }]; else this.stack.push({ name: old.name, params: old.params, yer: yerler(old.el) }); }
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur?.();
     this._retire(old, name); const cur = this._mount(name, params, mod); cur.origin = pop ? old?.origin : this._point();
-    let err; try { await Promise.race([cur.job, wait(450)]); if (!cur.dead) await painted(cur.el, both ? 110 : 170); } catch (e) { err = e; }
+    let err; try { await Promise.race([cur.job, wait(450)]); if (yer?.length && !cur.dead) yerineKoy(cur, yer); if (!cur.dead) await painted(cur.el, both ? 110 : 170); } catch (e) { err = e; }
     quiet(); if (cur.dead) { this._drop(cur); return cur.job; }
     if (err) { console.error(err); if (name !== 'home') { toast('Bu ekran açılamadı', { ic: 'triangle-alert' }); this.go('home', {}, { root: true }); } else this._show(cur, 'fade'); throw err; }
     this._show(cur, calm() ? 'fade' : both ? 'slide' : name === 'game' ? 'enter' : old?.name === 'game' ? 'leave' : !old ? 'first' : pop || (ti >= 0 && !isTab(old.name)) ? 'pop' : 'push', old); preload(); return cur.job;
@@ -105,12 +109,12 @@ export const app = {
 
   /** Geri: açık sayfa → katman → ekranın kendi onBack'i → yığın → çıkış */
   async back() {
-    const s = topSheet(); if (s) { if (!s.lock) s.close(); return; }
+    const s = topSheet(); if (s) { s.onBack ? s.onBack() : !s.lock && s.close(); return; }
     const l = this.layers[this.layers.length - 1]; if (l) return void (l.back ? l.back() : l.close());
     if (this.cur?.onBack && this.cur.onBack() !== false) return; const p = this.stack.pop();
-    if (p) { const st = this.stack.slice(), j = this.go(p.name, p.params, { replace: true, pop: true }); this.stack = st; await j; return; }
-    if (this.cur?.name !== 'home') return this.go('home', {}, { root: true, pop: true });
-    if (await confirmBox('Çıkmak istiyor musunuz?', 'Partnerin seni bekliyor olabilir.', { yes: 'Çık', no: 'Kal' })) exitApp();
+    if (p) { const st = this.stack.slice(), j = this.go(p.name, p.params, { replace: true, pop: true, yer: p.yer }); this.stack = st; await j; return; }
+    if (!['home', 'welcome'].includes(this.cur?.name)) return this.go('home', {}, { root: true, pop: true });
+    if (await confirmBox('Çıkmak istiyor musunuz?', this.cur?.name === 'welcome' ? 'Dilediğin an geri dön, burada olacağız.' : 'Partnerin seni bekliyor olabilir.', { yes: 'Çık', no: 'Kal' })) exitApp();
   },
 };
 

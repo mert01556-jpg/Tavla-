@@ -10,12 +10,12 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Yalnızca iki dosyayı paylaşır: uygulamanın kendi APK'sı ve önbellekteki paylaşım resmi. */
+/** Yalnızca iki dosyayı paylaşır: uygulamanın kendi APK'sı ve önbellekteki paylaşım resmi (paylas.png; JPEG ise paylas.jpg adıyla gider). */
 public class ShareProvider extends ContentProvider {
     static final String AUTH = "com.duo.kalptenkalbe.share";
     private File file(Uri u) { return "DUO-Kalpten-Kalbe.apk".equals(u.getLastPathSegment()) ? new File(getContext().getApplicationInfo().sourceDir) : new File(getContext().getCacheDir(), "paylas.png"); }
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri u) { return String.valueOf(u.getLastPathSegment()).endsWith(".apk") ? "application/vnd.android.package-archive" : "image/png"; }
+    @Override public String getType(Uri u) { String n = String.valueOf(u.getLastPathSegment()); return n.endsWith(".apk") ? "application/vnd.android.package-archive" : n.endsWith(".jpg") ? "image/jpeg" : "image/png"; }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException { return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY); }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         String[] cols = p != null ? p : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};

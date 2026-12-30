@@ -29,7 +29,7 @@ Açılış → masa → olay yeri, laboratuvar, sorgu (ikisi birlikte seçer) �
 
 ## Güven, yıldız, ipucu
 
-Güven 5. Yanlış kanıt, laboratuvarda ya da panoda ikinci yanlış, avukat, yanlış sebep/delil 1; yanlış kişi 2 götürür. İlk sıfırda müdür son uyarıyı verir (güven 2), ikincisinde dosya alınır; ilerleme silinmez, masadan sürer.
+Güven 5. Yanlış kanıt, laboratuvarda ya da panoda ikinci yanlış (panoda yanlış sayısı önceki denetime göre azaldıysa ceza yok), avukat, yanlış sebep/delil 1; yanlış kişi 2 götürür. İlk sıfırda müdür son uyarıyı verir (güven 2), ikincisinde dosya alınır; ilerleme silinmez, masadan sürer.
 
 Yıldız puanı: güven kaybı (≤1: 2, ≤3: 1), ipucu (≤2: 2, ≤5: 1), süre (≤hedef: 2, ≤1,6×hedef: 1). 5+ puan ve yanlış suçlama yoksa 3 yıldız; 3+ puan 2 yıldız; son uyarı alındıysa 1. İpucu üç kademelidir, kademeyi iki oyuncu ortak açar.
 

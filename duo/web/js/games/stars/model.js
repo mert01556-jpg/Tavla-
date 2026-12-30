@@ -91,6 +91,8 @@ export class Model extends Emitter {
   /** Partnerin kuyruklu yıldızı bir yıldıza yakınsa yakalama dokunuşu */
   incoming() { const f = this.fl[this.peer]; if (!f || !f.z.live || f.z.t < f.z.t0) return null; const P = this.world.pos(this.t); let j = -1, d = 9; for (const s of this.stars) { if (s.i === f.z.s) continue; const q = Math.hypot(P[s.i].x - f.z.x, P[s.i].y - f.z.y); if (q < d) { d = q; j = s.i; } } return { f, j, d }; }
   catch() { const n = this.incoming(); if (!n || n.d > EARLY) return null; const f = n.f, t = f4(this.t); if (f.z.lock && t < f.z.lock[1]) { this.emit('soft', 'lock'); return 'lock'; } this.s(this.role + '.p', [f.i, [...f.c.p, t]]); const z = this.fl[this.peer]?.z; if (z?.live) this.world.run(z, this.t + .009); const r = !z || !z.live ? 'ok' : z.lock && z.lock[2] === t ? 'early' : 'shut'; this.emit('tapped', r, n.j); return r; }
+  /** Söndüğü ana dek kimsenin dokunmadığı bir hedef halkasından geçti mi? → yıldız no ya da -1 (nişan doğruydu, yakalayan kaçırdı) */
+  passed(f) { if (f.c.p.length || this.bx?.open) return -1; const z = this.world.probe(f.c.s, f.c.vx, f.c.vy, f.c.t0, { k: f.c.k, until: f.z.te - f.c.t0 }); for (const e of this.left) { const j = e.a === z.s ? e.b : e.b === z.s ? e.a : -1; if (j >= 0 && z.near[j][0] < (this.world.rc[j] * .8) ** 2) return j; } return -1; }
   // ---------- meteorlar ----------
   /** Düşmekte olan meteorlar: [{id, o, e, u, x, y}] */
   meteors(t = this.t) {
@@ -127,7 +129,7 @@ export class Model extends Emitter {
   _end(e, t) { this.s('e', { ...e, t: f2(t), c: f2(this.clockAt(t)) }); }
   _ck(k) { this.ctx.shared.set('ck', { n: this.n, l: [...this.done.keys()], e: Math.max(this.light, this.left.length * 2 + 6), k }); this.emit('ck'); }
   _commit(f) {
-    const z = f.z, r = f.by, free = !!this.bx?.open || z.j === -2; let ref = free ? 2 : 0, ch = 0, ei = -1, why = z.why || ''; if (z.j === -2) { ei = -2; } else if (z.j >= 0) { const e = this.edge(z.s, z.j); if (!e) { why = 'yanlis'; } else if (this.done.has(e.i)) { ei = e.i; why = 'zaten'; ref = Math.max(ref, 1); } else { ei = e.i; ch = z.te - this.chainT < CHAIN ? this.chain + 1 : 1; ref = Math.max(ref, z.q + (ch >= 3 && !free ? 1 : 0)); } }
+    const z = f.z, r = f.by, free = !!this.bx?.open || z.j === -2; let ref = free ? 2 : 0, ch = 0, ei = -1, why = z.why || ''; if (why && this.passed(f) >= 0) why = 'dokunma'; if (z.j === -2) { ei = -2; } else if (z.j >= 0) { const e = this.edge(z.s, z.j); if (!e) { why = 'yanlis'; } else if (this.done.has(e.i)) { ei = e.i; why = 'zaten'; ref = Math.max(ref, 1); } else { ei = e.i; ch = z.te - this.chainT < CHAIN ? this.chain + 1 : 1; ref = Math.max(ref, z.q + (ch >= 3 && !free ? 1 : 0)); } }
     this.s('r', [...this.res, [r, f.i, z.j, z.q, f2(z.te), why, ref, ch, ei]]);
   }
   _boss(t) {

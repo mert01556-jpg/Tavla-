@@ -48,7 +48,7 @@ export default {
       izler: [{ iz: 'ayak', ad: 'Islak ayak izi', delil: 'd_ayak' }, { iz: 'leke', ad: 'Su halkası', delil: 'd_su' }] },
     { id: 'l1', t: 'lab', tip: 'otopsi', gerek: ['s1'], zor: 2, ad: 'Rıza Bey’in saati', ortam: 20, kalin: true, bulunma: '01.30', olum: '23.30', sonuc: { m: '23.30! Cam 01.10’da kırıldı. Demek ki alarm çaldığında Rıza Bey çoktan ölmüştü.', delil: 'r_otopsi' } },
     { id: 'l2', t: 'lab', tip: 'sifre', gerek: ['s1'], zor: 2, ad: 'Alarm notu', kelime: 'MEHTAP', sonuc: { m: 'Alarm kodu buymuş. Meral, Serhat ve Kerem’den başka bilen yok.', delil: 'r_sifre' } },
-    { id: 'l3', t: 'lab', tip: 'ayakizi', gerek: ['s1'], zor: 2, ad: 'Islak iz', kisiler: ['ece', 'meral', 'serhat', 'kerem'], dogru: 'ece', sonuc: { m: 'İz Ece Naz’a ait. Camdan önce salona girmiş. Neden söylemedi?', delil: 'r_iz' } },
+    { id: 'l3', t: 'lab', tip: 'ayakizi', gerek: ['s1'], zor: 2, ad: 'Islak iz', kisiler: ['ece', 'meral', 'serhat', 'kerem'], dogru: 'ece', numara: { ece: 36, meral: 38, serhat: 43, kerem: 42 }, sonuc: { m: 'İz Ece Naz’a ait. Camdan önce salona girmiş. Neden söylemedi?', delil: 'r_iz' } },
     { id: 'q1', t: 'sorgu', kisi: 'ece', gerek: ['l3'], sabir: 6, taban: 86, yuz: 'uzgun',
       giris: 'Ece Naz sandalyeye bir kuş gibi kondu. Pointleri çantasında, uçları hâlâ nemli.',
       profil: ['Çekingen ama gözünden bir şey kaçmaz.', 'Kendini suçlu sanıyor. Rahatlatın, anlatır.'],

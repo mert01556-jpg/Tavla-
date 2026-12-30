@@ -69,7 +69,7 @@ export const yarim = new (class {
   }
   _onunOk(x) {
     if (!x?.id || this.bitenler.includes(x.id)) return x?.id && session.send('y:yok', { id: x.id }); if (this.teklif && this.teklif.id !== x.id) return; this.o ||= { id: x.id, game: x.game, at: x.at }; this.onunOku = x; if (this.ben) return this._basla();
-    if (this.sayfa) this.sayfa.ciz(); else if (!this.bos) toast(`${kim()} yarım kalan ${gameById(x.game)?.title || 'oyun'} için seni bekliyor`, { ic: 'play', ms: 4200 });
+    if (this.sayfa) this.sayfa.ciz(); else if (this.bos) this.sinirla = Math.min(this.sinirla, Date.now() + 1500); else toast(`${kim()} yarım kalan ${gameById(x.game)?.title || 'oyun'} için seni bekliyor`, { ic: 'play', ms: 4200 });
   }
   /** Ben devam etmek istiyorum */
   tamam() { const k = this.teklif; if (!k || this.ben || !session.online) return; this.ben = true; const s = this.kayit; session.send('y:ok', { id: k.id, game: k.game, at: k.at, ...(s && s.id === k.id ? { level: s.level, params: s.params, seed: s.seed, gt: s.gt, shared: s.shared } : {}) }); if (this.onunOku) this._basla(); else this.sayfa?.ciz(); }
@@ -89,7 +89,7 @@ export const yarim = new (class {
       yazi.textContent = this.ben ? `${ek(kim(), 'i')} bekliyoruz. O da “Devam edelim” deyince başlıyor.` : this.onunOku ? `${kim()} devam etmek istiyor! ${g.title} ${once(k.at)} yarım kalmıştı.` : `${g.title}, ${once(k.at)} yarım kaldı. İkiniz de buradasınız: kaldığınız yerden sürsün mü?`;
       kap.replaceChildren(...(this.ben ? [] : [btn('Devam edelim', () => this.tamam(), { cls: 'primary block', ic: 'play' })]), btn(this.ben ? 'Vazgeç' : 'Bırakalım, kalsın', () => this.birak(), { cls: 'ghost block', sfx: 'back' }));
     };
-    s.api = sheet(() => [ust, h('h3', { style: { textAlign: 'center' } }, 'Yarım kalan oyununuz var'), yazi, kap], { mid: true, lock: true, cls: 'yarim', onClose: () => { if (this.sayfa === s) { this.sayfa = null; this.sinirla = Date.now() + 1500; } } }); s.ciz(); audio.sfx('magic', { vol: .7 }); haptic([14, 60, 14]);
+    s.api = sheet(() => [ust, h('h3', { style: { textAlign: 'center' } }, 'Yarım kalan oyununuz var'), yazi, kap], { mid: true, lock: true, cls: 'yarim', onBack: () => { s.api.close(); this.sinirla = Date.now() + 3e5; toast('Oyununuz saklı, birazdan yeniden sorarız', { ic: 'clock' }); }, onClose: () => { if (this.sayfa === s) { this.sayfa = null; this.sinirla = Date.now() + 1500; } } }); s.ciz(); audio.sfx('magic', { vol: .7 }); haptic([14, 60, 14]);
   }
 })();
 globalThis.__duo.yarim = yarim;

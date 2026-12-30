@@ -42,7 +42,7 @@ Seçenek açıkken (varsayılan) ortadaki küp elin çarpanını gösterir.
 Puanlar 6, 10 ya da 20'den **geri sayar**: puanı sıfıra inen kaybeder. Gösterge ve yanlış bitiş cezası kimseyi 1'in altına indirmez; maç yalnız bitişle biter. “Tek el”de ilk biten kazanır, berabere elde bir el daha oynanır. Kararı kurucu verir, el sonu panelinden 4,3 sn sonra `ctx.finish({winner, points, rounds, stats})` çağırır. Pes edilirse kabuk `skor()` ile kalan puanları alır.
 
 ## Yardım
-| | Açık | Kapalı |
+| | Yardımlı | Yardımsız |
 |---|---|---|
 | Gruplar | altındaki çıta altın renginde parlar | işaret yok |
 | Bitişe kalan | ıstakanın üstünde “Bitişe 3 taş”; yaklaşınca şerit sıçrar | yazmaz |

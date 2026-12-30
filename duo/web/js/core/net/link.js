@@ -50,7 +50,7 @@ export class Link extends Emitter {
     if (!this.peer) { if (t - (this._lh || 0) > 1500) this._hello(); return; }
     const rtc = this.rtcUp, gap = rtc || this.dev ? 30 : 110, since = t - (rtc ? this.lastTx : this.lastRelayTx);
     const rto = Math.max(rtc ? 130 : 450, this.rtt * 1.8 + 40);
-    const need = flush && this.unacked.some(q => !q[3]) || Object.values(this.eph).some(e => e.left > 0) || this.unacked.some(q => t - q[3] > rto) || this._ackDue || since > 700;
+    const need = flush && this.unacked.some(q => !q[3]) || Object.values(this.eph).some(e => e.left > 0) || this.unacked.some(q => t - q[3] > rto) || this._ackDue || since > (rtc && this.connected && (this.quiet > 900 || t - this._wr < 1500) ? 250 : 700); // karşı taraf susunca sık yokla: kısa kesintiden sonra ilk çerçeve hemen geçsin, kopma sanılmasın
     if (!need || since < (flush ? (rtc || this.dev ? 0 : 60) : gap - 4)) return;
     const f = { i: this.sid, f: this.peer, n: ++this.fn, a: this.rxSeq, p: Math.round(t * 100) / 100 };
     if (rtc && this.dcQuiet > 1300) f.w = 1; // “seni doğrudan yoldan duymuyorum, yedekten de yolla”
@@ -78,7 +78,7 @@ export class Link extends Emitter {
   /** Çerçeveler sustu: ağdan hiç paket geliyor mu? Sağlam hatta ICE yoklaması ve ses, karşı sayfa donsa bile ~2,5 sn'de bir paket getirir. */
   async _probe() {
     const t = mono(), pc = this.pc; if (!pc || t - (this._pb || 0) < 300) return; this._pb = t; let last = 0; try { (await pc.getStats()).forEach(r => { if (r.type === 'candidate-pair' && r.lastPacketReceivedTimestamp > last) last = r.lastPacketReceivedTimestamp; }); } catch { return; }
-    this._netDead = pc === this.pc && last && t - last > 2900 && this.quiet > 2500 ? pc : null;
+    this._netDead = pc === this.pc && last && t - last > 3600 && this.quiet > 2500 ? pc : null;
   }
   _rtcDead() { if (!this.rtcUp) return; this.rtcUp = false; this.dcQuiet = 0; this.emit('rtc', false); this._restart(); }
   async _relay(s, all) { if (!this.room) return; const c = await this.room.seal(s); for (const ch of this.channels) if ((ch.relay || all) && !this.closed) ch.send(c); }

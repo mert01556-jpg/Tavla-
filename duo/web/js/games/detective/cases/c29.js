@@ -59,7 +59,7 @@ export default {
     { id: 's3', t: 'sahne', ad: 'Hastane koridoru', sahne: 'hastane', gerek: ['l1'], giris: 'Gece nöbeti. Koridor bomboş, zemin ıslak. İlaç dolabının anahtarı iki kişide.', dolgu: 7, kalabalik: 6, ozel: 3, olmasin: ['siringa', 'ilac_sisesi', 'hap'],
       esyalar: [{ i: 'ajanda', delil: 'd_sayim', ad: 'İlaç sayım defteri' }, { i: 'lokum', delil: 'd_kutu', ad: 'Yuvalı lokum kutusu' }, { i: 'recete', delil: 'd_ameliyat', ad: 'Ameliyat kaydı', gor: 'A' }],
       izler: [{ iz: 'parmak', ad: 'Dolaptaki iz' }] },
-    { id: 'l3', t: 'lab', tip: 'ayakizi', gerek: ['s2', 's3'], zor: 3, ad: 'Koridordaki iz', kisiler: ['gizem', 'pelin', 'ayla', 'satilmis', 'harun'], dogru: 'gizem', sonuc: { m: 'Hastane terliği, Gizem Onat. Belki yalnız çiçek suluyordu. Ama cam tozunun üstünde mi?', delil: 'r_iz' } },
+    { id: 'l3', t: 'lab', tip: 'ayakizi', gerek: ['s2', 's3'], zor: 3, ad: 'Koridordaki iz', kisiler: ['gizem', 'pelin', 'ayla', 'satilmis', 'harun'], dogru: 'gizem', numara: { gizem: 38, pelin: 37, ayla: 38, satilmis: 43, harun: 44 }, sonuc: { m: 'Hastane terliği, Gizem Onat. Belki yalnız çiçek suluyordu. Ama cam tozunun üstünde mi?', delil: 'r_iz' } },
     { id: 'q1', t: 'sorgu', kisi: 'pelin', gerek: ['s1'], sabir: 7, taban: 86, yuz: 'uzgun',
       giris: 'Pelin Taş çantasını kucağına bastırdı. İçinde altmış yazılı kâğıdı ve bir düğün davetiyesi var.',
       profil: ['Kelimeleri düzeltir, duygularını düzeltemez.', 'Aşağılanmaktan korkuyor. Bilmediğiniz bir şeyi biliyor.'],

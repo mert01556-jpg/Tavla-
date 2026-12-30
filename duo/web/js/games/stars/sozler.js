@@ -3,6 +3,7 @@ export const SOZLER = {
   kusursuz: { ben: ['Tam kalbinden yakaladım', 'Eldivenle doğmuşum ben', 'Gözüm kapalı tutarım seni', 'Işığın bana koşuyor {ad}', '!Sen at, gerisini usta halleder'], o: ['Ellerine sağlık, tam isabet', 'Bu nasıl refleks {ad}?', 'Kalbimi de böyle yakaladın', 'Tuttun ya, akşama tatlı benden', '!Pası böyle verince herkes tutar'] },
   zincir: { ben: ['Bizi kim durdurur?', 'Gökte trafik bizden sorulur', 'Nefes alma, devam {ad}', 'Bu zincir kopmaz', '!Bana ayak uydurabiliyorsun demek'], o: ['Aynı kalp, aynı ritim', 'Işık hızında çift!', 'Seninle seri bozulmaz', 'Sakın bırakma elimi', '!Hızını ben ayarlıyorum, bil'] },
   kacti: { ben: ['Yıldız kaydı, dilek tut', 'Uzaylılara selam yolladım', 'Isınma atışıydı o', 'Gökyüzü çok büyükmüş', '!Hedefi yanlış tarif ettin'], o: ['Neptün teşekkür etti {ad}', 'Nişan kursu veriyorum, bedava', 'Güzel uçtu, hakkını yemeyelim', 'Bir dahaki kesin senin', '!Gözlük mü alsak sana?'] },
+  dokunma: { ben: ['Dalmışım, sana bakıyordum', 'Gözümü kırptım, kaçtı', 'Çok güzel geçti, seyrettim', 'Bir daha at, bu sefer söz', '!Geliyorum diye bağırsaydın'], o: ['Üstünden geçti {ad}!', 'Kapıya kadar getirdim, açmadın', 'Bir dokunuş yeterdi', 'El sallamadın bile ışığıma', '!Uyuyan güzel, uyan!'] },
   erken: { ben: ['Heyecandan atıldım', 'Sana koşarken takıldım', 'Parmağım benden hızlı', 'Prova diyelim buna', '!Yavaş atarsan böyle olur'], o: ['Acele etme, kaçmıyorum', 'Bekle beni, geliyorum', 'Sabır {ad}, sabır', 'Randevuya da böyle erken gelsen', '!Refleks mi o, tik mi?'] },
   gezegen: { ben: ['Gezegene selam verdim', 'Çekimine kapıldım, suç mu?', 'O gezegen kendi atladı', 'Rayı ben mi çektim oraya?', '!Gezegeni çekmek senin işindi'], o: ['Gezegen de seni seviyor', 'İniş başarılı kaptan', 'Tabela mı assak oraya?', 'Krater adını sen koy {ad}', '!Koca gezegeni de mi görmedin?'] },
   delik: { ben: ['Karanlık tarafa geçtim', 'Kara delik ikramı kaptı', 'Geri gelirse haber verin', 'Biraz fazla yaklaştım', '!Bana delik var demedin!'], o: ['Elveda güzel ışık', 'Oradan dönüş yok {ad}', 'Çorap tekleri de orada', 'Ben sana yaklaşma dedim', '!Süpürgeye tuttun ışığı'] },
@@ -61,6 +62,7 @@ export const NEDEN = {
   ay: 'Işık # kez aya çarptı. Ayları atıştan önce yoldan çekin.',
   golge: 'Gölge # ışık yuttu. O geçerken bekleyin.',
   kacti: '# ışık yıldızı kaçırdı. Soluk iz son atışınızı gösterir, ona göre düzeltin.',
+  dokunma: 'Işık # kez yıldızın halkasından geçti, dokunan olmadı. Halka kapanırken göğe dokunup yakalayın.',
   yanlis: 'Işık # kez yanlış yıldızda yakalandı. Kesikli çizgiyi izleyin.',
 };
 export const KAYIP = {

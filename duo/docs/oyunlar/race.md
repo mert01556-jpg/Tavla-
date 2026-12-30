@@ -38,7 +38,7 @@ Her telefon yalnız kendi aracını hesaplar; rakip, pist eğrisi üzerinde öng
 | Kanal | Yazan | İçerik |
 |---|---|---|
 | `state 'c'` | iki taraf | `[yarış, saat, s, x, hız, yanal hız, yükseklik, bayraklar]` |
-| darbe iletisi | vuran | yarış, kimlik, tür, yön, şiddet, döndürme. Vuran anında görür, yiyen kendi aracına uygular; kimlik ikinci kez işlenmez |
+| darbe iletisi | vuran | yarış, kimlik, tür, yön, şiddet, döndürme. Vuran anında görür, yiyen kendi aracına uygular; kimlik ikinci kez işlenmez. Kimlik sayacı her açılışta rastgele bir yerden başlar: yarış ortasında uygulamasını yeniden açanın darbe ve tuzakları “görülmüş” sayılmaz |
 | `fx`, tuzak iletileri | iki taraf | dönme, duvar, tuzak kullanımı, kalkan |
 | `shared A.f<n>`, `B.f<n>` | sahibi | bitiş süreleri |
 | `shared res` | kurucu | yarış sonuçları; iki ekran da buradan okur |

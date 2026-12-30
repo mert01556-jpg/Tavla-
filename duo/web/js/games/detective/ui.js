@@ -19,8 +19,8 @@ export const kucuk = (ad, tam) => h('img', { src: KUC + ad + '.webp', alt: '', d
 export const yuzK = (M, id) => kucuk('p-' + id, M.people[id]?.img.normal), sahneK = (M, id) => kucuk(id, M.scenes[id]?.img);
 export const itemImg = (M, id, big) => { const m = M.items[id]; return m ? (big && m.close) || m.img : ''; };
 export const tl = s => s.toLocaleLowerCase('tr-TR');
-/** İsimleri yerine koy: {A} {B} {ben} {o} ve ekli {A.in} {o.e} */
-export const doldur = (X, s) => String(s).replace(/\{(A|B|ben|o)(?:\.(in|i|e|le|de|den))?\}/g, (_, k, t) => { const r = k === 'ben' ? X.role : k === 'o' ? X.other : k; return t ? X.ek(r, t) : X.N[r]; });
+/** İsimleri yerine koy: {A} {B} {ben} {o} ve ekli {A.in} {o.e}. kim: {ben} kim olsun (sorguda soruyu soran) */
+export const doldur = (X, s, kim = X.role) => String(s).replace(/\{(A|B|ben|o)(?:\.(in|i|e|le|de|den))?\}/g, (_, k, t) => { const r = k === 'ben' ? kim : k === 'o' ? (kim === 'A' ? 'B' : 'A') : k; return t ? X.ek(r, t) : X.N[r]; });
 
 /** Dosyadaki eski fotoğraflar: sahne + kişilerden sepya bir baskı üretir (delil.foto = { sahne, kes:[x,y,genişlik], kisi:[ad], kazi:sıra, renk }) */
 const fotolar = new Map();

@@ -23,7 +23,7 @@ export default {
       model: m, view: v, preload: () => v.preload(),
       start({ resumed } = {}) { if (!music) { music = true; ctx.audio.music?.('sky', { vol: .62 }); } if (m.complete) v.finale(0, 0, resumed || ctx.resumed); else if (m.end) v.lose(m.end); else if (!resumed) v.intro(); },
       pause(why) { auto?.stop(); v.release(); if (why === 'end') { v.at.kapat(); v.el.fin.hidden = v.el.fail.hidden = true; v.hud.style.visibility = 'hidden'; } }, resume() {}, destroy() { clearInterval(tm); auto?.destroy(); m.destroy(); v.destroy(); },
-      test: { autoplay(on = true, opt = {}) { auto?.destroy(); auto = on ? new Auto(m, { skill: 'usta', budget: 6, ...opt }) : null; clearInterval(tm); if (on) tm = setInterval(() => { if (!ctx.running) return; if (m.complete && !v.el.fin.hidden && !S.get(m.role + '.ok')) v.el.ok.click(); else if (m.end && !m.end.w && !v.el.fail.hidden && m.auth) m.retry(true); }, 600); } },
+      test: { autoplay(on = true, opt = {}) { auto?.destroy(); auto = on ? new Auto(m, { skill: 'usta', budget: 6, ...opt }) : null; clearInterval(tm); if (on) tm = setInterval(() => { if (!ctx.running) return; if (ctx.solo) ctx.send('el', 1); if (m.complete && !v.el.fin.hidden && !S.get(m.role + '.ok')) v.el.ok.click(); else if (m.end && !m.end.w && !v.el.fail.hidden && m.auth) m.retry(true); }, 600); } },
     };
   },
   /** Tek başına oynarken partner: kendi modelini kurar, yalnız kendi gördüğüyle oynar */

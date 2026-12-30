@@ -13,11 +13,10 @@ export const series = game => { const p = game ? `vw/${game}/` : 'vw/', q = k =>
 /** Son kapışmalar, yeniden eskiye: [{g: oyun, w: 'A'|'B'|null, p: {A,B}, at}] */
 export const recentDuels = () => store.get('vlog', []);
 function onDuelResult(d, r) {
-  const day = dayKey(), first = !store.count('plays/' + d.game), lvBefore = store.level.level; let hearts = 28 + (first ? 25 : 0); if (d.solo) hearts = Math.ceil(hearts / 2);
+  const day = dayKey(), gt = d.gt ?? 60, kisa = gt < (r.extra?.pes ? 90 : 12), first = !kisa && !store.count('plays/' + d.game), lvBefore = store.level.level; let hearts = kisa ? 2 : 28 + (first ? 25 : 0); if (d.solo) hearts = Math.ceil(hearts / 2); // kisa: oynanmadan pes edilen maç; hanede sayılır ama ödül, görev ve madalya kazandırmaz
   if (d.solo || session.isHost) {
-    store.earn(hearts); store.inc('plays'); store.inc('plays/' + d.game); if (r.win) store.inc('wins'); store.inc('min', Math.max(1, Math.round((d.gt || 60) / 60))); store.inc(`day/${day}/n`); store.inc(`day/${day}/g/${d.game}`); store.inc(`day/${day}/hearts`, hearts); store.inc(`day/${day}/duel`);
-    if (!d.solo) { const w = r.winner || 'draw'; store.inc('duo'); store.inc(`vw/${d.game}/${w}`); store.inc('vw/' + w); store.set('vlog', [{ g: d.game, w: r.winner, p: r.points, at: Date.now() }, ...recentDuels()].slice(0, 30)); }
-    touchStreak();
+    store.earn(hearts); store.inc(`day/${day}/hearts`, hearts); if (!kisa) { store.inc('plays'); store.inc('plays/' + d.game); store.inc('min', Math.max(1, Math.round(gt / 60))); store.inc(`day/${day}/n`); store.inc(`day/${day}/g/${d.game}`); store.inc(`day/${day}/duel`); if (!d.solo) store.inc('duo'); touchStreak(); }
+    if (!d.solo) { const w = r.winner || 'draw'; store.inc(`vw/${d.game}/${w}`); store.inc('vw/' + w); store.set('vlog', [{ g: d.game, w: r.winner, p: r.points, at: Date.now() }, ...recentDuels()].slice(0, 30)); }
   }
   return { hearts, first, newStars: 0, record: false, prevStars: 0, levelBefore: lvBefore };
 }

@@ -133,14 +133,16 @@ export class Core {
     if (t - (this.hT || 0) > .5) { this.hT = t; const h = [this.sc, this.combo, Math.round(this.m), this.hot ? 1 : 0, this.stat, this.best, this.bossHit]; const j = JSON.stringify(h); if (j !== this.hJ) { this.hJ = j; s.set('h', JSON.parse(j)); } } if (t - (this.sT || 0) > 4) { this.sT = t; this.save(); }
     if (this.vs) { if (this.lt > goalLt + .9) this.roundEnd(); return; }
     if (L.boss && this.bossHit >= L.boss.hp) return this.close_({ win: 1, boss: 1, t }); if (this.lt >= goalLt && !(a.limp || b.limp)) { if (L.boss) { const hp = r.hp - 1; this.save(); if (hp <= 0) return this.close_({ win: 0, kac: 1, t }); const f = L.ents.find(e => e.boss && !this.st.cut.has(e.id)); let c = 0; while (c + 1 < L.cps.length && L.cps[c + 1] < f.x - 60) c++; return s.set('run', { n: r.n + 1, cp: c, hp, t0: t + 1.6, tur: 1 }); } if (!a.limp && !b.limp) return this.close_({ win: 1, t }); }
-    const late = q => q.limp && t - q.tl > SAVE + (q === b ? .15 : .4); if (a.limp && b.limp ? t - Math.max(a.tl, b.tl) > .8 : late(a) || late(b)) { const hp = r.hp - 1; this.save(); if (hp <= 0) return this.close_({ win: 0, t }); const run = { n: r.n + 1, cp: this.cpNow(), hp, t0: t + 1.15 }; s.set('run', run); }
+    const late = q => q.limp && t - q.tl > SAVE + (q === b ? .15 : .4); if (a.limp && b.limp ? t - Math.max(a.tl, b.tl) > .8 : late(a) || late(b)) { const hp = r.hp - 1; this.save(); if (hp <= 0) return this.close_({ win: 0, t }); const run = { n: r.n + 1, cp: this.cpNow(), hp, t0: t + 1.15, m: this.enUzak }; s.set('run', run); }
   }
   close_(e) { if (this.over) return; this.save(); this.c.shared.set('end', e); this.ending(e); }
   ending(e) { if (this.over) return; this.over = e; this.me.hold = false; if (e.win) { this.idleTo = 1e12; for (const b of [this.me, this.peer]) { b.idle = 1; b.limp = 0; b.vy = Math.min(b.vy, -60); } } this.emit('end', e); if (this.host && e.vs) return this.c.after(1200, () => this.onFinish?.({ vs: 1, rs: this.rs.length ? this.rs : this.c.shared.get('rs', []) })); if (this.host) this.c.after(e.boss ? 3600 : e.win ? 2100 : 1700, () => this.finish(e)); }
   get meters() { return Math.max(0, Math.round(this.cam / METER)); }
+  /** Sonsuzda bu uçuşta varılan en uzak yer: fenerden yeniden kalkmak onu geri almaz */
+  get enUzak() { return Math.max(this.run?.m || 0, this.meters); }
   finish(e) {
     const { stat: S, L } = this, all = L.ents.reduce((n, x) => n + (x.k === 'orb' && x.x < this.cam + 80), 0) || 1, pct = Math.min(100, Math.round((S.A.orb + S.B.orb) / all * 100)), falls = S.A.fall + S.B.fall, cuts = this.st.cut.size, locks = L.ents.filter(x => x.k === 'lock' && x.x < this.cam).length || 1, sync = clamp(Math.round(48 + 26 * Math.min(1, cuts / locks) + 26 * (this.held.all ? this.held.same / this.held.all : .5) - falls * 2.5), 5, 100);
-    this.onFinish?.({ e, pct, falls, sync, sc: this.sc, stat: S, best: this.best, lost: this.lives - this.run.hp, meters: this.meters, cuts });
+    this.onFinish?.({ e, pct, falls, sync, sc: this.sc, stat: S, best: this.best, lost: this.lives - this.run.hp, meters: this.enUzak, cuts });
   }
   roundEnd() { if (this.roundN === this.run.n) return; this.roundN = this.run.n; const p = this.points(), rs = [...this.rs, p]; this.rs = rs; this.c.shared.set('rs', rs); const w = x => rs.filter(q => q[x] > q[x === 'A' ? 'B' : 'A']).length, need = (this.rounds / 2 | 0) + 1, done = rs.length >= this.rounds || w('A') >= need || w('B') >= need; this.emit('round', { p, rs, done }); if (done) { this.over = { vs: 1 }; this.c.shared.set('end', { vs: 1 }); this.c.after(3000, () => this.onFinish?.({ vs: 1, rs })); } else this.c.shared.set('run', { n: this.run.n + 1, cp: 0, hp: 0, t0: this.time + 5.2 }); }
 

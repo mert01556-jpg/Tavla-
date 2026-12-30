@@ -14,7 +14,7 @@ Her çizgi **iki kişinin hamlesiyle** kazanılır:
 
 **Nokta gösterme:** atacak yıldızı olmayan oyuncu göğün boş bir yerine dokunursa iki telefonda da 9 sn'lik bir nişan işareti yanar (“buraya at”). Sis ve kapı bölümlerinde konuşmayı somutlaştırır.
 
-**Kaybetme:** ışık biter ya da şafak söker (tutulmada gölge göğü örter). Panelden baştan ya da yarı yol kaydından (tutulmada son evreden) hemen yeniden denenir; kayıttan devam en çok 2 yıldız verir. Panel ışığı en çok neyin götürdüğünü söyler (`model.worst`, `NEDEN`); bir iki çizgi kaldıysa bunu vurgular.
+**Kaybetme:** ışık biter ya da şafak söker (tutulmada gölge göğü örter). Panelden baştan ya da yarı yol kaydından (tutulmada son evreden) hemen yeniden denenir; kayıttan devam en çok 2 yıldız verir. Panel ışığı en çok neyin götürdüğünü söyler (`model.worst`, `NEDEN`); bir iki çizgi kaldıysa bunu vurgular. Nişanı doğru olduğu hâlde kimsenin dokunmadığı ışık “kaçtı” sayılmaz: nedeni `dokunma` olur (“Dokunan olmadı”), atana suç yazılmaz.
 **Yıldızlar:** bitirmek 1, hedef kadar ışık artırmak +1, hedef sürenin altında kalmak +1.
 
 ## Mekanikler ve geldikleri bölüm
@@ -41,7 +41,7 @@ Her çizgi **iki kişinin hamlesiyle** kazanılır:
 ## Dosyalar
 - `world.js` fizik (sabit adım 1/120 sn, belirlenimci), `model.js` kurallar ve ağ, `setup.js` bölüm kurulumu, `levels.js` bölüm tablosu, `maps.js` pişmiş haritalar (elle düzenleme)
 - `scene.js` ortak sahne (gök, halka, final kartı, anı resmi), `view.js` oyun görünümü ve girdi, `free.js` serbest gök, `gfx.js` + `assets/games/stars/nesne` sprite'lar (Blender ile kendi üretimimiz)
-- `auto.js` otomatik oyuncu (bot, test, ölçüm), `sozler.js` atışma sözleri (16 an), tanıtım kartları (`YENI`, role göre metin `SANA`), kayıp nedenleri, `menu.js` bölüm ekranı ve atlas
+- `auto.js` otomatik oyuncu (bot, test, ölçüm), `sozler.js` atışma sözleri (16 an), tanıtım kartları (`YENI`, role göre metin `SANA`), kayıp nedenleri, `menu.js` bölüm ekranı ve atlas Tek kişilik oyunda bot, insan göğe dokunmadan (`el`) atış yapmaz ve kendi her atışından sonra yeniden dokunuş bekler; ortak ışık okurken boşa gitmez.
 - `dev/` yalnız geliştirme: `uret.mjs` harita üreticisi, `coz.mjs` çözücü, `sim.mjs` başsız ikili oyun, `kalibre.mjs` zorluk ayarı
 
 ## Ağ modeli

@@ -40,7 +40,7 @@ export function drawFace(el, L, i, o = {}) {
   if (c.type === 'm') { big = c.duel === 'tap' && L.winner(i) == null && L.duelStart(i) != null ? 17 : 23; const s = duelView(L, i, c, fresh); if (s) body.append(s); }
   if (c.tag) ft.append(h('span', icon(c.tag === 'yanyana' ? 'users' : 'smartphone', 15), c.tag === 'yanyana' ? 'Yan yana' : 'Uzaktan da olur'));
   kids.push(body, ft); if (L.plan.slots[i] === 'q' && b.rate) kids.push(h('i.sd-stamp', { class: fresh.has('rate') ? 'in' : '' }, seal('h' + b.rate)));
-  if (L.rec(i, 'A').fav || L.rec(i, 'B').fav) kids[2].style.visibility = 'hidden', kids.push(h('i.sd-rib', { class: fresh.has('fav') ? 'in' : '' })); el.replaceChildren(...kids);
+  if (L.rec(i, 'A').fav || L.rec(i, 'B').fav) kids[1].lastChild.style.visibility = 'hidden' /* şerit derinlik işaretinin üstüne geliyor */, kids.push(h('i.sd-rib', { class: fresh.has('fav') ? 'in' : '' })); el.replaceChildren(...kids);
   const only = !body.children[1]; body.classList.toggle('only', only); fitBody(body, q, big);
   el.classList.toggle('dense', body.scrollHeight > body.clientHeight - 24 || (body.lastChild.offsetTop + body.lastChild.offsetHeight > body.offsetTop + body.clientHeight - 34)); // mühür yazının üstüne binmesin
   const an = body.querySelector('.sd-an, .sd-two'); if (an && body.scrollHeight > body.clientHeight + 1) { an.classList.add('scr'); if (fresh.has('q') || fresh.has('fa')) requestAnimationFrame(() => an.scrollTo({ top: 1e4, behavior: 'smooth' })); else an.scrollTop = top; } // çok uzun cevap: okunaklı kalsın, kartın içinde kaysın
@@ -50,7 +50,7 @@ function fitBody(body, q, big) {
   const hs = [...body.querySelectorAll('.sd-hand')], over = () => body.scrollHeight > body.clientHeight + 1 || q.scrollWidth > q.clientWidth + 1, B = e => e.classList.contains('rB') ? .8 : 1; let s = big, k = 27; q.style.overflowWrap = 'normal'; // uzun sözcük ortadan bölünmesin, yazı küçülsün
   const set = () => { q.style.fontSize = s + 'px'; for (const e of hs) e.style.fontSize = k * B(e) + 'px'; }; set();
   const yz = ['500 29px SdT', q.textContent]; if (!q.dataset.f && document.fonts && !document.fonts.check(...yz)) { q.dataset.f = 1; document.fonts.load(...yz).then(() => q.isConnected && fitBody(body, q, big)); } // el yazısı geç gelirse ölçü yeniden alınır
-  for (let n = 0; n < 40 && over(); n++) { if (k > 21 && hs.length && (k > s || s <= 16)) k--; else if (s > 15) s--; else if (k > 20 && hs.length) k--; else break; set(); } q.style.overflowWrap = '';
+  for (let n = 0; n < 40 && over(); n++) { if (k > 21 && hs.length && (k > s || s <= 16)) k--; else if (s > 15) s--; else if (k > 20 && hs.length) k--; else break; set(); } q.style.overflowWrap = q.scrollWidth > q.clientWidth + 1 ? '' : 'normal'; // bir pikselden az taşma da sözcüğü böldürmesin
 }
 function duelView(L, i, c, fresh) {
   const w = L.winner(i), a = L.rec(i, 'A').du, b = L.rec(i, 'B').du; let mid;

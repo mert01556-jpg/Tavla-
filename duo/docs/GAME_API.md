@@ -49,7 +49,7 @@ export default {
 | `time()` | **ortak oyun saati** (sn, iki telefonda <30 ms fark; duraklatmada durur; kopma sonrası birkaç sn geri sarabilir) |
 | `now()` | ortak duvar saati (ms) |
 | `running` | oyun akıyor mu |
-| `loop((dt,time)=>…, {always})` | RAF; yalnız oyun akarken (always: her zaman) |
+| `loop((dt,time)=>…, {always})` | RAF; yalnız oyun akarken (always: duraklatmada da; sonuç ekranı oturunca, bitişten 1,6 sn sonra, o da durur) |
 | `after(ms,fn)`, `every(ms,fn)` | duraklatmaya uyan zamanlayıcı; iptal fonksiyonu döner. Sayfa takılsa da gerçek süreyle ilerler (tek seferde en çok 3 sn), geç kalanlar vadesi sırasıyla çalışır |
 | `resumed` / sürdürme | Tek telefon da iki telefon birden de kapanıp açılsa oyun `shared` + oyun saatiyle sürer (`core/yarim.js`, 24 saat). Bunun için kalıcı her şey `shared`da olmalı. Sınama: `node duo/tools/test-yarim-oyun.mjs <oyun>` |
 | `send(type,data)` / `on(type,fn)` | güvenilir + sıralı mesaj |

@@ -16,7 +16,7 @@ export function heatsOf(params, seed) { const n = +params.tur === 1 ? 1 : 3, one
 export class Core extends Emitter {
   constructor(ctx) {
     super(); this.ctx = ctx; this.role = ctx.role; this.other = ctx.role === 'A' ? 'B' : 'A'; const P = ctx.params || {}; this.zorluk = ZOR[P.zorluk] ? P.zorluk : 'orta'; this.D = ZOR[this.zorluk]; this.silah = P.silah !== 'yok'; this.heats = heatsOf(P, ctx.seed);
-    this.input = { steer: 0, down: false, brake: 0, nitro: false }; this.auto = null; this.wins = { A: 0, B: 0 }; this.ids = 0; this.seen = new Set(); this.h = -1; this.t = 0; this.started = false; this.over = false;
+    this.input = { steer: 0, down: false, brake: 0, nitro: false }; this.auto = null; this.wins = { A: 0, B: 0 }; this.ids = Math.random() * 1e6 | 0; /* yarış ortasında yeniden açınca kimlikler 1'den başlarsa partner ilk darbe ve tuzakları “gördüm” sanıp yutar */ this.seen = new Set(); this.h = -1; this.t = 0; this.started = false; this.over = false;
     this.H = { t: new Float64Array(HN), i: 0, n: 0, a: Array.from({ length: HN }, () => new Float64Array(12)) };
     ctx.onState('c', a => this._rx(a)); ctx.onState('p', a => { if (a[0] === this.h) this.rcop = a; }); const sh = ctx.shared;
     ctx.on('hit', a => this._hitRx(a)); ctx.on('fx', a => this._fx(a)); ctx.on('atk', a => this._atkRx(a));

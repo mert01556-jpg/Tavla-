@@ -14,7 +14,7 @@ const G = new URL('../../../assets/games/names/', import.meta.url).href;
 
 export function createDefter(ctx, S, { at, fx, ipucu }) {
   const me = ctx.role, o = karsi(me), P = ctx.players, K = S.a.kat, N = K.length, root = ctx.root;
-  let f = null, y = [], j = -1, akt = 0, acik = 0, sonH = 0, bitti = false, teslim = false, uz = { l: [], i: 0, z: 0 }, uzB = [], yap = {}, sonSn = 99, tm;
+  let f = null, y = [], j = -1, akt = 0, acik = 0, sonH = 0, bitti = false, teslim = false, uz = { l: [], i: 0, z: 0 }, uzB = [], yap = {}, sonSn = 99, tm = 0;
 
   // ---------- parçalar ----------
   const harf = h('b.nm-hr'), sure = h('b.nm-sn'), sureB = h('i.nm-sb', h('i')), gorev = h('span.nm-gr'), ust = h('div.nm-ust', h('div.nm-ro', harf), h('div.nm-sa', h('div', icon('timer', 19), sure), sureB, gorev));
@@ -42,7 +42,7 @@ export function createDefter(ctx, S, { at, fx, ipucu }) {
   /** Satırın kurala uymayan yanı: {k:'h'|'y'|'u', s:uyarı}; sözlükte olup olmadığı söylenmez, heyecan açılışa kalır. Sonuç metin değişene dek saklanır */
   const hs = []; function hata(i) { const x = (y[i] || '').trim(), hh = harfi(i), a = `${x}|${hh}|${i === j}|${g()}`; if (hs[i]?.a === a) return hs[i].v; let v = null; if (x) { const L = i === j ? null : ilkHarf(K[i], x, hh); if (L) v = { k: 'h', s: g() === 'joker' && j < 0 ? `${hh} ile başlamıyor. Yıldıza dokun, joker olsun` : 'ŞÇÖÜIİ'.includes(L) && L.normalize('NFD')[0] === hh.normalize('NFD')[0] ? `Bu ${L} ile başlıyor, ${hh} lazım` : `${hh} ile başlamalı` }; else if (yasakVar(x, S.yasak(f.r))) v = { k: 'y', s: `${S.yasak(f.r)} harfi bu el yasak` }; else if (g() === 'uzun' && harfSay(x) < 4) v = { k: 'u', s: 'En az 4 harf olmalı' }; } hs[i] = { a, v }; return v; }
   const gonder = z => ctx.state('p', { e: f.r, i: akt, l: y.map(s => s.replace(/ /g, '').length), z });
-  let taslakT = 0, gecis = { x: '', t: 0 }; const taslak = () => { clearTimeout(tm); tm = setTimeout(() => { if (f && !teslim) S.yap.taslak(f.r, { y: [...y], j }); }, Math.max(60, 700 - (performance.now() - taslakT))); taslakT = performance.now(); };
+  let taslakT = 0, gecis = { x: '', t: 0 }; const taslak = () => { tm ||= setTimeout(() => { tm = 0; taslakT = performance.now(); if (f && !teslim) S.yap.taslak(f.r, { y: [...y], j }); }, Math.max(60, 700 - (performance.now() - taslakT))); }, taslakDur = () => { clearTimeout(tm); tm = 0; }; // durmadan yazarken de en geç 700 ms'de bir yazılır: uygulama kapanırsa en çok son birkaç harf gider
   function yazildi(yeni) { if (!f || !yazar()) return;
     if (!yap.oto && gecis.x && performance.now() - gecis.t < 160 && !y[akt] && yeni.trim() === gecis.x) { giris.value = ''; return; } // bazı klavyeler satır değişince bir önceki sözü yeniden basar
     const x = yeni.replace(/^\s+/, '').replace(/\s{2,}/g, ' '); if (x === y[akt]) return; const uzadi = x.length > (y[akt] || '').length; y[akt] = x; ciz1(akt); if (g() === 'zincir' && akt + 1 < N) ciz1(akt + 1); if (uzadi) ses.kalem(.34); gonder(1); taslak(); denet(); hazirMi(); }
@@ -90,11 +90,11 @@ export function createDefter(ctx, S, { at, fx, ipucu }) {
     if (q.dur != null && !yap.dur) { yap.dur = true; ipucu.kapat(); const d = q.kim; if (t < q.dur + 3) { if (d !== me) { ses.zil(.9); haptic([60, 40, 60]); fx.flash(d === 'A' ? '#6fdcf5' : '#ff8fc4', .55); if (!f.r) ipucu('on', 'On saniyen var, boşları kap!', es, true); } else { const r = root.getBoundingClientRect(), b = ileri.getBoundingClientRect(); fx.success(b.left - r.left + b.width / 2, b.top - r.top + 20, 1.2); } at.duyur('DUR!', { alt: '{kim} kalemi bıraktı', kim: d, sure: 1000, y: 60, sessiz: true }); if (d === me) { at.set({ alt: parseFloat(el.style.getPropertyValue('--y0')) || 166 }); at.an('dur', { kim: d, onem: true }); } } hazirMi(); esCiz(); }
     if (q[o] != null && !yap.oDur) { yap.oDur = true; esCiz(); }
     const dn = bitti ? 'Bitirdin. İstersen son bir göz at.' : ''; if (nesne.textContent !== dn) nesne.textContent = dn;
-    if (t >= q.son && !teslim) { teslim = true; S.yap.teslim(f.r, { y: y.map(s => s.trim()), j }); clearTimeout(tm); hazirMi(); giris.blur(); audio.sfx('door', { vol: .5 }); haptic.big?.(); at.duyur('KALEMLER MASAYA!', { ton: 'pembe', sure: 1100, y: 40, sessiz: true }); el.classList.add('bitti'); } else if (t < q.son) el.classList.remove('bitti');
+    if (t >= q.son && !teslim) { teslim = true; S.yap.teslim(f.r, { y: y.map(s => s.trim()), j }); taslakDur(); hazirMi(); giris.blur(); audio.sfx('door', { vol: .5 }); haptic.big?.(); at.duyur('KALEMLER MASAYA!', { ton: 'pembe', sure: 1100, y: 40, sessiz: true }); el.classList.add('bitti'); } else if (t < q.son) el.classList.remove('bitti');
     if (performance.now() - (tik.y || 0) > 400) { tik.y = performance.now(); yerlesim(); }
   }
   ctx.shared.on('*', k => { if (f && k.startsWith(`b/${f.r}/`)) { bitti = S.oku(`b/${f.r}/${me}`) != null; esCiz(); } });
-  return { el, ac, tik, oAv, yerlesim, kapat() { f = null; giris.blur(); clearTimeout(tm); }, giris, get y() { return y; },
+  return { el, ac, tik, oAv, yerlesim, kapat() { f = null; giris.blur(); taslakDur(); }, giris, get y() { return y; },
     /** Otomatik oyuncu aynı yoldan yazar (gerçek giriş olayıyla) */
     oto: { ac: v => { yap.oto = v; }, git: i => { if (f && !kilitli(i)) sec(i, false); else if (f && g() === 'ters') { acik = i; sec(i, false); } }, yaz: (i, s) => { if (!f) return; if (akt !== i) { if (kilitli(i)) acik = i; sec(i, false); } giris.value = s; giris.dispatchEvent(new Event('input')); }, joker: i => { if (akt !== i) sec(i, false); if (j !== i) jk.click(); }, dur: () => durDe() } };
 }

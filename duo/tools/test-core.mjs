@@ -3,7 +3,8 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) process.e
 const D = await open(); try {
   { const p = await D.bot('_test'); await waitPhase(p, 'play'); await waitPhase(p, 'result'); ok(true, 'bot oyunu biter'); await p.close(); }
   let [A, B] = await D.pair('_test'); await Promise.all([waitPhase(A, 'play'), waitPhase(B, 'play')]); ok(true, 'iki telefon başlar');
-  const ts = await Promise.all([A, B].map(p => p.evaluate(() => [__duo.runtime.gameTime(), Date.now()]))); ok(Math.abs((ts[0][0] - ts[0][1] / 1000) - (ts[1][0] - ts[1][1] / 1000)) < .03, 'oyun saati eş (<30ms)');
+  // oyun ilk saniyelerde saat ölçümünü hâlâ inceltir; fark 5 sn içinde 30 ms altına inmeli ve orada kalmalı
+  const fark = async () => { const ts = await Promise.all([A, B].map(p => p.evaluate(() => [__duo.runtime.gameTime(), Date.now()]))); return Math.round(Math.abs((ts[0][0] - ts[0][1] / 1000) - (ts[1][0] - ts[1][1] / 1000)) * 1000); }; const olc = []; let art = 0; for (const s0 = Date.now(); art < 4 && Date.now() - s0 < 5000; await A.waitForTimeout(250)) { olc.push(await fark()); art = olc.at(-1) < 30 ? art + 1 : 0; } ok(art >= 4, 'oyun saati eş (<30ms): ' + olc.join(' '));
   for (let i = 0; i < 4; i++) { await A.evaluate(() => __duo.runtime.cur.view.tap()); await B.evaluate(() => __duo.runtime.cur.view.tap()); }
   await A.waitForTimeout(700); ok(await B.evaluate(() => __duo.runtime.cur.view.got) === 28000 && await A.evaluate(() => __duo.runtime.cur.view.got) === 28000, 'büyük mesajlar parça parça tam gelir');
   await B.evaluate(() => __duo.runtime.pause()); await waitPhase(A, 'pause'); await A.evaluate(() => __duo.runtime.resume()); await Promise.all([waitPhase(A, 'play'), waitPhase(B, 'play')]); ok(true, 'duraklat/devam');

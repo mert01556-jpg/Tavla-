@@ -7,7 +7,7 @@ const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random();
 export const SKILL = { usta: { aim: .012, pow: .01, tap: .025, think: .35, learn: 0, react: .5 }, iyi: { aim: .03, pow: .03, tap: .06, think: 1.1, learn: .12, react: .9 }, orta: { aim: .05, pow: .045, tap: .095, think: 2, learn: .24, react: 1.3 }, acemi: { aim: .085, pow: .07, tap: .14, think: 2.8, learn: .38, react: 1.9 }, bot: { aim: .022, pow: .02, tap: .055, think: 1.5, learn: .03, react: 1.2 } };
 
 export class Auto {
-  constructor(m, { skill = 'iyi', bot = false, budget = 0 } = {}) { this.m = m; this.k = { ...(SKILL[skill] || skill) }; this.bot = bot; this.budget = budget; this.reset(); this.offs = [m.on('attempt', () => this.reset()), m.on('fix', () => { this.pred = null; })]; }
+  constructor(m, { skill = 'iyi', bot = false, budget = 0 } = {}) { this.m = m; this.k = { ...(SKILL[skill] || skill) }; this.bot = bot; this.budget = budget; this.reset(); this.el = !bot; /* botun partneri uyanık mı: göğe dokundu mu */ this.offs = [...(bot ? [m.ctx.on('el', () => { this.el = true; }), m.on('launch', f => { this.el = f.by !== m.role; })] : []), m.on('attempt', () => { this.el = true; this.reset(); }), m.on('fix', () => { this.pred = null; })]; }
   reset() { this.wait = this.k.think * .7; this.plan = null; this.gen = null; this.job = null; this.pred = null; this.tries = new Map(); this.pingT = -9; this.askT = 0; this.metT = new Map(); this.bad = new Map(); this.helpT = 0; this.holdQ = []; }
   stop() { this.job = null; this.m.aim = null; for (const i of [...this.m.held]) this.m.hold(i, false); }
   destroy() { this.offs.forEach(f => f()); }
@@ -39,6 +39,8 @@ export class Auto {
     const m = this.m; if (m.over || m.t < 0) { if (this.job) this.stop(); return; } this._catch(); this._holds(); this._meteors(dt); if (this.job) return this._aimRun(dt); if ((this.wait -= dt) > 0) return;
     if (this.gen) { const t0 = performance.now(); let r, n = 0; do r = this.gen.next(); while (!r.done && (this.budget ? performance.now() - t0 < this.budget : ++n < 400)); if (!r.done) return; const p = r.value, help = this.genHelp; this.gen = null; if (help) { this.helpT = m.t; if (p?.q?.c) this._setCtl(p.q); this.wait = .3; return; } return this._ready(p); }
     const mine = this._edges(m.role).some(q => this._knows(q)) || m.bx?.open; this._ping();
+    // Bot, elini hiç sürmemiş partnerin ışığını harcamaz: kart okunurken ve dokunulmadan kaçan atıştan sonra göğe bir dokunuş bekler
+    if (mine && !this.el && !m.bx?.open && !m.busy() && !m.busy(m.peer)) { if (m.t - (this.bekT ?? -9) > 1.2 || m.t < this.bekT) { this.bekT = m.t; m.ctx.send('bekle', 1); } this.wait = .15; return; }
     if (mine && !m.busy() && !m.busy(m.peer) && !m.cooling() && m.canAfford) { this.gen = this._think(); this.genHelp = false; } else if (!m.busy() && !m.busy(m.peer) && m.t > this.helpT + (this.budget ? 1.6 : 3.4) && !m.bx?.open) { this.gen = this._help(); this.genHelp = true; } else this.wait = .12;
     // Botla oynarken insan tarif etmezse sonsuza dek bekleme
     if (!mine && this.bot && !m.busy(m.peer) && this._edges(m.role).length && !this._edges(m.peer).length) { this.askT += .12 + dt; if (this.askT > 9) { this.askT = 0; m._ping(this._edges(m.role)[0].j, false); } }

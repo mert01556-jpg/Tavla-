@@ -11,7 +11,7 @@ export const setup = {
     { key: 'seviye', label: 'Sorular', def: 'karma', items: [
       { v: 'kolay', t: 'Kolay', d: 'Isınmalık, bol doğru cevap', ic: 'lightbulb' }, { v: 'karma', t: 'Karma', d: 'Kolay başlar, raunt sonunda zorlaşır', ic: 'sparkles' }, { v: 'zor', t: 'Zor', d: 'Bilgi yarışması kurtlarına', ic: 'flame' }] },
     { key: 'joker', label: 'Jokerler', def: 'acik', items: [
-      { v: 'acik', t: 'Açık', d: 'Dondur, karıştır, sis, çal, yarı yarıya', ic: 'sparkles' }, { v: 'kapali', t: 'Kapalı', d: 'Yalnız bilgi ve hız konuşur', ic: 'lock' }] },
+      { v: 'acik', t: 'Jokerli', d: 'Dondur, karıştır, sis, çal, yarı yarıya', ic: 'sparkles' }, { v: 'kapali', t: 'Jokersiz', d: 'Yalnız bilgi ve hız konuşur', ic: 'lock' }] },
   ],
   /** Hangi konunun tahtında kim var: g/quiz/taht = {konu: 'A'|'B'} */
   extra(el, api) {

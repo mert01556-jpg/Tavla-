@@ -19,6 +19,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.AtomicFile;
 import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.View;
@@ -41,9 +42,13 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -105,12 +110,12 @@ public class MainActivity extends Activity {
         web.loadUrl(START);
     }
 
-    /** Oyun motoru Chrome 105+ ister; çok eski WebView'da boş ekran yerine açıklama göster. */
+    /** Görünüm Chrome 111+ ister (color-mix); eski WebView'da bozuk ekran yerine açıklama göster. */
     private void checkWebView() {
         PackageInfo p = WebView.getCurrentWebViewPackage();
         int major = 999;
         try { if (p != null) major = Integer.parseInt(p.versionName.split("\\.")[0]); } catch (Exception ignored) { }
-        if (major >= 105) return;
+        if (major >= 111) return;
         new AlertDialog.Builder(this).setTitle("Küçük bir güncelleme gerekli")
             .setMessage("Telefonundaki “Android System WebView” sürümü eski (" + major + "). Play Store’dan güncelleyince DUO düzgün çalışır.")
             .setPositiveButton("Play Store’u aç", (d, i) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p.packageName))); } catch (Exception ignored) { } })
@@ -130,8 +135,12 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             android.graphics.Insets cut = in.getInsets(WindowInsets.Type.displayCutout()), k = in.getInsets(WindowInsets.Type.ime());
             insetTop = cut.top; insetBottom = cut.bottom; ime = k.bottom;
-        } else if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) { insetTop = in.getDisplayCutout().getSafeInsetTop(); insetBottom = in.getDisplayCutout().getSafeInsetBottom(); }
-        if (Build.VERSION.SDK_INT >= 30) root.setPadding(0, 0, 0, ime); // klavye açılınca içerik yukarı sığar
+        } else {
+            if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) { insetTop = in.getDisplayCutout().getSafeInsetTop(); insetBottom = in.getDisplayCutout().getSafeInsetBottom(); }
+            // Android 8-10: tam ekranda adjustResize pencereyi küçültmez, klavye yalnız bu boşlukla bildirilir (gezinme çubuğu tek başına sayılmaz)
+            int b = in.getSystemWindowInsetBottom(); if (b - in.getStableInsetBottom() > 80 * getResources().getDisplayMetrics().density) ime = b;
+        }
+        root.setPadding(0, 0, 0, ime); // klavye açılınca içerik yukarı sığar
         pushInsets();
     }
     private void pushInsets() {
@@ -142,10 +151,12 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
 
     // ---------- yaşam döngüsü ----------
+    private boolean front;
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+    @Override protected void onStart() { super.onStart(); front = true; if (web == null) createWeb(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }
     // Arkada mikrofon hattı kalmasın (JS de kapatır; bu, donmuş sayfaya karşı ikinci kilit)
-    @Override protected void onStop() { super.onStop(); voiceMode(false); }
+    @Override protected void onStop() { super.onStop(); front = false; voiceMode(false); }
     @Override protected void onDestroy() { voice.release(); if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
     private void goBack() { if (web != null) web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) finish(); }); }
     @Override public void onBackPressed() { goBack(); }
@@ -206,6 +217,16 @@ public class MainActivity extends Activity {
     static { String[] m = {"html", "text/html", "js", "text/javascript", "mjs", "text/javascript", "css", "text/css", "json", "application/json", "webmanifest", "application/manifest+json", "svg", "image/svg+xml", "png", "image/png", "jpg", "image/jpeg", "webp", "image/webp", "woff2", "font/woff2", "mp3", "audio/mpeg", "ogg", "audio/ogg", "glb", "model/gltf-binary", "wasm", "application/wasm", "bin", "application/octet-stream"};
         for (int i = 0; i < m.length; i += 2) MIME.put(m[i], m[i + 1]); }
 
+    private static String text(InputStream in) throws IOException {
+        try (InputStream i = in; ByteArrayOutputStream o = new ByteArrayOutputStream()) { byte[] b = new byte[16384]; for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); return new String(o.toByteArray(), StandardCharsets.UTF_8); }
+    }
+    /** Kayıt güvencesi (res/raw/yedek.js) sayfanın bütün betiklerinden önce çalışsın */
+    private InputStream withBackup(InputStream in) throws IOException {
+        String js = text(getResources().openRawResource(R.raw.yedek));
+        return new ByteArrayInputStream(text(in).replace("<head>", "<head><script>" + js + "</script>").getBytes(StandardCharsets.UTF_8));
+    }
+    private AtomicFile backup() { return new AtomicFile(new File(getFilesDir(), "yedek.json")); }
+
     private class Client extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {
             Uri u = q.getUrl();
@@ -214,6 +235,7 @@ public class MainActivity extends Activity {
             Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-cache"); h.put("Access-Control-Allow-Origin", "https://" + HOST);
             try {
                 InputStream in = getAssets().open("www" + path);
+                if (path.equals("/index.html")) in = withBackup(in);
                 String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT), mime = MIME.get(ext);
                 if (mime == null) mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
                 if (mime == null) mime = "application/octet-stream";
@@ -228,7 +250,10 @@ public class MainActivity extends Activity {
         }
         @Override public void onPageFinished(WebView v, String url) { pushInsets(); root.requestApplyInsets(); }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // bellek baskısı vb.: çökmek yerine yeniden kur
-            voiceMode(false); root.removeView(v); v.destroy(); web = null; createWeb(); return true;
+            voiceMode(false); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); pending = null; fileCb = null;
+            root.removeView(v); v.destroy(); web = null;
+            if (front) createWeb(); // arkadayken bellek için kapatıldıysa hemen yeniden açıp yine kapattırmayalım: dönünce kurulur
+            return true;
         }
     }
 
@@ -245,6 +270,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepAwake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
         /** Mikrofon açık/kapalı: hoparlör ya da kulaklık yönü, ses düzeyi, telefon görüşmesi (VoiceAudio). JS'ye __duoAudio('loss'|'gain'|'route:…') döner. */
         @JavascriptInterface public void voiceMode(boolean on) { runOnUiThread(() -> { if (!isDestroyed()) MainActivity.this.voiceMode(on); }); }
+        @JavascriptInterface public String yedekOku() { try { return text(backup().openRead()); } catch (Exception e) { return ""; } }
+        @JavascriptInterface public synchronized void yedekYaz(String s) {
+            AtomicFile f = backup(); FileOutputStream o = null;
+            try { o = f.startWrite(); o.write(s.getBytes(StandardCharsets.UTF_8)); f.finishWrite(o); } catch (Exception e) { if (o != null) f.failWrite(o); }
+        }
         /** 'granted' | 'prompt' | 'denied' (denied: sistem penceresi artık açılmıyor) */
         @JavascriptInterface public String micPermission() { return has(Manifest.permission.RECORD_AUDIO) ? "granted" : getPreferences(MODE_PRIVATE).getBoolean("micNo", false) ? "denied" : "prompt"; }
         @JavascriptInterface public void openSettings() { runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); } catch (Exception ignored) { } }); }
@@ -253,7 +283,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean saveImage(String dataUrl, String name) {
             try {
                 byte[] raw = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT); String mime = dataUrl.substring(5, dataUrl.indexOf(';'));
-                if (Build.VERSION.SDK_INT < 29) { try (OutputStream o = new java.io.FileOutputStream(new java.io.File(getCacheDir(), "paylas.png"))) { o.write(raw); } runOnUiThread(() -> shareFile("paylas.png", mime, "Resmi kaydet veya paylaş")); return true; }
+                if (Build.VERSION.SDK_INT < 29) { try (OutputStream o = new java.io.FileOutputStream(new java.io.File(getCacheDir(), "paylas.png"))) { o.write(raw); } runOnUiThread(() -> shareFile(mime.equals("image/jpeg") ? "paylas.jpg" : "paylas.png", mime, "Resmi kaydet veya paylaş")); return true; }
                 ContentValues cv = new ContentValues(); cv.put(MediaStore.Images.Media.DISPLAY_NAME, name.replaceAll("[^\\w.\\-]", "_")); cv.put(MediaStore.Images.Media.MIME_TYPE, mime); cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/DUO");
                 Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv); if (u == null) return false;
                 try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(raw); } return true;
@@ -261,7 +291,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean shareImage(String dataUrl, String name) {
             try { try (OutputStream o = new java.io.FileOutputStream(new java.io.File(getCacheDir(), "paylas.png"))) { o.write(Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT)); }
-                runOnUiThread(() -> shareFile("paylas.png", "image/png", "Paylaş")); return true; } catch (Exception e) { return false; }
+                String mime = dataUrl.substring(5, dataUrl.indexOf(';')); runOnUiThread(() -> shareFile(mime.equals("image/jpeg") ? "paylas.jpg" : "paylas.png", mime, "Paylaş")); return true; } catch (Exception e) { return false; }
         }
         @JavascriptInterface public boolean saveFile(String name, String text) {
             if (Build.VERSION.SDK_INT < 29) return false;

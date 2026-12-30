@@ -13,7 +13,7 @@ Kod: `web/js/games/telepathy/` · Varlıklar: `web/assets/games/telepathy/`
 | `index.js` | Oyun ekranı, kurucu hakem, açılış animasyonu, bot, test kancaları |
 | `report.js` | Oyun sonu raporu ve albüm kartı |
 | `iddia.js` | İddia kartları (40), puan, kim kimi tanıyor sayacı, borç senedi |
-| `soz.js` | Atışma sözleri (16 an) ve hazır sözler |
+| `soz.js` | Atışma sözleri (16 an) ve hazır sözler. Derin Bağ’da şerit sohbet kartının üstünde durur (`data-atisma-kacin`) |
 | `fx.js`, `style.css` | Parçacık, iz, nabız çizgisi, arka plan; görünüm |
 
 ## Soru bankası

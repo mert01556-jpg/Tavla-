@@ -152,6 +152,8 @@ export const items={
 "viski":{"img":"items/viski.webp","name":"Viski bardağı","w":116,"h":98,"tags":["dik","kap"]},
 "cay_bardagi":{"img":"items/cay_bardagi.webp","name":"Çay bardağı","w":112,"h":98,"close":"items/cay_bardagi-yakin.webp","tags":["dik","kap"]},
 "kahve_fincani":{"img":"items/kahve_fincani.webp","name":"Kahve fincanı","w":126,"h":84,"close":"items/kahve_fincani-yakin.webp","tags":["dik","kap"]},
+"makara":{"img":"items/makara.webp","name":"Kırmızı iplik makarası","w":140,"h":94,"close":"items/makara-yakin.webp","tags":["duz","esya"]},
+"mavi_fincan":{"img":"items/mavi_fincan.webp","name":"Mavi fincan","w":126,"h":84,"close":"items/mavi_fincan-yakin.webp","tags":["dik","kap"]},
 "caydanlik":{"img":"items/caydanlik.webp","name":"Çaydanlık","w":173,"h":127,"tags":["dik","kap"]},
 "termos":{"img":"items/termos.webp","name":"Termos","w":173,"h":185,"tags":["dik","kap"]},
 "catal":{"img":"items/catal.webp","name":"Çatal","w":155,"h":49,"tags":["duz","kap"]},

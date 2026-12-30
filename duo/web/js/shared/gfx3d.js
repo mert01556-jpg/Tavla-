@@ -205,7 +205,8 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
     },
     /** Küçük ekran sarsıntısı. güç 0..1 */ shake(a = .4, dur = .4) { if (reduced()) return; trauma = Math.min(1, Math.max(trauma, a)); decay = trauma / Math.max(.05, dur); },
     /** Son kareyi dataURL olarak al (albüm anıları için) */ snapshot(w = 720, type = 'image/webp', q = .86) { stage.render(0); const c = document.createElement('canvas'), s = w / W; c.width = w; c.height = Math.round(H * s); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL(type, q); },
-    /** Shader'ları önceden derle (preload sonunda çağır; ilk karede takılmayı önler) */ async warm() { resize(); const tm = renderer.toneMapping; try { await renderer.compileAsync(scene, camera); } catch {} renderer.toneMapping = tm; stage.render(0); },
+    /** Shader'ları önceden derle (preload sonunda çağır; ilk karede takılmayı önler) */ async warm() { resize(); const tm = renderer.toneMapping; try { const mats = renderer.compile(scene, camera); // compileAsync'in aynısı; ama derleme sürerken oyundan çıkılırsa hata vermeden biter
+        await new Promise(res => { const bak = () => { if (dead) return res(); for (const m of mats) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } mats.size ? setTimeout(bak, 10) : res(); }; setTimeout(bak, 10); }); } catch {} if (dead) return; renderer.toneMapping = tm; stage.render(0); },
     dispose() {
       if (dead) return; dead = true; quality.stop(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); removeEventListener('resize', resize); ro?.disconnect(); offQ(); subs.forEach(f => f()); ticks.clear(); sizes.clear(); labels.clear(); restores.clear(); rig = null; disposeTree(scene); comp.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); purge();
     },

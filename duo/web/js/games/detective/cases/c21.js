@@ -69,7 +69,7 @@ export default {
     { id: 's3', t: 'sahne', sahne: 'park', ad: 'Dutluk', gerek: ['l2'], giris: 'Dut ağaçlarının yaprakları lekeli. Yerde on bir çukur var. Birinden kötü bir koku geliyor.', karanlik: .15, dolgu: 9, kalabalik: 5, ozel: 3, olmasin: ['kumas', 'gunluk', 'negatif', 'zehir', 'capa', 'kamera'],
       esyalar: [{ i: 'kartvizit', delil: 'd_etiket', ad: 'Çamurlu etiket' }, { i: 'levye', delil: 'd_capa', ad: 'Demir kol' }],
       izler: [{ iz: 'ayak', ad: 'Çukur başındaki izler' }] },
-    { id: 'l3', t: 'lab', tip: 'ayakizi', gerek: ['s3'], zor: 3, ad: 'Çukurların başındaki iz', kisiler: ['helen', 'buse', 'hatice', 'elif', 'leman'], dogru: 'helen', sonuc: { m: 'Helen Marsh, on bir çukurun on birinde. Hazine avcımız bulunmuş oldu.', delil: 'r_iz' } },
+    { id: 'l3', t: 'lab', tip: 'ayakizi', gerek: ['s3'], zor: 3, ad: 'Çukurların başındaki iz', kisiler: ['helen', 'buse', 'hatice', 'elif', 'leman'], dogru: 'helen', numara: { helen: 39, buse: 38, hatice: 39, elif: 37, leman: 38 }, sonuc: { m: 'Helen Marsh, on bir çukurun on birinde. Hazine avcımız bulunmuş oldu.', delil: 'r_iz' } },
     { id: 'q2', t: 'sorgu', kisi: 'buse', gerek: ['s2'], sabir: 6, taban: 80, yuz: 'mutlu',
       giris: 'Buse Akyol sorgu odasına el işaretiyle girdi: “Sağınızda masa, solunuzda pişmanlık. Fotoğraf serbest.”',
       profil: ['Anlatmayı seviyor, bazen gerçeği de anlatıyor.', 'Efsanesine dokunursanız önce kızar, sonra rahatlar.'],

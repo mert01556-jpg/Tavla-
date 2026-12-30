@@ -25,7 +25,7 @@ export default {
     { id: 'sarp', kisi: 'muzisyen', ad: 'Sarp Demir', yas: 29, is: 'Gezgin müzisyen', bag: 'Biletsiz bindi. Son vagonun kapısında ayak izi var.', nitelik: { kare: false, bosta: true },
       pano: { sebep: 1, arac: 0, firsat: 1 }, temize: ['d_kare'], neden: { sebep: 'Beş parasızdı.', arac: 'Kapı kare anahtarla açılmış; onda anahtar yoktu.', firsat: 'Saat 02.45’te son vagona girmiş.' } },
     { id: 'hacer', kisi: 'babaanne', ad: 'Hacer Nine', yas: 75, is: 'Yolcu, torununa gidiyor', bag: 'Sepetinde dokuz çeşit börek var. Nizam Bey’e ikisini vermiş.', nitelik: { kare: false, bosta: true },
-      pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_kare'], neden: { sebep: 'Nizam Bey’i börekle beslemekten başka niyeti yoktu.', arac: 'Vagon anahtarı yoktu.', firsat: 'O saatte kapalı büfenin önünde sıcak su bekliyordu.' } },
+      pano: { sebep: 0, arac: 0, firsat: 1 }, temize: ['d_kare'], neden: { sebep: 'Nizam Bey’i börekle beslemekten başka niyeti yoktu.', arac: 'Vagon anahtarı yoktu.', firsat: '02.20’de büfenin önünde tek başınaydı; sonrasını gören yok.' } },
     { id: 'ingrid', kisi: 'turist', ad: 'Ingrid Keller', yas: 61, is: 'Tren meraklısı turist', bag: 'Türkçeyi istasyon anonslarından öğrenmiş. Vagonları fotoğraflar, sayar, puan verir.', nitelik: { kare: false, bosta: false },
       pano: { sebep: 0, arac: 0, firsat: 0 }, temize: ['d_foto', 'd_kare'], neden: { sebep: 'Nizam Bey’i tanımıyordu.', arac: 'Vagon anahtarı yoktu.', firsat: '02.20 ile 02.45 arası gar saatinin önünde on yedi fotoğraf çekmiş.' } },
   ],

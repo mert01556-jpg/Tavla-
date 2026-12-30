@@ -12,7 +12,7 @@ export const setup = {
   options: [
     { key: 'zorluk', label: 'Zorluk', def: 'orta', items: [{ v: 'kolay', t: 'Kolay', d: 'Seyrek trafik, virajda sana yardım' }, { v: 'orta', t: 'Orta', d: 'Trafik sıklaşır, polis lideri kovalar' }, { v: 'zor', t: 'Zor', d: 'Çok hızlı, ters yönden gelen var' }] },
     { key: 'tur', label: 'Kaç yarış?', def: 3, items: [{ v: 1, t: 'Tek yarış', ic: 'zap' }, { v: 3, t: '3 yarış', ic: 'trophy', d: 'İki yarış alan kazanır' }] },
-    { key: 'silah', label: 'Tuzaklar', def: 'var', items: [{ v: 'var', t: 'Açık', ic: 'gift', d: 'EMP, yağ, kalkan, çengel, öpücük sisi' }, { v: 'yok', t: 'Kapalı', ic: 'car', d: 'Yalnız sürüş, çarpışma ve nitro' }] },
+    { key: 'silah', label: 'Tuzaklar', def: 'var', items: [{ v: 'var', t: 'Tuzaklı', ic: 'gift', d: 'EMP, yağ, kalkan, çengel, öpücük sisi' }, { v: 'yok', t: 'Tuzaksız', ic: 'car', d: 'Yalnız sürüş, çarpışma ve nitro' }] },
   ],
   extra(el, api) {
     menuCss(); const { store, session } = api, get = (k, d) => store.get('g/race/' + k, d), role = session.side === 'B' ? 'B' : 'A', off = []; let dead = false;

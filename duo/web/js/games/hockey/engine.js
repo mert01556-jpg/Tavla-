@@ -99,7 +99,7 @@ export function createEngine({ me = 'A', ice = 'kutup', solo = false, isi = fals
   const unlag = p => { const v = at_(p); p.ex += v[0] - p.s.x; p.ey += v[1] - p.s.y; p.vl = 0; };
   const at_ = p => { const u = Math.max(0, p.vl), a = tick - Math.floor(u), f = u - Math.floor(u), i = (a & 63) * 2, j = (a - 1 & 63) * 2; return [p.hx[i] + (p.hx[j] - p.hx[i]) * f, p.hx[i + 1] + (p.hx[j + 1] - p.hx[i + 1]) * f]; };
   /** Son parçadan `to` adımına kadar yeniden oyna */
-  function replay(p, segs, to) { let g = segs[0]; for (const s of segs) if (s.t <= to) g = s; Object.assign(p.s, { x: g.x, y: g.y, vx: g.vx, vy: g.vy, w: g.w }); p.ct = g.t; let n = 0; while (p.ct < to && n++ < 900) { const nx = segs.find(s => s.t === p.ct + 1 && s.i > g.i); if (nx) { g = nx; Object.assign(p.s, { x: nx.x, y: nx.y, vx: nx.vx, vy: nx.vy, w: nx.w }); } else { const x = p.s.x, y = p.s.y; if (step(p.s, field) === 4) { p.s.x = x; p.s.y = y; p.s.goal = 0; p.ct++; break; } } p.ct++; } p.px = p.s.x; p.py = p.s.y; }
+  function replay(p, segs, to, dur) { let g = segs[0]; for (const s of segs) if (s.t <= to) g = s; Object.assign(p.s, { x: g.x, y: g.y, vx: g.vx, vy: g.vy, w: g.w }); p.ct = g.t; let n = 0; while (p.ct < to && n++ < 900) { const nx = segs.find(s => s.t === p.ct + 1 && s.i > g.i); if (nx) { g = nx; Object.assign(p.s, { x: nx.x, y: nx.y, vx: nx.vx, vy: nx.vy, w: nx.w }); } else { const x = p.s.x, y = p.s.y; if (step(p.s, field) === 4) { p.s.x = x; p.s.y = y; p.s.goal = 0; p.ct++; break; } } p.ct++; if (dur && p.s.y < -RP && p.s.vy < 0) break; } p.px = p.s.x; p.py = p.s.y; }
 
   // ---------- partnerin sahibi olduğu disk: gecikmeli saatte birebir yeniden oynat ----------
   function cont(p, dtick) {
@@ -110,7 +110,7 @@ export function createEngine({ me = 'A', ice = 'kutup', solo = false, isi = fals
     while (p.ct + 1 <= p.tau && guard++ < 900) {
       const nx = p.segs.find(g => g.t > p.ct && g.t <= p.ct + 1); p.px = p.s.x; p.py = p.s.y;
       if (nx) { p.ct = nx.t; p.inv = p.s.vy; Object.assign(p.s, { x: nx.x, y: nx.y, vx: nx.vx, vy: nx.vy, w: nx.w }); play(p, nx); }
-      else { if (p.ct < p.at) { p.ct++; continue; } const gx = p.s.x, gy = p.s.y, r = step(p.s, field); p.ct++; if (r === 4) { p.s.x = gx; p.s.y = gy; p.s.goal = 0; if (!(p.gt && p.ct >= p.gt - 2)) { p.ct--; p.tau = p.ct; break; } } else if (r === 3) emit('ice', p, peer, true); else if (r) emit(r === 2 ? 'post' : r === 5 ? 'bump' : 'wall', p, p.s.x, p.s.y); }
+      else { if (p.ct < p.at) { p.ct++; continue; } const gx = p.s.x, gy = p.s.y, r = step(p.s, field); p.ct++; if (r === 4) { p.s.x = gx; p.s.y = gy; p.s.goal = 0; if (!(p.gt && p.ct >= p.gt - 2)) { p.ct--; if (gy < 0 && (!p.pred || p.pk > p.ct + Dp + 24)) { take(p, 2); return; } /* kalemde sahipsiz: karar benim */ const g = p.segs.find(q => q.t > p.ct); if (g) { p.ct = g.t - 1; p.tau = Math.max(p.tau, g.t); continue; } /* sahibi takılıp yolu sonradan sürdürmüş */ p.tau = p.ct; break; } } else if (r === 3) emit('ice', p, peer, true); else if (r) emit(r === 2 ? 'post' : r === 5 ? 'bump' : 'wall', p, p.s.x, p.s.y); }
       if (p.gt && p.ct >= p.gt - 2) { p.fin = true; p.goal = 1; emit('goal', p, peer); return; }
       if (!p.pred && p.s.y < -RP && p.s.vy < 0) { take(p, 2); return; }
     }
@@ -159,12 +159,13 @@ export function createEngine({ me = 'A', ice = 'kutup', solo = false, isi = fals
       }
       if (p.own || p.pred) continue; if (g) p.gt = k.t + g; if (l) p.last = l === 1 ? peer : me; isit(p, c || 0); adopt(p, segs, k.t);
     }
+    for (const p of pucks.values()) if (p.pred && !k.u.some(q => q[0] === p.id && q[1] >= p.e)) p.pk = k.t; // partner o ana kadar diski devralmamış
   };
   /** Yeni parçaları işle: gösterdiğim ana göre geçmişte kalan bir vuruş varsa oradan yeniden oyna, farkı yumuşat */
   function adopt(p, segs, now) {
     const known = p.segs === segs ? -1 : p.segsE === p.e ? p.segs[p.segs.length - 1]?.i ?? -1 : -1, fresh = segs.filter(s => s.i > known); p.segs = segs; p.segsE = p.e; if (!fresh.length) return; const late = fresh.filter(s => s.t <= p.ct); if (!late.length) return;
     const g = late[late.length - 1], ox = p.s.x + p.ex, oy = p.s.y + p.ey, want = tick - D, hitLate = late.some(s => s.k !== 2 && s.k !== 0); if (hitLate) p.tau = Math.max(g.t, Math.min(p.tau, want)); const to = Math.floor(p.tau);
-    replay(p, segs, to); p.ex = ox - p.s.x; p.ey = oy - p.s.y; const j = Math.hypot(p.ex, p.ey); if (j > .6) stat.jump.push(j); if (j > 46) { p.ex *= .25; p.ey *= .25; } if (hitLate) play(p, g);
+    replay(p, segs, to, !p.pred); p.ex = ox - p.s.x; p.ey = oy - p.s.y; const j = Math.hypot(p.ex, p.ey); if (j > .6) stat.jump.push(j); if (j > 46) { p.ex *= .25; p.ey *= .25; } if (hitLate) play(p, g);
   }
   return E;
 }
