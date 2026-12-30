@@ -75,6 +75,7 @@ Kalıcı her şey ortak kasadadır (`store`): çevrimdışı yazılır, bağlan�
 | `isl/tf/<i>,<j>` | Aynı ekimin gübre kaydı `{id, r}` |
 | `isl/b/<yuva>/<i>,<j>,<kat>` | Yapı parçası `{p, m, r, c}`: parça, malzeme, yön, renk. Yuva: `b f r x z ax az` |
 | `isl/n/<eşya>`, `isl/u/<eşya>` | Giren ve çıkan sayaçları; kilerdeki = giren − çıkan |
+| `isl/af/<eşya>` (en büyük değer) | Silinen açık: iki telefon aynı malı ya da altını çevrimdışıyken ayrı ayrı harcadıysa kasa eksiye iner; açık sıradaki kazançta buraya yazılıp kapanır, yeni gelen mal kaybolmaz. Altın için `isl/af/altin` |
 | `isl/gold`, `isl/goldspent` | Altın = 150 + kazanılan − harcanan |
 | `isl/r/<düğüm>` | Kaynağın tükendiği an; süresi dolunca yeniden çıkar |
 | `isl/bg/<iş>/<eşya>` | Bağış sayaçları (`ev/1…3`, `kopru/plaj`, `kopru/maden`, `kopru/tepe`) |

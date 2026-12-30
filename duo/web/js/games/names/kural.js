@@ -1,6 +1,6 @@
 // İsim Şehir kuralları: harfler, el sürprizleri, denetim, puan. DOM ve ağ bilmez, Node'da sınanır.
 import { rng } from '../../core/util.js';
-import { sozluk, letters, upper, lower, baslik } from '../../shared/sozluk.js';
+import { sozluk, letters, upper, baslik } from '../../shared/sozluk.js';
 import { kategoriler, KAT } from './kat.js';
 
 export const karsi = r => r === 'A' ? 'B' : 'A';
@@ -47,7 +47,7 @@ export const harfSay = s => letters(s || '').length;
 /** soru eki: son ünlüye göre mı/mi/mu/mü */
 const mi = s => { const u = [...s.toLocaleLowerCase('tr')].filter(c => 'aıoueiöü'.includes(c)).pop() || 'i'; return 'aı'.includes(u) ? 'mı' : 'ou'.includes(u) ? 'mu' : 'öü'.includes(u) ? 'mü' : 'mi'; };
 /** Ortak listede olmayan ama herkesin yazdığı cevaplar (tatil yerleri, kısa ülke adları, yeni isimler) */
-const EK = { sehir: 'side göreme göcek ağva alaçatı assos kalkan cunda olimpos kapadokya ölüdeniz sığacık çıralı', ulke: 'kore', isim: 'alya aden arya lavin', yemek: 'nachos oralet', meslek: 'influencer' }, EKK = Object.fromEntries(Object.entries(EK).map(([k, l]) => [k, new Set(l.split(' '))]));
+const EK = { sehir: 'side göreme göcek ağva alaçatı assos kalkan cunda olimpos kapadokya ölüdeniz sığacık çıralı', ulke: 'kore', isim: 'alya aden arya lavin', yemek: 'nachos oralet', meslek: 'influencer' }, EKK = Object.fromEntries(Object.entries(EK).map(([k, l]) => [k, new Map(l.split(' ').map(w => [kat_(w), w]))])); // noktasız yazım da aynı yer: “goreme” Görele olmasın
 const CIFT = { S: 'Ş', Ş: 'S', C: 'Ç', Ç: 'C', O: 'Ö', Ö: 'O', U: 'Ü', Ü: 'U', G: 'Ğ', I: 'İ', İ: 'I' }, NOKTALI = 'ŞÇÖÜĞ';
 /** Yazarken ilk harf denetimi: null uygun; değilse yanlış harf. Noktasız yazılan S, C, O, U sözlükten anlaşılır (“sahin” Ş ile başlar) */
 export function ilkHarf(kat, x, H) {
@@ -67,7 +67,7 @@ export function denetle(kat, metin, harf, { gorev, joker, kendi, yasak } = {}) {
   if (c.neden === 'harf') return { ...y, d: 'harf' };
   if (gorev === 'uzun' && harfSay(x) < 4) return { ...y, d: 'kisa' };
   if (yasak && yasakVar(x, yasak)) return { ...y, d: 'yasak' };
-  if ((!c.known || c.duzeltildi) && EKK[kat]?.has(lower(x))) return { x, n: baslik(lower(x)), a: kat_(x), d: 'ok' };
+  const ek = (!c.known || c.duzeltildi) && EKK[kat]?.get(kat_(x)); if (ek) return { x, n: baslik(ek), a: kat_(x), d: 'ok' };
   if (kendi?.[c.ayni]) return { ...y, d: 'ok', b: 1 };
   if (c.ok && c.known) { // uzun metinlerde iki harflik düzeltme başka bir söze kayabilir, tek harf de başka sütunun cevabını buraya taşır (hayvana “Paris” → Pars): o zaman partnere sor
     if (c.duzeltildi && !/l[ae]r$/.test(kat_(x)) && kat_(x) !== kat_(c.norm) && (uz(kat_(x), kat_(c.norm)) > 1 || baskaSutun(kat, x))) return { x, n: x.split(' ').map(w => w[0].toLocaleUpperCase('tr') + w.slice(1)).join(' '), a: kat_(x), d: 'sor', i: `Yoksa ${c.norm} ${mi(c.norm)}?` }; return { ...y, d: 'ok' }; }

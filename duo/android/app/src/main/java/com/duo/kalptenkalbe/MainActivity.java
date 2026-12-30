@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(7, 11, 30));
         setContentView(root);
-        root.setOnApplyWindowInsetsListener((v, in) -> { applyInsets(in); return in; });
+        root.setOnApplyWindowInsetsListener((v, in) -> applyInsets(in));
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         voice = new VoiceAudio(this, m -> { if (web != null) web.evaluateJavascript("window.__duoAudio&&__duoAudio('" + m + "')", null); });
         createWeb();
@@ -130,18 +130,21 @@ public class MainActivity extends Activity {
         } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
     private int insetTop, insetBottom;
-    private void applyInsets(WindowInsets in) {
-        int ime = 0;
+    /** Klavyeyi biz yer açarak karşılarız; WebView'a (139+) sıfırlanmış gider, yoksa o da aynı kadar küçülür ve sayfa iki kat daralır */
+    private WindowInsets applyInsets(WindowInsets in) {
+        int ime = 0; WindowInsets kalan = in;
         if (Build.VERSION.SDK_INT >= 30) {
             android.graphics.Insets cut = in.getInsets(WindowInsets.Type.displayCutout()), k = in.getInsets(WindowInsets.Type.ime());
             insetTop = cut.top; insetBottom = cut.bottom; ime = k.bottom;
+            kalan = new WindowInsets.Builder(in).setInsets(WindowInsets.Type.ime(), android.graphics.Insets.NONE).build();
         } else {
             if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) { insetTop = in.getDisplayCutout().getSafeInsetTop(); insetBottom = in.getDisplayCutout().getSafeInsetBottom(); }
             // Android 8-10: tam ekranda adjustResize pencereyi küçültmez, klavye yalnız bu boşlukla bildirilir (gezinme çubuğu tek başına sayılmaz)
-            int b = in.getSystemWindowInsetBottom(); if (b - in.getStableInsetBottom() > 80 * getResources().getDisplayMetrics().density) ime = b;
+            int b = in.getSystemWindowInsetBottom(); if (b - in.getStableInsetBottom() > 80 * getResources().getDisplayMetrics().density) { ime = b; kalan = in.replaceSystemWindowInsets(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), 0); }
         }
         root.setPadding(0, 0, 0, ime); // klavye açılınca içerik yukarı sığar
         pushInsets();
+        return kalan;
     }
     private void pushInsets() {
         if (web == null) return;

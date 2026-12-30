@@ -192,7 +192,7 @@ function create(ctx) {
     cark.kare(dt, t); if (!S.t) return; if (modu(t) !== mod) guncelle(); const b = S.sure ? clamp((S.bas + S.sure - t) / S.sure) : 1, k = Math.round(b * 200) / 200;
     if (k !== sonK) { sonK = k; for (const e of [sureB, izS, jS]) e.style.transform = `scaleX(${k})`; klavye.sure(k); for (const r of 'AB') POD[r].av.firstChild.style.setProperty('--sk', k); pSira.classList.toggle('acil', k < .28); }
     const sn = Math.ceil(S.bas + S.sure - t); if (['karar', 'harf', 'joker', 'sesli', 'yaz'].includes(mod) && bekle == null && sn !== sonSn) { sonSn = sn; if (sn <= 5 && sn > 0) { audio.sfx('tick', { vol: .7, pitch: sn <= 2 ? 1.3 : 1 }); if (sn <= 3) haptic(10); } if (sn <= 0 && mod === 'yaz') gonder(); }
-    if (mod === 'bek') { const z = zilAcik(t), dn = !!(S.donus && t < S.donus.at + 1.3); if (z !== sonZ || dn !== sonDon) { sonZ = z; sonDon = dn; zilCiz(); kehCiz(); } }
+    if (mod === 'bek') { const z = zilAcik(t), dn = !!(S.donus && t < S.donus.at + 1.3) && !taze(); if (z !== sonZ || dn !== sonDon) { sonZ = z; sonDon = dn; zilCiz(); kehCiz(); } }
     if (S.hiz && (S.faz === 'hiz' || S.faz === 'yaz')) { const n = hizAcik(S, t); if (S.faz === 'hiz' && n > hizK) { hizAc(n); zilHiz(); } const dg = hizDeger(S, n); if (hizD.textContent !== fmt(dg)) { hizD.textContent = fmt(dg); hizN.textContent = 'puan'; zipla(hizD); } if (S.faz === 'hiz' && t >= S.hiz.t0 !== sonZ) { sonZ = t >= S.hiz.t0; zilHiz(); } }
     if (S.faz === 'bitti' && hakemim && !bitti && t > S.bas + 3.2) bitir();
   }

@@ -158,7 +158,10 @@ export const runtime = new (class extends Emitter {
       if (c && !c.solo && !c.hub && this.phase === 'ready' && c.id > x.id) return; // aynı anda davet: küçük kimlik kazanır
       if (!await this._mayJoin(x, m)) return;
       this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side, invited: true }); });
-    session.onMsg('g:loaded', mine((x, d) => { d.loaded.peer = true; this.emit('ready', d); if (this.phase === 'pause' || d.started) { if (session.isHost && x.resume) this._go(d.gt, 3200); return; } this._maybeStart(); }));
+    session.onMsg('g:loaded', mine((x, d) => { const ilk = !d.loaded.peer; d.loaded.peer = true; this.emit('ready', d);
+      // Davetli geç katıldıysa (yazdığı not ya da bot oyunu için soruldu) buradan giden ilk haberler boşa düşmüştür: yeniden ver
+      if (ilk && this.phase === 'ready' && !d.invited && !d.resume) { const s = d.ep?.shared.d; if (s && Object.keys(s).length) session.send('g:s', [d.id, s]); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
+      if (this.phase === 'pause' || d.started) { if (session.isHost && x.resume) this._go(d.gt, 3200); return; } this._maybeStart(); }));
     session.onMsg('g:ready', mine((x, d) => { d.ready.peer = !!x.v; d.loaded.peer = true; this.emit('ready', d); this._maybeStart(); }));
     session.onMsg('g:start', mine((x, d) => { if (!d.loaded.me) { d.resume ||= {}; } audio.pauseMusic?.(false); this._start(d, x.at, x.gt); }));
     session.onMsg('g:pause', mine(() => this._freeze('partner')));

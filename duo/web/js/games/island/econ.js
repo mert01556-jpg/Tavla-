@@ -11,13 +11,15 @@ for (const id in KOPRU) if (KOPRU[id].bagis) BAGIS['kopru/' + id] = { ad: KOPRU[
 export function createEcon(S, ctx) {
   // Hoş geldin kiti sayaca yazılmaz: iki telefon adayı çevrimdışıyken ayrı ayrı açsa da kit bir kez sayılır. Eski kayıtta (isl/kitv) sayaçtadır
   const KIT = { 'tohum.havuc': 6, 'tohum.marul': 4, 'tohum.domates': 4, odun: 6, tas: 4 }, kit = id => KIT[id] && S.get('isl/kit', 0) === 2 && !S.getMax('isl/kitv', 0) ? KIT[id] : 0;
-  const BAS = 150, kac = id => Math.max(0, kit(id) + S.count('isl/n/' + id) - S.count('isl/u/' + id)), dinle = new Set();
+  const BAS = 150, dinle = new Set();
+  // İki telefon aynı ortak malı çevrimdışıyken ayrı ayrı harcadıysa kasa eksiye iner. Açık, sıradaki kazançta silinir (isl/af/<eşya>, en büyük değer: iki telefonda aynı); yoksa yeni alınan mal görünmeden kaybolurdu
+  const ham = id => (id === 'altin' ? BAS + S.count('isl/gold') - S.count('isl/goldspent') : kit(id) + S.count('isl/n/' + id) - S.count('isl/u/' + id)) + S.getMax('isl/af/' + id, 0), kac = id => Math.max(0, ham(id)), gir = (id, n) => { const h = ham(id); if (h < 0) S.max('isl/af/' + id, S.getMax('isl/af/' + id, 0) - h); S.inc(id === 'altin' ? 'isl/gold' : 'isl/n/' + id, n); };
   const E = {
-    kac, get altin() { return Math.max(0, BAS + S.count('isl/gold') - S.count('isl/goldspent')); }, get sevgi() { return S.hearts; }, get lv() { return S.level.level; },
+    kac, get altin() { return kac('altin'); }, get sevgi() { return S.hearts; }, get lv() { return S.level.level; },
     /** Bir eşya kazan: uçan yazı için dinleyicilere haber verir */ onKazan(f) { dinle.add(f); return () => dinle.delete(f); },
-    ver(id, n = 1, sessiz) { n = Math.round(n); if (!n || !ESYA[id]) return; S.inc('isl/n/' + id, n); if (!sessiz) for (const f of dinle) f(id, n); }, al(id, n = 1) { if (kac(id) < n) return false; S.inc('isl/u/' + id, n); return true; },
-    altinVer(n, sessiz) { S.inc('isl/gold', Math.round(n)); if (!sessiz) for (const f of dinle) f('altin', n); }, altinAl(n) { if (E.altin < n) return false; S.inc('isl/goldspent', Math.round(n)); return true; }, yeter: o => Object.entries(o || {}).every(([k, n]) => kac(k) >= n), eksik: o => Object.entries(o || {}).filter(([k, n]) => kac(k) < n).map(([k, n]) => [k, n - kac(k)]),
-    ode(o) { if (!E.yeter(o)) return false; for (const k in o) S.inc('isl/u/' + k, o[k]); return true; }, iade(o) { for (const k in o) if (o[k]) S.inc('isl/n/' + k, o[k]); },
+    ver(id, n = 1, sessiz) { n = Math.round(n); if (!n || !ESYA[id]) return; gir(id, n); if (!sessiz) for (const f of dinle) f(id, n); }, al(id, n = 1) { if (kac(id) < n) return false; S.inc('isl/u/' + id, n); return true; },
+    altinVer(n, sessiz) { gir('altin', Math.round(n)); if (!sessiz) for (const f of dinle) f('altin', n); }, altinAl(n) { if (E.altin < n) return false; S.inc('isl/goldspent', Math.round(n)); return true; }, yeter: o => Object.entries(o || {}).every(([k, n]) => kac(k) >= n), eksik: o => Object.entries(o || {}).filter(([k, n]) => kac(k) < n).map(([k, n]) => [k, n - kac(k)]),
+    ode(o) { if (!E.yeter(o)) return false; for (const k in o) S.inc('isl/u/' + k, o[k]); return true; }, iade(o) { for (const k in o) if (o[k]) gir(k, o[k]); },
     // aletler: 1..3
     alet: id => Math.max(1, S.getMax('isl/tool/' + id, 1)), aletYukselt(id) { const l = E.alet(id), b = ALET_BEDEL[l]; if (!b || E.altin < b.altin || !E.yeter(b.es)) return false; E.altinAl(b.altin); E.ode(b.es); S.max('isl/tool/' + id, l + 1); return true; },
     // bağış işleri
