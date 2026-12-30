@@ -6,10 +6,14 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -21,6 +25,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.AtomicFile;
 import android.util.Base64;
+import android.view.Display;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,6 +45,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -60,11 +66,13 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START = "https://" + HOST + "/index.html";
     private static final int REQ_PERM = 11, REQ_FILE = 12;
+    private String basla = START; // "#davet" ya da "#hizli" eklenirse açılış ekranı kısa sürer (js/screens/acilis.js)
     private WebView web;
     private FrameLayout root;
     private PermissionRequest pending;
     private ValueCallback<Uri[]> fileCb;
     private VoiceAudio voice;
+    private ZilKopru zil;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -77,8 +85,16 @@ public class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((v, in) -> applyInsets(in));
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         voice = new VoiceAudio(this, m -> { if (web != null) web.evaluateJavascript("window.__duoAudio&&__duoAudio('" + m + "')", null); });
+        zil = new ZilKopru(this, k -> { if (web != null) web.evaluateJavascript(k, null); });
+        if (zil.niyet(getIntent())) basla = START + "#davet"; // bildirime dokunularak açıldı
         createWeb();
+        kapakKoy();
+        if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setOnExitAnimationListener(v -> { // sistem simgesi büyüyerek söner, altından kapak resmi çıkar
+            if (v.getIconView() != null) v.getIconView().animate().scaleX(1.35f).scaleY(1.35f).alpha(0f).setDuration(240).start();
+            v.animate().alpha(0f).setDuration(300).withEndAction(v::remove).start();
+        });
         immersive();
+        enYuksekHiz();
         checkWebView();
     }
 
@@ -104,10 +120,34 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
         web.addJavascriptInterface(new Bridge(), "DuoNative");
+        web.addJavascriptInterface(zil, "DuoZil"); // bildirimler
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.loadUrl(START);
+        web.loadUrl(basla);
+    }
+
+    // ---------- açılış kapağı ----------
+    private static final long KAPAK_EN_COK = 9000;
+    private ImageView kapak;
+    /** Sayfa ilk karesini çizene dek ekranda duran resim: web'deki açılış sahnesinin birebir ilk karesi (css/acilis.css .ac-r ile aynı yerleşim). Siyah ya da boş kare görünmez. */
+    private void kapakKoy() {
+        if (kapak != null) return;
+        kapak = new ImageView(this) {
+            @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+                super.onSizeChanged(w, h, ow, oh); Drawable d = getDrawable(); if (d == null || w == 0 || h == 0) return;
+                float iw = d.getIntrinsicWidth(), ih = d.getIntrinsicHeight(), k = Math.max(w / iw, h / ih); Matrix m = new Matrix(); m.setScale(k, k); m.postTranslate((w - iw * k) / 2f, (float) w / h >= .6f ? (h - ih * k) * .35f : 0); setImageMatrix(m);
+            }
+        };
+        kapak.setScaleType(ImageView.ScaleType.MATRIX);
+        kapak.setClickable(true); // altındaki sayfa daha hazır değil: dokunuşlar geçmesin
+        try { kapak.setImageResource(R.drawable.kapak); } catch (Throwable t) { kapak.setBackgroundResource(R.drawable.splash); }
+        root.addView(kapak, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        final ImageView bu = kapak; root.postDelayed(() -> { if (kapak == bu) kapakKaldir(); }, KAPAK_EN_COK); // sayfa hiç haber veremezse takılı kalmasın
+    }
+    private void kapakKaldir() {
+        final ImageView k = kapak; if (k == null) return; kapak = null; k.setClickable(false);
+        k.animate().alpha(0f).setDuration(200).withLayer().withEndAction(() -> { root.removeView(k); k.setImageDrawable(null); }).start();
     }
 
     /** Görünüm Chrome 111+ ister (color-mix); eski WebView'da bozuk ekran yerine açıklama göster. */
@@ -129,16 +169,34 @@ public class MainActivity extends Activity {
             if (c != null) { c.hide(WindowInsets.Type.systemBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
         } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
-    private int insetTop, insetBottom;
+    private int insetTop, insetBottom, insetLeft, insetRight;
+    /** Yan ekran oyunları (js/core/yon.js): iki yana da dönebilen yatay; öbür her yerde dik. renk: dönüş anında görünen zemin, sayfanın örtüsüyle aynı (siyah parlama olmaz) */
+    private void ekranYonu(boolean yatay, String renk) {
+        try { int c = Color.parseColor(renk); root.setBackgroundColor(c); if (web != null) web.setBackgroundColor(c); } catch (Exception ignored) { }
+        WindowManager.LayoutParams p = getWindow().getAttributes(); // sistem eski kareyi döndürmesin: aynı renkteki iki kareyi eritip geçsin
+        if (p.rotationAnimation != WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE) { p.rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE; getWindow().setAttributes(p); }
+        int y = yatay ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        if (getRequestedOrientation() != y) setRequestedOrientation(y);
+    }
+    /** Dönünce çubuklar geri gelebilir, çentik başka kenara geçer */
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); immersive(); root.requestApplyInsets(); }
+    /** 90/120 Hz ekranda en yüksek hız: çözünürlüğü değiştirmeden en hızlı ekran kipini iste (bazı telefonlar uygulamaları 60'ta tutar). Pil tasarrufunda sistem yine düşürebilir. */
+    @SuppressWarnings("deprecation") private void enYuksekHiz() {
+        try {
+            Display e = getWindowManager().getDefaultDisplay(); Display.Mode simdi = e.getMode(), iyi = simdi;
+            for (Display.Mode m : e.getSupportedModes()) if (m.getPhysicalWidth() == simdi.getPhysicalWidth() && m.getPhysicalHeight() == simdi.getPhysicalHeight() && m.getRefreshRate() > iyi.getRefreshRate() + 1 && m.getRefreshRate() < 145) iyi = m;
+            WindowManager.LayoutParams p = getWindow().getAttributes(); p.preferredDisplayModeId = iyi.getModeId(); getWindow().setAttributes(p);
+        } catch (Exception ignored) { }
+    }
     /** Klavyeyi biz yer açarak karşılarız; WebView'a (139+) sıfırlanmış gider, yoksa o da aynı kadar küçülür ve sayfa iki kat daralır */
     private WindowInsets applyInsets(WindowInsets in) {
         int ime = 0; WindowInsets kalan = in;
         if (Build.VERSION.SDK_INT >= 30) {
             android.graphics.Insets cut = in.getInsets(WindowInsets.Type.displayCutout()), k = in.getInsets(WindowInsets.Type.ime());
-            insetTop = cut.top; insetBottom = cut.bottom; ime = k.bottom;
+            insetTop = cut.top; insetBottom = cut.bottom; insetLeft = cut.left; insetRight = cut.right; ime = k.bottom;
             kalan = new WindowInsets.Builder(in).setInsets(WindowInsets.Type.ime(), android.graphics.Insets.NONE).build();
         } else {
-            if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) { insetTop = in.getDisplayCutout().getSafeInsetTop(); insetBottom = in.getDisplayCutout().getSafeInsetBottom(); }
+            if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) { insetTop = in.getDisplayCutout().getSafeInsetTop(); insetBottom = in.getDisplayCutout().getSafeInsetBottom(); insetLeft = in.getDisplayCutout().getSafeInsetLeft(); insetRight = in.getDisplayCutout().getSafeInsetRight(); }
             // Android 8-10: tam ekranda adjustResize pencereyi küçültmez, klavye yalnız bu boşlukla bildirilir (gezinme çubuğu tek başına sayılmaz)
             int b = in.getSystemWindowInsetBottom(); if (b - in.getStableInsetBottom() > 80 * getResources().getDisplayMetrics().density) { ime = b; kalan = in.replaceSystemWindowInsets(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), 0); }
         }
@@ -149,17 +207,18 @@ public class MainActivity extends Activity {
     private void pushInsets() {
         if (web == null) return;
         float d = getResources().getDisplayMetrics().density;
-        web.evaluateJavascript("(function(s){s.setProperty('--nat-top','" + Math.round(insetTop / d) + "px');s.setProperty('--nat-bottom','" + Math.round(insetBottom / d) + "px')})(document.documentElement.style)", null);
+        web.evaluateJavascript("(function(s){s.setProperty('--nat-top','" + Math.round(insetTop / d) + "px');s.setProperty('--nat-bottom','" + Math.round(insetBottom / d) + "px');s.setProperty('--nat-left','" + Math.round(insetLeft / d) + "px');s.setProperty('--nat-right','" + Math.round(insetRight / d) + "px')})(document.documentElement.style);window.__duoInset&&__duoInset()", null);
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
 
     // ---------- yaşam döngüsü ----------
     private boolean front;
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
-    @Override protected void onStart() { super.onStart(); front = true; if (web == null) createWeb(); }
+    @Override protected void onStart() { super.onStart(); front = true; if (web == null) { createWeb(); kapakKoy(); } zil.one(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); zil.niyet(i); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }
     // Arkada mikrofon hattı kalmasın (JS de kapatır; bu, donmuş sayfaya karşı ikinci kilit)
-    @Override protected void onStop() { super.onStop(); front = false; voiceMode(false); }
+    @Override protected void onStop() { super.onStop(); front = false; voiceMode(false); zil.arkaya(); }
     @Override protected void onDestroy() { voice.release(); if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
     private void goBack() { if (web != null) web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) finish(); }); }
     @Override public void onBackPressed() { goBack(); }
@@ -182,6 +241,7 @@ public class MainActivity extends Activity {
         if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+        if (code == ZilKopru.IZIN) zil.izinSonucu(p, g);
         if (code == REQ_PERM) {
             for (int i = 0; i < p.length && i < g.length; i++) if (Manifest.permission.RECORD_AUDIO.equals(p[i])) // sistem artık sormuyorsa “ayarlardan aç” diyebilelim
                 getPreferences(MODE_PRIVATE).edit().putBoolean("micNo", g[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(p[i])).apply();
@@ -255,7 +315,9 @@ public class MainActivity extends Activity {
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // bellek baskısı vb.: çökmek yerine yeniden kur
             voiceMode(false); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); pending = null; fileCb = null;
             root.removeView(v); v.destroy(); web = null;
-            if (front) createWeb(); // arkadayken bellek için kapatıldıysa hemen yeniden açıp yine kapattırmayalım: dönünce kurulur
+            ekranYonu(false, "#070B1E"); // sayfa menüden başlar
+            basla = START + "#hizli"; // yeniden kurulan sayfa kısa açılır
+            if (front) { createWeb(); kapakKoy(); } // arkadayken bellek için kapatıldıysa hemen yeniden açıp yine kapattırmayalım: dönünce kurulur
             return true;
         }
     }
@@ -270,7 +332,11 @@ public class MainActivity extends Activity {
                 vb.vibrate(VibrationEffect.createWaveform(t, -1));
             } catch (Exception ignored) { }
         }
+        /** Açılış sahnesinin ilk karesi çizildi: kapak resmi söner */
+        @JavascriptInterface public void sahneHazir() { runOnUiThread(() -> { if (!isDestroyed()) kapakKaldir(); }); }
         @JavascriptInterface public void keepAwake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+        /** 'yatay' | 'dik' (js/core/yon.js) */
+        @JavascriptInterface public void yon(String y, String renk) { runOnUiThread(() -> { if (!isDestroyed()) ekranYonu("yatay".equals(y), renk); }); }
         /** Mikrofon açık/kapalı: hoparlör ya da kulaklık yönü, ses düzeyi, telefon görüşmesi (VoiceAudio). JS'ye __duoAudio('loss'|'gain'|'route:…') döner. */
         @JavascriptInterface public void voiceMode(boolean on) { runOnUiThread(() -> { if (!isDestroyed()) MainActivity.this.voiceMode(on); }); }
         @JavascriptInterface public String yedekOku() { try { return text(backup().openRead()); } catch (Exception e) { return ""; } }

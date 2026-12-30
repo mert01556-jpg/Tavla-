@@ -84,8 +84,8 @@ def spot(loc,tgt,col,r=.13,L=4.2,m=None,hot=8,a=.42,wide=.75):
     with grp() as g: lathe([(0,-r*1.7),(r*.55,-r*1.65),(r*.75,-r*1.2),(r*.80,-r*.2),(r*1.12,.0),(r*1.12,r*.35),(r*.98,r*.35),(r*.98,.0)],dk,32); cyl(r*.95,.01,gl,(0,0,r*.05),n=32,bv=0); torus(r*1.12,r*.07,gl,(0,0,r*.34),n=36,k=8)
     aim(g.e,loc,tgt); beam(Vector(loc)+d*r*.3,Vector(loc)+d*L,r*.95,wide,col,1.6,a); return g.e
 # ---------- camera for the 960x320 banners: x = where the subject sits (0..1), span = visible width in metres
-BAN=dict(def_=dict(span=12.4,tz=1.15,x=.655,elev=17,az=0,f=70,tx=0,ty=0),race=dict(span=11.2,tz=1.18,x=.665,elev=17,az=-4),maze=dict(span=9.6,tz=.72,x=.66,elev=20,az=-5),telepathy=dict(span=11.8,tz=1.52,x=.66,elev=15,az=-7),
-  secrets=dict(span=11.8,tz=1.56,x=.665,elev=18,az=-6),stars=dict(span=12.2,tz=1.88,x=.655,elev=13,az=-6),worlds=dict(span=11.4,tz=1.22,x=.67,elev=14,az=-5),island=dict(span=11.6,tz=1.62,x=.665,elev=11,az=-8))
+BAN=dict(def_=dict(span=12.4,tz=1.15,x=.655,elev=17,az=0,f=70,tx=0,ty=0),race=dict(span=11.2,tz=1.18,x=.665,elev=17,az=-4),telepathy=dict(span=11.8,tz=1.52,x=.66,elev=15,az=-7),
+  secrets=dict(span=11.8,tz=1.56,x=.665,elev=18,az=-6),worlds=dict(span=11.4,tz=1.22,x=.67,elev=14,az=-5),island=dict(span=11.6,tz=1.62,x=.665,elev=11,az=-8))
 def render(name,q):
     sc=bpy.context.scene; import time
     if q[0]=='b':

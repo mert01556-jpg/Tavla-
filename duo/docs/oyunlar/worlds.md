@@ -82,13 +82,30 @@ Yeniden açılan telefon her şeyi bu kayıttan kurar ve son ateşinde doğar.
 
 ## Görsel
 
-- `kit.bin`: Blender'da üretilen model takımı (kendi üretimimiz). `detail.webp`: Poly Haven kaya dokuları (CC0) üzerinden boyandı.
+- `kit.bin`: Blender'da üretilen model takımı (kendi üretimimiz). `detail.webp`: R kaya (prosedürel, `tools/uretim/worlds/detail_r.py`), G döşeme (Poly Haven Rock Wall 10, CC0) ve B çimen (`tex.py`). Işık efektleri kayayı değil, yumuşak bulut gürültüsünü (`cloudTex`, `tC`) okur.
 - Aynı kaynağa bağlı düzenekler aynı renkte yanar; kayanın önünde kaynaktan hedefe noktalı hat akar. Plakanın üstünde renkli ışık perdesi vardır ve önünde çimen bitmez.
 - İkiz odalarında, ikizini yakacak karonun simetriğinde eğik uyarı şeritleri yükselir.
 - Gündüz görünümünde gökyüzü açık olduğu için ışınlar ve kristal taşlar doygun, koyu kenarlı çizilir (`mat.js`: `beamMat`, `crystalMat`, `dk`).
 - Bekçi her vuruştan sonra 6 sn kalkan açar (yüzünün çevresindeki yay azalır); kalkan inmeden vuruş sayılmaz. Vuruşlar yeniden denemede silinmez.
 - Bekçide sıradaki hedefin üstünde altın işaret durur; kalan vuruş bölüm sekmesinde görünür.
 - Sağ üst 64×170 px kabuğa bırakılmıştır.
+
+- **Katmanlar:** gökyüzü iki boyut için ayrı küçük hedefe 8 karede bir çizilir (`S.skyTick`), ekrana tek dörtgenle basılır (gündüz ışık huzmeleri, gece ay). Üç sıra uzak tepe (`ridgeQuad`) kayadan sonra, en uzak derinlikte çizilir. Gündüz kelebek, gece ateşböceği.
+- **Tehlike:** beni yakan havuzun üstünde alev/buhar perdesi (`fringeMat`), dikenlerde nabız. Partnerin havuzu sakin görünür.
+- **Karakterler:** boyları 1 kare, dolu renkli, rol renginde parlak dış çizgili. Yankı ve ikiz hologram kalır.
+- **Derleme:** ışın, dikit, dalga `S.prime()` ile `warm` öncesi kurulur. Duran nesnelerin malzemesi `shadowSide: BackSide` kullanır: three, ortak gölge malzemesinde yüz değişimini izlemediği için sıraya göre oyunun ortasında derliyordu.
+
+## Hareket ve akıcılık
+
+- Fizik 120 Hz sabit adım. Zıplama yayları sürüm 2 ile aynıdır (bölüm zamanlamaları buna bağlı); hızlanma, dönüş (yerde 120, havada 58), erken basma payı .14 sn ve kenar payı .11 sn iyileştirildi. Zıplarken ≤ .2 kare eksik kalan kenar tamamlanır, tavan köşesi kaydırır.
+- Çizim konumu adımlar arasında ara değerdir (`World.at`). Partner: hızlı Hermite ara değeri, en çok .12 sn sönümlü ileri tahmin, saat düzeltmesi ± %12. Partnerin taşıdığı sandık aynı saatle oynar.
+- Kare zamanı `document.timeline.currentTime`dan okunur, ortak saate yumuşak yaklaşır.
+- Kamera kritik sönümlü yaydır: koşu yönüne 1,9 kare bakar, zıplarken yere bağlı kalır, partner uzaklaşınca 7 birime kadar açılır.
+- Çubuk: 6 px ölü bölge, 26 px'te tam hız, taban parmağı izler. Zıplama düğmesi 110 px (kısa ekranda 102); sağ altta düğmeyi ıskalayan dokunuş da zıplama sayılır.
+- Adım döngüsü kalıcı dizi ve işlevler kullanır (`q_`, `M0–M2`, `gs`, `gf`): orada yeni nesne üretme.
+
+- Otomatik oyuncu saniyede en çok ~60 karar verir (`drive`), aradaki karede girdiyi aynen sürer: 60, 120 ve 144 Hz telefonda aynı oynar.
+- Eylem düğmesi: yarım kareden uzak bir kol, ayağının dibindeki sandığın önüne geçmez (`World.action`).
 
 ## Test
 

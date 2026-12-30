@@ -6,12 +6,12 @@ hexc=lambda s:np.array([int(s[i:i+2],16) for i in (5,3,1)],np.float32)/255  # BG
 # per game: sky top, horizon, cloud lit colour, cloud shade, seed
 TH=dict(wheel=('#140a36','#6a2a78','#d98ac0','#3a1a5c',3),battle=('#04122c','#1f5a78','#6fb4cc','#0c2a46',5),draw=('#1a1446','#8a4f9c','#f0a8c8','#3a2a6a',8),names=('#0e1a3c','#4a7a8c','#c9d8c0','#223a5c',11),
  quiz=('#0e0a30','#5a34a0','#b08cf0','#2a1a5c',14),four=('#0a1238','#345aa0','#8fb4f0','#1c2658',17),birds=('#080c2c','#5a2a80','#b088e8','#1e1850',20),
- race=('#0a0c34','#7a2a8c','#c878d8','#2a1658',23),worlds=('#0e1a4a','#6a3aa8','#a8a0f0','#2a1a60',26),stars=('#050a24','#2c4a98','#8aa8e8','#16204e',29),maze=('#061a2c','#2a7a80','#8ad0c0','#123a4c',32),
+ race=('#0a0c34','#7a2a8c','#c878d8','#2a1658',23),worlds=('#0e1a4a','#6a3aa8','#a8a0f0','#2a1a60',26),
  telepathy=('#160e34','#9a3a70','#f0a0b8','#3e1c4e',35),secrets=('#1c0f2c','#a04a5c','#f0b098','#46203c',38),island=('#1e1a50','#d07a6a','#ffc8a0','#5a3468',41))
 # far islands drifting in the haze: (world, x, y, size)
-FAR=dict(def_=[('stars',.355,.36,.105),('worlds',.955,.30,.17)],wheel=[('quiz',.375,.34,.10),('stars',.955,.36,.15)],battle=[('island',.375,.40,.10),('birds',.955,.42,.14)],draw=[('island',.37,.36,.11),('names',.955,.34,.15)],names=[('maze',.375,.36,.10),('draw',.955,.34,.15)],
- quiz=[('wheel',.375,.38,.10),('four',.955,.36,.15)],four=[('quiz',.375,.36,.10),('island',.955,.36,.15)],birds=[('stars',.375,.36,.10),('worlds',.955,.34,.15)],race=[('beat',.365,.36,.10),('wheel',.965,.40,.13)],worlds=[('stars',.355,.34,.10),('island',.965,.28,.13)],
- stars=[('worlds',.37,.40,.11),('island',.955,.42,.14)],maze=[('names',.365,.34,.10),('worlds',.955,.30,.16)],telepathy=[('island',.37,.36,.11),('secrets',.955,.36,.14)],secrets=[('telepathy',.365,.36,.11),('stars',.955,.36,.14)],island=[('maze',.365,.36,.11),('names',.96,.40,.14)])
+FAR=dict(def_=[('worlds',.355,.36,.105),('worlds',.955,.30,.17)],wheel=[('quiz',.375,.34,.10),('worlds',.955,.36,.15)],battle=[('island',.375,.40,.10),('birds',.955,.42,.14)],draw=[('island',.37,.36,.11),('names',.955,.34,.15)],names=[('birds',.375,.36,.10),('draw',.955,.34,.15)],
+ quiz=[('wheel',.375,.38,.10),('four',.955,.36,.15)],four=[('quiz',.375,.36,.10),('island',.955,.36,.15)],birds=[('worlds',.375,.36,.10),('worlds',.955,.34,.15)],race=[('beat',.365,.36,.10),('wheel',.965,.40,.13)],worlds=[('worlds',.355,.34,.10),('island',.965,.28,.13)],
+ telepathy=[('island',.37,.36,.11),('secrets',.955,.36,.14)],secrets=[('telepathy',.365,.36,.11),('worlds',.955,.36,.14)],island=[('birds',.365,.36,.11),('names',.96,.40,.14)])
 def fbm(h,w,sx,sy,seed,oct=5):
     r=np.random.default_rng(seed); o=np.zeros((h,w),np.float32); a=1
     for k in range(oct):

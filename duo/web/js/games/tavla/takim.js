@@ -5,6 +5,8 @@ export const TAKIMLAR = [
   { id: 'cini', ad: 'Çini', d: 'İznik mavisi, lale motifi' },
   { id: 'kahve', ad: 'Kahvehane', d: 'Yeşil çuha, eski usul' },
 ];
+/** Masanın çevresi: her telefon kendi seçer */
+export const MASALAR = [{ id: 'cardak', ad: 'Çardak', d: 'Denize karşı gün batımı' }, { id: 'kilim', ad: 'Kilim', d: 'Gece, lamba ışığı' }];
 export const TEMA = {
   sedef: { zemin: { img: 'gul', renk: '#6a361b', koyu: .52 }, hane: ['sedef', 'padok'], cizgi: '#eadfc9', altin: '#d9a75c', cerceve: { img: 'ceviz', renk: '#7d4522', koyu: .5 }, bant: ['#efe6d4', '#2a120a', '#c98d47'], orta: '#eadfc9',
     pul: [{ ana: '#eaddc4', kenar: '#b89c72', halka: '#128fae', ic: '#f6eedd', desen: 'sedef' }, { ana: '#5c1026', kenar: '#3d0817', halka: '#f08bb8', ic: '#7d1c39', desen: 'gul' }], zar: ['#fbf5e6', '#1c1230'], tepsi: '#3b1c12' },

@@ -1,6 +1,6 @@
 # DUO oyun geliştirme sözleşmesi
 
-Uygulama: iki Android telefonda eşzamanlı oynanan 22 oyunluk çift koleksiyonu (js/games/registry.js: `kapisma` birbirine karşı, `takim` birlikte, `biz` çift). Kod **derlemesiz ES modülleri**; `duo/web` olduğu gibi APK'nın içine girer (WebView, tamamen çevrimdışı varlıklar). CDN / uzak kaynak YOK. Hedef: orta seviye Android telefon, 60 fps, Chromium 113 (yeni CSS/JS özelliğinde yedek şart; `tools/denetle.mjs` yakalar).
+Uygulama: iki Android telefonda eşzamanlı oynanan çift koleksiyonu (js/games/registry.js: `kapisma` birbirine karşı, `takim` birlikte, `biz` çift). Kod **derlemesiz ES modülleri**; `duo/web` olduğu gibi APK'nın içine girer (WebView, tamamen çevrimdışı varlıklar). CDN / uzak kaynak YOK. Hedef: orta seviye Android telefon, 60 fps, Chromium 113 (yeni CSS/JS özelliğinde yedek şart; `tools/denetle.mjs` yakalar).
 
 ## Dosya düzeni
 ```
@@ -43,6 +43,7 @@ export default {
 | | |
 |---|---|
 | `root` | tam ekran div (390×844 civarı; 360×640 – 430×932 arası çalışmalı). Güvenli alan: `var(--st)` üst, `var(--sb)` alt. Sağ üstte kabuk 46 px duraklat düğmesi, onun altında tepki/mikrofon rayı çizer: **sağ üst 64×170 px boş kalsın** |
+| `yatay`, `size`, `onResize(fn)` | yan ekran: aşağıda “Yan ekran (yatay)” |
 | `role` `'A'/'B'`, `isHost` (=A), `solo`, `isBot` | |
 | `me`, `partner`, `players.A/B` | `{name, avatar, hue:'cyan'|'pink'}`. İsimleri asla sabit yazma. A daima camgöbeği, B daima pembe. `ctx.ek('in')` → “Elif’in” (in,i,e,le,de,den); `ek(ad,tur)` util.js |
 | `level`, `params`, `seed`, `rng(salt)` | iki telefonda aynı → bölümleri deterministik üret |
@@ -60,6 +61,20 @@ export default {
 | `react(emoji)`, `say(text)`, `on('#react')`, `on('#say')` | |
 | `progress.stars(l)/best(l)/get(k)/set(k,v)` | çiftin kalıcı oyun kaydı (iki telefona eşitlenir) |
 | `listen(el,ev,fn)`, `onCleanup(fn)`, `audio`, `haptic`, `toast` | |
+
+### Yan ekran (yatay)
+Registry'de `yon: 'yatay'` olan oyun (şimdilik `tavla`, `okey`) telefon yan çevrilerek oynanır; uygulamanın geri kalanı, hazır ekranı ve sonuç diktir. Dönüşü kabuk yapar (`core/yon.js`, `css/yatay.css`): iki taraf hazır → örtü (“Telefonu yan çevir”) → Android `sensorLandscape` → oyun yerleşir → örtü açılır → geri sayım. Oyun ekranı **kendisi çevirmez**.
+```js
+ctx.yatay              // bu telefonda oyun şu an yan düzende mi. İki telefon FARKLI olabilir: shared/state içine piksel ya da yön koyma
+ctx.size               // {w, h, yatay, st, sr, sb, sl}  px; güvenli alan payları dâhil. Kökün ölçüsüdür, innerWidth/innerHeight KULLANMA; stil okur, kare başına çağırma: onResize'da sakla
+ctx.onResize(s => …)   // yön ya da ölçü değişince (hazır ekranında, oyunda, duraklatmada). s = ctx.size. Promise döndürürsen örtü en çok 1,5 sn onu bekler
+```
+* **create() ve preload() sırasında ölçü zaten sondur:** telefon daha dikken kök, hazır ekranının arkasında yan ölçüye (ör. 844×390) getirilmiştir; dokuları, gölgelendiricileri ve yerleşimi buna göre hazırla. Dönüşte ölçü değişmezse `onResize` yine bir kez gelir: ucuz olsun (aynı ölçüde hemen dön).
+* **CSS:** `.game.yatay[data-game=<id>]` yan, `.game:not(.yatay)[data-game=<id>]` dik düzen. Paylar: `--st --sr --sb --sl`. Çentik yanda solda ya da sağda olabilir ve oyun sırasında yer değiştirir; masa kaymasın diye ortalarken iki yanda da `max(var(--sl),var(--sr))` bırak.
+* **Hedef boylar:** 640×360, 844×390, 915×412 (içerik hep h ≥ 360'a sığmalı). **Boş kalacak yer:** sağ üstte ray, sağdan `60px + --sr`, üstten 150 px. Atışma şeridi altta tek sıra (≈ 46 px); kaçınması gereken öğeye `data-atisma-kacin`. Partnerin balonu varsayılan olarak rayın soluna çıkar; `createAtisma({capa})` verirsen avatardan.
+* **Tercih:** her telefon “Yatay / Dik” seçer (duraklatma menüsü, hazır ekranı). Bu yüzden dik düzen de çalışmaya devam etmeli ve **oyun ortasında** yön değişince masa yerinde yeniden dizilmeli: durum korunur, süren hamle/sürükleme düzgün biter, eski ölçüyle konmuş ipucu, balon ve çubuklar da yenilenir. Kurulum ekranına da koymak için `levels.js` → `setup.extra(el)` içinde `el.append(yonSecici(gameById('<id>')))` (`core/yon.js`).
+* Klavye açılınca (sohbet, atışma sözü) oyunun kökü eski boyunda kalır, yeniden ölçülmez.
+* Köprüsüz tarayıcıda ekran çevrilemez; görünümün eni boyundan büyükse yan düzen kullanılır. Sınama: `open({ yatay:true, centik:32 })` Android gibi ekranı döndürür (390×844 → 844×390); `open({ view:{width:844,height:390} })` baştan yandır; `node tools/test-oyunlar.mjs tavla --yatay --hafif`. Tercihi değiştirmek: `p.evaluate(() => import('./js/core/yon.js').then(m => m.yon.sec('dik')))`.
 
 ### Eşitleme kuralları (ihlali = hata)
 1. **Yeniden kurulabilirlik:** Bir telefon oyun ortasında kapanıp açılırsa `create()` baştan çağrılır, `ctx.resumed` true, `ctx.shared` dolu gelir. `start()` içinde shared + `ctx.time()` ile kalınan yerden devam et. Tek seferlik olaylara (send) dayalı kalıcı durum tutma; önemli her şey shared'da olsun.
@@ -87,13 +102,16 @@ await Promise.all([A,B].map(p => p.evaluate(() => __duo.runtime.cur.view.test.au
 await shot(A, '/…/a.png'); /* … */ await D.close();
 // tek telefon + bot: const p = await D.bot('race', 3);   kopma: page.evaluate(()=>__duoOffline=true/false)   yeniden açma: await B.reload()
 ```
-`open({ hiz: 4 })` sayfaların saatini 4 kat hızlandırır (sıra tabanlı oyunlar için; gerçek zamanlı fizikte 1 bırak). `D.errors` yakalanan hatalar ve 4xx yanıtlar, `D.istekler` istenen dosyalar; `DUO_ISTEK=dosya` hepsini dosyaya yazar, `CHROME=yol` başka bir tarayıcıyla açar (ör. Chromium 113).
+`open({ yatay: true, centik: 32 })` ekranı Android gibi döndürür (yan ekran oyunları). `open({ hiz: 4 })` sayfaların saatini 4 kat hızlandırır (sıra tabanlı oyunlar için; gerçek zamanlı fizikte 1 bırak). `D.errors` yakalanan hatalar ve 4xx yanıtlar, `D.istekler` istenen dosyalar; `DUO_ISTEK=dosya` hepsini dosyaya yazar, `CHROME=yol` başka bir tarayıcıyla açar (ör. Chromium 113).
 
 | Komut | Ne yapar |
 |---|---|
-| `node tools/denetle.mjs [--ayrinti]` | Tarayıcısız denetim (birkaç saniye): modüller ve dışa verilen adlar, her varlık yolu birebir, 22 oyunun görsel/anlatım/müziği, JSON, dış adres, Chromium 113, başvurusuz dosyalar. **Her değişiklikten sonra çalıştır.** |
+| `node tools/denetle.mjs [--ayrinti]` | Tarayıcısız denetim (birkaç saniye): modüller ve dışa verilen adlar, her varlık yolu birebir, bütün oyunların görsel/anlatım/müziği, JSON, dış adres, Chromium 113, başvurusuz dosyalar. **Her değişiklikten sonra çalıştır.** |
 | `node tools/test-oyunlar.mjs <oyun[:tür]> [--resim klasör]` | Oyunu iki telefonda doğal sonucuna kadar oynatır; kopma, yeniden açılma, sonuç eşitliği, rövanş, çıkış. Türler: `--liste` |
+| `node tools/test-yatay.mjs [oyun] [1,2,3]` | Yan ekran kabuğu: dönüş, tercih, kopma, uygulamanın kapanması, davet; örtüsüz yarım kare arar |
 | `node tools/test-kullanici.mjs [klasör]` | İlk açılıştan başlayan gerçek kullanıcı yolu, gerçek eşleşme sunucusuyla |
+| `node tools/test-defter.mjs [resim klasörü]` | Kişiye özel defterler: üç telefon, yabancı, yeni telefon, yedek ve 2.0 kaydı; hiçbir kişinin verisi öbürüne geçmemeli |
+| `node tools/test-bildirim.mjs [resim klasörü]` | Bildirim zinciri: gerçek sayfa, JVM'de gerçek Java kodu, yerel aracı (JDK 17 ve `JSON_JAR` ister; docs/BILDIRIM.md) |
 | `node tools/test-core.mjs`, `test-net.mjs`, `test-audio.mjs`, `test-ses.mjs` | Çekirdek, bağlantı, ses motoru, konuşma hattı |
 
 Ekranlar yazılımsal GPU ile çizilir: WebGL yavaştır (2–10 fps normal). Kareye değil zamana bağlı yaz ki test de doğru sonuç versin. Bir seferde en çok 1 tarayıcı aç, işin bitince kapat (`finally { await D.close() }`). Komutları `timeout 100` ile sınırla; uzunları böl. Makine paylaşımlı (4 çekirdek): Blender/ffmpeg'i `nice -n 10` ve 2 iş parçacığıyla çalıştır.
@@ -115,6 +133,45 @@ Hazır ekranı, geri sayım, bot, ortak duraklatma ve finish YOKTUR. `ctx.solo` 
 
 
 ---
+
+
+### Kişiye özel defterler
+Her eşleşilen kişinin ayrı ortak kaydı vardır (`core/store.js`: `defterler`). `store`, `blobs` ve `ctx.shared/progress` daima **açık** defteri gösterir, oyun yazarken bir şey yapman gerekmez. Üç kural:
+- Kişiye bağlı bir şeyi `local`'e yazma: `local` telefonundur, öbür kişiyle oynarken de aynı kalır. Kişiye bağlı yerel anahtarların listesi `DEFTERLIK`.
+- Modül düzeyinde kişiye ait önbellek tutuyorsan `defterler.on('ac', temizle)` ekle.
+- Beklemeli işten (`await`) sonra `store`/`session` kullanıyorsan önce `defterler.id` aynı mı bak.
+
+`session.gec(id)` defteri değiştirir (oyunu bırakır, hattı kapatır, kaydı değiştirir, yeni kişiye bağlanır; `'defter'` olayı). `session.cikar(id, sil)` kişiyi çıkarır. `core/zil.js` açık olmayan defterlerdeki kişilerin uygulamaya girdiğini duyar (`'geldi'`, `burada(id)`, `konular()`).
+
+## Yeni oyun ekleme listesi
+Kimlik kısa, küçük harf, Türkçe karaktersizdir ve her yerde birebir aynıdır (sıradakiler: `yedili` Pis Yedili, `tassur` Taş Sür, `xox` XOX, `golf` Mini Golf, `sonkat` Son Kat). Yarım kayıt kırılmasın diye kayıt satırı **en son** eklenir; öncekiler hazırken `node tools/denetle.mjs` yalnız “kayıtta yok” der.
+
+| # | Dosya | Ne |
+|---|---|---|
+| 1 | `js/games/<id>/index.js` | `export default { create(ctx), createBot(ctx, view) }`; `view.test.autoplay(on)` ve `test.durum()` olmalı |
+| 2 | `js/games/<id>/levels.js` | `vs:true` ise `export const setup` (tür, tur sayısı… “Kapışma oyunları” bölümü); takım oyununda `export const chapters` |
+| 3 | `assets/games/<id>/` | görsel, model, ses, `muzik.ogg` (ya da `ctx.audio.music('calm')` gibi ortak müzik) ve **`CREDITS.json`**: `[{ "what", "author", "license", "url" }]`. Ayarlar → Emeği geçenler bunu kendiliğinden okur; kendi üretimimiz de yazılır |
+| 4 | `assets/art/worlds/<id>.webp` | 900×900, saydam zemin, tek ada/nesne (100–140 kB). `<id>-s.webp`: aynısının 320×320 hali (30–40 kB) |
+| 5 | `assets/art/banner/<id>.webp` | 960×320, saydamsız (45–60 kB); yan menü ve hazır ekranı şeridi. Üretim: `tools/uretim/art`, `tools/uretim/afis-a` |
+| 6 | `js/screens/sh-how.js` | `MAP`’e `<id>: ['resim1','resim2','resim3']`, gerekiyorsa `PIC`’e yeni çizimler (200×96 svg; `hw-mv`, `hw-a1…3`, `hw-ok` sınıfları kendiliğinden oynar) |
+| 7 | `js/screens/sh-lib.js` | `GICON`’a simge (js/core/icons.js içindeki adlardan) |
+| 8 | `js/screens/sh-drawer.js` | `MORE`’a arama sözcükleri (“uno kart”, “sudoku sayı” gibi insanların yazacağı adlar) |
+| 9 | `js/shared/atisma.js` kullanımı | oyunun kendi laf listesiyle `createAtisma(ctx, …)`; ses hattı ve sağ üst 64×170 px boşluğu unutma |
+| 10 | `js/games/registry.js` | `{ id, no, kind:'kapisma'|'takim'|'biz', vs, title, sub, tag, c1, c2, sky:[üst,alt], roles:{A,B}, how:[3 adım] }` + gerekiyorsa `yon:'yatay'`, `elAdi`, `saklar`, `ozel`, `anlat`, `duello`. **`no` listedeki sırasıdır**, 1’den boşluksuz; araya eklersen sonrakileri kaydır. Oyun sayısını hiçbir yere elle yazma: `GAMES.length` |
+| 11 | `js/games/island/bolge.js` | uygun mekânın `oyun:[…]` listesine ekle (Kahvehane: masa oyunları, Panayır Çadırı: beceri oyunları) |
+| 12 | `tools/test-oyunlar.mjs` | `TURLER.<id>`: her tür için `{ l ya da p, h (yalnız sıra tabanlıda saat çarpanı), t (en çok sn) }`; takım oyunuysa `test-yarim-oyun.mjs` ve `test-serit.mjs` içindeki `LV` |
+| 13 | `docs/oyunlar/<id>.md`, `docs/ART_ASSETS.md`, `README.md` | kısa belge (kurallar, dosyalar, ağ akışı, sınama), görsel satırı, README’deki oyun ve tür sayıları |
+
+Bitiş ölçütü: `node tools/denetle.mjs` temiz · `node tools/test-oyunlar.mjs <id> --hafif` bütün türlerde tamam · `--dar` ile 360×640 görüntüsüne bakıldı · `node tools/test-yarim-oyun.mjs <id>` (kalıcı durum `shared`da) · aşağıdaki akıcılık kuralları.
+
+### Akıcılık kuralları
+* Zaman tabanlı yaz: sabit 1/60 adım, kare başına sabit artış yok. Ekran 60, 90 ya da 120 Hz olabilir; fizik sabit adımlıysa iki adım arasını çizimde enterpole et. Ortak saat (`ctx.time()`) ağ düzeltmesiyle azıcık oynar: görüntü saatini kare süresiyle akıt, farkı yumuşak kapat (örnek: race/index.js `clk`).
+* 3B: `preload()` sonunda `await stage.warm()`. Gölgelendiriciler, dokular, geometriler, gölge halleri ve son işlem yükleme ekranının arkasında karta gider; **sahneye önceden eklenmiş ama `visible=false` duran nesneler de** ısınır. Bu yüzden oyunda sonradan görünecek her şeyi (patlama, iz, kupa) preload'da kur, gizle, havuzdan kullan; oyun içinde `new Material` / `createTrail` / yeni ışık = o an derleme ve takılma. Işık ekleyip çıkarma, şiddetini 0 yap.
+* Kalite merdiveni (`stage.quality`) ekranın kendi hızını ölçer; önce çözünürlük ve efekt iner, kare hızı kısılmaz. Kendi kare atlama kodunu yazma. Parçacık sayısı için `stage.quality.detail`.
+* Kare döngüsünde nesne/dizi/`Vector3` üretme, `getBoundingClientRect/offsetWidth` okuma (ölçüyü `onResize`’da sakla), `textContent`’i yalnız değer değişince yaz.
+* CSS: yalnız `transform` ve `opacity` canlandır (HTML ögesinde; svg’nin iç parçasında bu ikisi de ana işi çalıştırır). `box-shadow`, `filter`, `width/top`, `offset-path` canlandırma; oyun üstünde `backdrop-filter` kullanma.
+* Hareket yokken kare isteme: sıra tabanlı oyunda bir şey değişince çiz; sürekli ama sakin süs için `js/screens/sh-move.js` → `dongu(fn)` (fn bekleme süresini ms döndürür, 0 = ekran hızı).
+* Resimler ekrana girmeden `await img.decode()`.
 
 ## Kapışma oyunları (registry `vs:true`)
 Bölüm ve yıldız YOKTUR. A ve B birbirine karşı oynar; sonuç kazanan + skor + rövanştır.

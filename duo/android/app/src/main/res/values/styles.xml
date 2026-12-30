@@ -1,5 +1,7 @@
 <resources>
     <color name="night">#070B1E</color>
+    <!-- açılış sahnesinin üst göğü: sistem açılış ekranı ile kapak resmi arasında renk sıçramasın -->
+    <color name="gunbatimi">#45327F</color>
     <style name="DuoTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:colorPrimary">@color/night</item>

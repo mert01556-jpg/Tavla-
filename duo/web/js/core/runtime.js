@@ -8,6 +8,7 @@ import { gameById, keyOf } from '../games/registry.js';
 import { toast, floatEmoji, closeSheets, confirmBox, topSheet } from './ui.js';
 import { onGameResult, series } from './progress.js';
 import { surumUyari } from './surum.js';
+import { yon } from './yon.js';
 
 const BOT = { kolay: 'Acemi Bot', orta: 'Usta Bot', zor: 'Canavar Bot' }, partnerAdi = () => session.partner?.name || 'Partnerin';
 /** Yazılıp henüz kaydedilmemiş bir metin var mı (açık sayfadaki alanlar, yazılmakta olan alan) */
@@ -46,10 +47,10 @@ export const runtime = new (class extends Emitter {
   async _enter(d, resume) {
     this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo || !!d.hub }; d.loaded = { me: false, peer: !!d.solo || !!d.hub }; d.gt = resume?.gt || 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
     try { d.mod = (await import(`../games/${d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); if (this.cur !== d) return; toast('Oyun açılamadı. Bir daha dener misin?', { ic: 'triangle-alert' }); this.leave(); return; }
-    if (this.cur !== d) return; d.loaded.me = true; if (d.hub) this._hubHello(); else if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume }); this.emit('loaded', d); this._maybeStart();
+    if (this.cur !== d) return; d.loaded.me = true; if (d.hub) this._hubHello(); else if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume, yon: yon.donecek(d) }); this.emit('loaded', d); this._maybeStart();
   }
   _mount(d, resume) {
-    const role = d.role; d.root = h('div.game.fill', { dataset: { game: d.game } });
+    const role = d.role; d.root = h('div.game.fill', { dataset: { game: d.game } }); yon.kur(d);
     const tx = (k, a, b) => { if (d.hub && !session.online) return; if (d.solo) setTimeout(() => this.cur === d && d.botEp?.rx(k, a, b), 40); else if (k === 's') session.send('g:s', [d.id, a]); else if (k === 'm') session.send('g:m', [d.id, a, b]); else session.state('g', [d.id, a, b]); };
     d.ep = new Endpoint(role, (k, a) => tx(k, a)); d.tx = tx; if (resume?.shared) d.ep.shared.merge(resume.shared); if (d.early) { for (const o of d.early) d.ep.shared.merge(o); d.early = null; }
     this.emit('mount', d); d.ctx = this._ctx(d, d.ep, false); d.view = d.mod.create(d.ctx) || {};
@@ -74,6 +75,8 @@ export const runtime = new (class extends Emitter {
       state, onState: (ch, f) => { ep.hook?.(ch); return add(ep.st.on(ch, f)); }, lastState: ch => { ep.hook?.(ch); return ep.last[ch]; },
       shared: ep.shared,
       now: () => session.link && !d.solo ? session.now() : performance.timeOrigin + performance.now(),
+      /** Yan ekran (docs/GAME_API.md): oyun şu an yan düzende mi; ölçü {w,h,yatay,st,sr,sb,sl}; ölçü ya da yön değişince fn(ölçü) */
+      get yatay() { return !!d.yatay; }, get size() { return yon.boyut(d); }, onResize: fn => { if (isBot) return () => {}; d.boyutlar.add(fn); return add(() => d.boyutlar.delete(fn)); },
       time: () => rt.gameTime(), get running() { return rt.phase === 'play'; }, get rtt() { return d.solo ? 0 : session.rtt; },
       loop: (fn, { always } = {}) => { let id, last = performance.now(), dead; const step = t => { if (dead) return; id = requestAnimationFrame(step); const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; if (rt.phase === 'result' ? always && t < rt._sonT : always || rt.phase === 'play') fn(dt, rt.gameTime()); }; id = requestAnimationFrame(step); return add(() => { dead = true; cancelAnimationFrame(id); }); },
       /** Oyun saatiyle çalışan (duraklatmaya uyan) zamanlayıcılar */
@@ -96,18 +99,18 @@ export const runtime = new (class extends Emitter {
     return ctx;
   }
   /** Sayfa takılsa da süreler gerçek zamanla ilerler (uyku gibi uzun boşlukta en çok 3 sn). Geç kalanlar vadesi sırasıyla çalışır; every() kaçırdığı turları en çok 400 ms geriye dek telafi eder. */
-  _tickTimers(d, dtms) { for (const c of [d.ctx, d.botCtx]) if (c) { const due = []; for (const t of c._timers) if ((t.left -= dtms) <= 0) due.push(t); if (due.length > 1) due.sort((a, b) => a.left - b.left); for (const t of due) { if (!c._timers.has(t)) continue; if (t.ms) t.left = Math.max(-400, t.left) + t.ms; else c._timers.delete(t); try { t.fn(); } catch (e) { console.error(e); } if (this.cur !== d) return; } } }
+  _tickTimers(d, dtms) { for (const c of [d.ctx, d.botCtx]) if (c?._timers.size) { let due; for (const t of c._timers) if ((t.left -= dtms) <= 0) (due ||= []).push(t); if (!due) continue; if (due.length > 1) due.sort((a, b) => a.left - b.left); for (const t of due) { if (!c._timers.has(t)) continue; if (t.ms) t.left = Math.max(-400, t.left) + t.ms; else c._timers.delete(t); try { t.fn(); } catch (e) { console.error(e); } if (this.cur !== d) return; } } }
 
   // ---------- hazır / başlangıç ----------
-  setReady(v = true) { const d = this.cur; if (!d || this.phase !== 'ready' || !d.loaded.me) return; d.ready.me = v; if (!d.solo) session.send('g:ready', { id: d.id, v }); this.emit('ready', d); this._maybeStart(); }
+  setReady(v = true) { const d = this.cur; if (!d || this.phase !== 'ready' || !d.loaded.me) return; d.ready.me = v; if (!d.solo) session.send('g:ready', { id: d.id, v, yon: yon.donecek(d) }); this.emit('ready', d); this._maybeStart(); }
   _maybeStart() {
     const d = this.cur; if (!d || !d.loaded.me || !d.loaded.peer) return;
     if (d.hub) { if (!d.started) this._start(d, d.ctx.now(), 0); return; }
     if (d.resume) { if (d.solo || session.isHost) this._go(d.resume.gt || 0, 3200); return; }
     if (this.phase !== 'ready' || !d.ready.me || !d.ready.peer) return; if (d.solo || session.isHost) this._go(0, 3600);
   }
-  /** Kurucu: oyun saatini gt'den, `wait` ms sonra başlat */
-  _go(gt, wait) { const d = this.cur, at = d.ctx.now() + wait; if (!d.solo) session.send('g:start', { id: d.id, at, gt }); this._start(d, at, gt); }
+  /** Kurucu: oyun saatini gt'den, `wait` ms sonra başlat. Telefonlardan biri yan dönecekse geri sayım örtü açılınca başlasın diye biraz daha bekler. */
+  _go(gt, wait) { const d = this.cur; if (yon.donecek(d) || d.yonPeer) wait += 1900; d.yonPeer = false; const at = d.ctx.now() + wait; if (!d.solo) session.send('g:start', { id: d.id, at, gt }); this._start(d, at, gt); }
   _start(d, at, gt) {
     if (this.phase === 'count' && Math.abs((d.at || 0) - at) < 1) return; d.at = at; d.gt = gt; d.t0 = at - gt * 1000; this._ph('count'); this.emit('count', d, at); keepAwake(true); clearInterval(d.iv);
     d.iv = setInterval(() => { if (this.cur !== d) return clearInterval(d.iv); const n = d.ctx.now(); if (this.phase === 'count' && n >= at && d.loaded.me) { const first = !d.started; d.started = true; this._ph('play'); d.lastT = performance.now(); if (first) { d.view.start?.(d.resume ? { resumed: true } : {}); d.bot?.start?.(); } else { d.view.resume?.(); d.bot?.resume?.(); } } if (this.phase === 'play') { const t = performance.now(); this._tickTimers(d, Math.min(3000, t - d.lastT)); d.lastT = t; } }, 16);
@@ -128,7 +131,7 @@ export const runtime = new (class extends Emitter {
     if (d.solo || session.isHost) { if (!d.solo) session.send('g:end', { id: d.id, r }); this._end(d, r); } else { d.pend = r; setTimeout(() => this.cur === d && !d.done && this._end(d, r), 3500); } // host sonucu esastır
   }
   _end(d, r) { if (d.done) return; d.done = true; if (r.vs) r = { ...r, win: r.winner === d.role, stars: 0 }; d.gt = this.gameTime(); this._sonT = performance.now() + 1600; /* sonuç ekranı oyunu tümüyle örter: sonrası boşuna çizilmesin */ this._ph('result'); try { d.view.pause?.('end'); d.bot?.pause?.(); } catch (e) { console.error(e); } keepAwake(false); d.reward = onGameResult(d, r); d.result = r; this.emit('result', d, r, d.reward); }
-  _ph(p, why) { this.phase = p; this.why = why; this.emit('phase', p, this.cur, why); }
+  _ph(p, why) { this.phase = p; this.why = why; this.emit('phase', p, this.cur, why); if (this.phase === p) yon.evre(p, this.cur); }
 
   // ---------- ortak küçük şeyler ----------
   react(e) { floatEmoji(e, 'left'); if (this.cur?.solo) { const d = this.cur; d.botEp?.rx('m', '#react', e); if (Math.random() < .5) setTimeout(() => this.cur === d && floatEmoji(['🥰', '😂', '❤️', '😘'][Math.random() * 4 | 0], 'right'), 900); } else session.send('react', e); }
@@ -158,11 +161,11 @@ export const runtime = new (class extends Emitter {
       if (c && !c.solo && !c.hub && this.phase === 'ready' && c.id > x.id) return; // aynı anda davet: küçük kimlik kazanır
       if (!await this._mayJoin(x, m)) return;
       this.emit('invited', x); this._enter({ ...x, solo: false, role: session.side, invited: true }); });
-    session.onMsg('g:loaded', mine((x, d) => { const ilk = !d.loaded.peer; d.loaded.peer = true; this.emit('ready', d);
+    session.onMsg('g:loaded', mine((x, d) => { const ilk = !d.loaded.peer; d.loaded.peer = true; d.yonPeer = !!x.yon; this.emit('ready', d);
       // Davetli geç katıldıysa (yazdığı not ya da bot oyunu için soruldu) buradan giden ilk haberler boşa düşmüştür: yeniden ver
-      if (ilk && this.phase === 'ready' && !d.invited && !d.resume) { const s = d.ep?.shared.d; if (s && Object.keys(s).length) session.send('g:s', [d.id, s]); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
+      if (ilk && this.phase === 'ready' && !d.invited && !d.resume) { const s = d.ep?.shared.d; if (s && Object.keys(s).length) session.send('g:s', [d.id, s]); if (d.loaded.me) session.send('g:loaded', { id: d.id, yon: yon.donecek(d) }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true, yon: yon.donecek(d) }); }
       if (this.phase === 'pause' || d.started) { if (session.isHost && x.resume) this._go(d.gt, 3200); return; } this._maybeStart(); }));
-    session.onMsg('g:ready', mine((x, d) => { d.ready.peer = !!x.v; d.loaded.peer = true; this.emit('ready', d); this._maybeStart(); }));
+    session.onMsg('g:ready', mine((x, d) => { d.ready.peer = !!x.v; d.loaded.peer = true; d.yonPeer = !!x.yon; this.emit('ready', d); this._maybeStart(); }));
     session.onMsg('g:start', mine((x, d) => { if (!d.loaded.me) { d.resume ||= {}; } audio.pauseMusic?.(false); this._start(d, x.at, x.gt); }));
     session.onMsg('g:pause', mine(() => this._freeze('partner')));
     session.onMsg('g:resume', mine((x, d) => { if (!session.isHost || d.done) return; if (x.shared) d.ep?.shared.merge(x.shared); this._freeze('partner'); if (this.phase === 'pause') { d.gt = Math.max(d.gt, x.gt || 0); audio.pauseMusic?.(false); this._go(d.gt, 3000); } }));
@@ -177,8 +180,8 @@ export const runtime = new (class extends Emitter {
     session.on('offline', () => { const d = this.cur; this.partnerHub = null; if (d?.hub) this._hubHere(false); else if (d && !d.solo) { if (this.phase === 'ready') { d.ready.peer = d.loaded.peer = false; this.emit('ready', d); } else this._freeze('net'); this.emit('net', false); } });
     session.on('online', () => { const d = this.cur; if (!d || d.solo) return; if (d.hub) return this._hubHello(); this.emit('net', true);
       // Oyundayken yeniden bağlandık: partner uygulamayı yeniden açmış olabilir → durumu yolla
-      if (this.phase === 'ready' && d.resume) { this._rejoin(d); if (d.loaded.me) session.send('g:loaded', { id: d.id, resume: true }); }
-      else if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true }); }
+      if (this.phase === 'ready' && d.resume) { this._rejoin(d); if (d.loaded.me) session.send('g:loaded', { id: d.id, resume: true, yon: yon.donecek(d) }); }
+      else if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id, yon: yon.donecek(d) }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true, yon: yon.donecek(d) }); }
       else if (['play', 'count', 'pause'].includes(this.phase)) { this._freeze('net'); this._rejoin(d); } });
     // Uygulama arkaya düşerse (telefon, ekran kapanması) oyun iki tarafta da dursun: partner boşluğa oynamasın
     let arka; document.addEventListener('visibilitychange', () => { clearTimeout(arka); if (document.hidden) arka = setTimeout(() => { const d = this.cur; if (document.hidden && d && !d.hub && this.phase === 'play') this.pause(); }, 900); });

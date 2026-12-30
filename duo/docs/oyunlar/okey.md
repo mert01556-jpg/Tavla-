@@ -5,10 +5,10 @@
 ## Dosyalar
 | Dosya | Görev |
 |---|---|
-| `levels.js` | Meydan seçenekleri (kaçtan geri, eli katlama, yardım, süre) ve kozmetikler: 4 taş takımı, 3 çuha |
+| `levels.js` | Meydan seçenekleri (kaçtan geri, eli katlama, yardım, süre), ekran yönü ve kozmetikler: 4 taş takımı, 3 çuha |
 | `motor.js` | Kurallar. Çizim, ağ, saat içermez; Node'da çalışır. `yeniEl`, `gecerli`, `uygula`, `bitis`, `bitisler`, `eksilt`, `elPuani`, `macSonu` |
 | `zeka.js` | Ele bakan akıl: uzaklık (kaç taş kaldı), beklenen taşlar, seri/çift dizimi, üç zorlukta çekme, atma, katlama ve kabul kararı |
-| `istaka.js` | Istaka sıraları: grup ve yarım grup tanıma, taş aralıkları, araya girme, yeni taşa yer bulma |
+| `istaka.js` | Istaka yuvaları: grup ve yarım grup tanıma, sürüklerken yer açma (`yerAc`), kümeleri boşluklu döşeme (`dose`), başka boya taşıma (`boyla`), yeni taşa yer bulma (`ekle`) |
 | `bot.js` | Botun eli: düşünme süresi, taşlarını kurcalaması, taşı sürükleyip atması |
 | `masa.js` | 3B masa: fon, iki ıstaka, 106 taş, gölge, parıltı, kamera, ekran ↔ dünya dönüşümü. Kural bilmez |
 | `hud.js`, `style.css` | Künyeler, süre halkası, ipucu, hedef halkaları, bekleme şeridi, amaç kartı, el sonu |
@@ -59,7 +59,7 @@ Bitiş denetimi iki durumda da aynıdır: `bitisler(15)` her taş için kalan 14
 | `shared h/<el>/<n>` | sırası gelen oyuncu | `{t:'c',k:'d'|'y'}` çek, `{t:'a',i}` at, `{t:'b',i}` bitir, `{t:'g'}` gösterge, `{t:'y',i}` yanlış bitiş, `{t:'k'}` katla, `{t:'v',k:1|0}` kabul ya da çekil (bunu partner yazar, sıra o an ondadır); `z` ortak saat |
 | `shared e/<el>`, `no` | kurucu | elin başlama anı, süren elin numarası |
 | `shared A.d`, `B.d` | sahibi | “Sıradaki el”e bastı |
-| `state 'rk'` | iki taraf | `{r: iki sıradaki taşlar, s: [taş, x, y]}` ıstaka dizilimi ve parmaktaki taş. Partnerde hep sırtı dönük çizilir |
+| `state 'rk'` | iki taraf | `{r: sıralar, boş yuva −1; s: [taş, enine 0–1, ıstakadan masaya 0–1]}` ıstaka dizilimi ve parmaktaki taş. Ekran yönü ve piksel girmez; alan telefon dizilimi `boyla` ile kendi yuvalarına taşır. Partnerde hep sırtı dönük çizilir |
 | `send 'cay'` | iki taraf | çay bardağı şıngırdadı (süs) |
 
 * Deste `ctx.seed` + el numarasından çıkar, ağdan geçmez. İki telefon hamleleri aynı motordan geçirip aynı duruma varır. Her hamle anahtarının **tek yazarı** vardır (o an sırası olan), çakışma olmaz.
@@ -70,13 +70,31 @@ Bitiş denetimi iki durumda da aynıdır: `bitisler(15)` her taş için kalan 14
 ## Kopma ve yeniden açılış
 `start({resumed})` bütün elleri kayıtlardan baştan oynatıp taşları yerine koyar; el sonunda kapandıysa el sonu paneli yeniden açılır. Partner koparsa kabuk oyunu duraklatır, parmaktaki taş ıstakaya döner, dönüşte kuyruk kaldığı yerden sürer. Hamle süresi (20/30/60 sn) son hamlenin ortak saatinden sayılır (ilk elin ilk taşında 8 sn fazladan): son 8 saniyede halka kızarır, son 5'te tıkırdar; dolunca taş kendiliğinden çekilir ve makul bir taş atılır. El sonunda ikisi de “Sıradaki el”e basınca ya da 24 sn sonra yeni el dağıtılır.
 
+## Yerleşim
+Istaka bir **yuva ızgarasıdır**: `raf[sıra][yuva]` taş numarası ya da −1 (boş). Bırakılan boşluk boşluk kalır. `olc()` ölçüleri `ctx.size`tan kurar; `R` benim ıstakam, `O` partnerinki (`u` taş eni, `slot` yuva aralığı).
+
+| | Yan ekran | Dik ekran |
+|---|---|---|
+| Istakam | 2 sıra × 13–16 yuva, boydan boya | 3 sıra × 7 yuva |
+| Taş eni / yuva | 844×390: 47,6 / 54 px; 915×412: 50 / 59 px; 640×360: 44 / 47 px | 390: 46,5 / 51,7 px; 360: 43 / 47,7 px |
+| Partnerin ıstakası | üst orta, 2 × 15 | üst, 2 × 9 |
+| Masa | solda partnerin atığı, istif, küp, gösterge, okey, sağda benim atığım | istif üstte, gösterge ortada, atıklar altta iki köşede |
+| Düğmeler | solda künyem ile Seri / Çift, sağda Çek / Bitir | altta çubuk |
+
+* İki telefon ayrı yönlerde olabilir. Maç ortasında yön değişirse `ctx.onResize` masayı yeniden kurar, taşların sırası ve kümeleri korunur; hiçbir taşa dokunulmadan geri dönülürse eski dizilim aynen gelir.
+* Yan düzenin arayüzü `style.css` içinde `.yatay` kurallarıdır; `--iy` ıstakanın alttan boyu, `--yp` çentik payı (iki yanda eşit). Sağ üstteki kabuk düğmelerinin altına oyun parçası girmez.
+
 ## El ergonomisi
-* Istaka ekranın en altında, iki sırada. Taş eni ekranın 1/8,6'sı: 390 pikselde 45, 360 pikselde 42 piksel. Bir sıraya 8 taş yan yana, 10 taş sıkışarak sığar.
-* **Sürükle:** taş parmağın üstüne kalkar, komşular yer açar, bırakınca “tık” diye oturur. Istakanın dışına bırakmak atar; ortadaki göstergeye bırakmak bitirir.
-* **Çek düğmesi:** sıra sende ve taş çekilecekken alttaki “Bitir” düğmesi altın “Çek”e döner; başparmak yukarı uzanmaz.
-* **Dokun:** taşı seç, masaya dokun: atılır. İstife ya da partnerin attığı taşa dokun: çekilir, akrabasının yanına kendisi yerleşir. İstiften sürükleyip istediğin yuvaya da koyabilirsin.
-* “Seri” ve “Çift” bütün ıstakayı dizer. Sıra partnerdeyken de dizebilirsin.
-* Sağ üstteki kabuk düğmelerinin altına hiçbir şey gelmez; `--st` ve `--sb` boşluklarına uyulur.
+* **Sürükle:** taş parmağın üstüne kalkar ve her karede tam altındadır. Komşular en az yol giderek yer açar, oturacağı yuva kesik çizgiyle görünür, bırakınca “tık” diye oturur.
+* **Grubu taşı:** taşa 0,34 sn basılı tut ya da grubun altındaki çıtadan sürükle. Yardımlıda tanınan grup, yardımsızda yan yana duran taşlar kalkar. Biten taş hep tek kalkar. Küme atılmaz: atma yerine bırakılırsa geri döner ve “Tek taş atılır” denir.
+* **Atmak** için taş sağdaki “Buraya at” bölgesine bırakılır ya da oraya doğru savrulur. Başka yere bırakılan taş ıstakaya döner. Göstergeye bırakmak bitirir.
+* **Dokun:** taşı seç, sonra atık bölgesine ya da göstergeye dokun. İstife ya da partnerin attığı taşa dokun: çekilir, akrabasının yanına yerleşir. İstiften sürükleyip istediğin yuvaya da koyabilirsin.
+* **Çek düğmesi:** sıra sende ve taş çekilecekken “Bitir” düğmesi altın “Çek”e döner.
+* “Seri” ve “Çift” bütün ıstakayı kümeler arasında boşluk bırakarak dizer. Sıra partnerdeyken de dizebilirsin.
+
+## Akıcılık
+* `pointermove` yalnız konumu yazar; yer açma, parmak başka yuvaya geçince bir kez hesaplanır. Parmaktaki taşın durumu ağa saniyede 30 kez gider.
+* Duran taşın matrisi hesaplanmaz. Masa durgunken 30, bir şey oynarken ekranın hızında çizilir. Gölgelendiriciler önyüklemede derlenir, oyunda derleme olmaz.
 
 ## Arayüz bileşenleri
 Partner künyesi ve süre halkası (sol üst), partnerin ıstakası (üst), istif ve kalan taş sayısı, gösterge ve “Okey” kartı, iki atık köşesi (sağda benim, solda partnerin), ipucu balonu, bekleme şeridi (ıstakanın üstü), kendi künyem ile Seri / Çift / Bitir çubuğu (alt), katlama küpü ve kartı, el sonu paneli.
@@ -92,7 +110,9 @@ El sonu panelinde kaybedene bir taş kalmışsa beklediği taşlar, istifte sır
 Partnerin elini okumaz; kendi elini, açık taşları ve atılanları bilir. **Kolay** sık yanılır, yerdeki işe yarar taşı kaçırır. **Orta** arada bir yanılır. **Zor** kalan taşları sayar, partnere yarayacak taşı atmaktan kaçınır. Üçü de güçlü elde katlar, arada bir blöf yapar (zor en çok); kabul ederken yalnız kendi eline bakar.
 
 ## Görseller
-Masa ve ıstakalar Blender'da oyundaki kamerayla çizilmiş resimlerdir: kamera (0, 18.2, 8) noktasından merkeze bakar, resim oranı 1080×2460'tır, üste yaslanır ve eni doldurur. `masa.js` içindeki `KAM`, `HED`, `ORAN`, `YATAY` değerleri resimle birlikte değişmelidir. Taşlar tek `InstancedMesh`tir, yüzleri `yuz.webp` atlasından gelir (9×6 hücre). Duran taşın matrisi yeniden hesaplanmaz, hiçbir taş oynamıyorsa ekran kartına veri gitmez.
+Masa ve ıstakalar Blender'da oyundaki kamerayla çizilmiş resimlerdir: kamera (0, 18.2, 8) noktasından merkeze bakar. Dik masa `masa-<çuha>.webp` 1080×2460, yan masa `masa-<çuha>-yan.webp` 2160×1080'dir; üste yaslanır, eni doldurur. `masa.js` içindeki `KAM`, `KADRAJ` ve `IST` değerleri resimlerle birlikte değişmelidir. Istaka tek resimdir (`istaka-a`, `istaka-b`: 17,6 taş eninde, iki sıra); `masa.istaka` ortasını kırpar, üç sıra için orta basamağı yineler. Taşlar tek `InstancedMesh`tir, yüzleri `yuz.webp` atlasından gelir (9×6 hücre).
+
+Üretim (`tools/uretim/okey/`): `masa.py <yüzde> <örnek> masa.png`, `masa.py … mask.png 1`, `renk.py`; yan masa için hepsi `YAN=1` ile (önce `orn.py`), sonra `renk.py -yan`. Istaka: `ist.py 1760 40 ist-A.png A` (ve B), `istw.py`.
 
 ## Test kancaları
-`view.test`: `autoplay(on)`, `durum()`, `atla(kosul)` (eli koşula dek anında oynatır), `yer(tas)` (taşın ekrandaki yeri), `hiz(k)`.
+`view.test`: `autoplay(on)`, `durum()`, `atla(kosul)` (eli koşula dek anında oynatır), `yer(tas)` (taşın ekrandaki yeri), `hiz(k)`, `raf()`, `koy(raf)` (dizilimi elle ver), `R`, `O`, `Y` (ölçüler).

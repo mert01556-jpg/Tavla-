@@ -22,11 +22,14 @@ const glide = (p, v, tc = .04) => { const t = ac.currentTime; p.cancelScheduledV
 /** Şu anki değerden v'ye d saniyede (tıklamasız) */
 const ramp = (p, v, d) => { const t = ac.currentTime; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { const c = p.value; p.cancelScheduledValues(t); p.setValueAtTime(c, t); } p.linearRampToValueAtTime(v, t + Math.max(.012, d)); };
 
-function impulse(sec = 1.3) { // yumuşak, tizi çabuk sönen oda
-  const sr = ac.sampleRate, n = sr * sec | 0, b = ac.createBuffer(2, n, sr);
-  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = .5 * Math.exp(-t * 3.2) + .07; lp += (Math.random() * 2 - 1 - lp) * k; d[i] = lp * Math.exp(-t * 5.6) * Math.min(1, t / .006); } }
+function odaSesi(sr, sec = 1.3) { // yumuşak, tizi çabuk sönen oda
+  const n = sr * sec | 0, b = [new Float32Array(n), new Float32Array(n)];
+  for (const d of b) { let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = .5 * Math.exp(-t * 3.2) + .07; lp += (Math.random() * 2 - 1 - lp) * k; d[i] = lp * Math.exp(-t * 5.6) * Math.min(1, t / .006); } }
   return b;
 }
+// Oda sesi açılışta, boş bir anda hesaplanır; ilk dokunuş beklemez
+let oda = null; (globalThis.requestIdleCallback || (f => setTimeout(f, 600)))(() => { oda ||= odaSesi(48000); }, { timeout: 2500 });
+function impulse() { const sr = ac.sampleRate, d = sr === 48000 && oda || odaSesi(sr), b = ac.createBuffer(2, d[0].length, sr); d.forEach((x, i) => b.copyToChannel(x, i)); oda = null; return b; }
 function build() {
   ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)({ latencyHint: 'interactive' });
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 16; lim.attack.value = .002; lim.release.value = .14;

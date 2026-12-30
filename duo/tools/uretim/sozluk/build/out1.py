@@ -10,7 +10,7 @@ for c in('hayvan','bitki','esya','yemek','meslek'):
 cz=open('cark/cizim.txt',encoding='utf8').read()
 z=[ [x.strip() for x in re.split(r'[,\n]',b.split('\n',1)[1])] for b in cz.split('@')[1:]]
 kolay={low(x) for x in z[0]+z[1]}
-mz=set(re.findall(r'^([a-zçğıöşü]+)\|',open('web/js/games/maze/words.js',encoding='utf8').read(),re.M))
+mz=set(open('gunluk.txt',encoding='utf8').read().split()) # günlük, kolay kelimeler
 def sc(w):
     p=P.get(w,0); v=0
     if p>0: v=(math.log10(p)+7)/3.1

@@ -1,5 +1,6 @@
 // Okeyi okuyan akıl: el uzaklığı, bekleyen taşlar, dizme önerisi, botun kararı. Yalnız oyuncunun görebildiğini kullanır.
 import { tur, bitis, bitisler, ciftle, bol, gecerliGrup, sahte } from './motor.js';
+import { dose } from './istaka.js';
 
 const say = (el, ok) => { const c = new Int8Array(52); let J = 0; for (const i of el) { const t = tur(i, ok); t < 0 ? J++ : c[t]++; } return [c, J]; };
 /** Seriye/pere kaç taş eksik? c: tür sayıları, J: joker. 14’lük tam ele en yakın yapıyı arar (0 = bitmiş) */
@@ -62,13 +63,14 @@ export function grupla(el, ok) {
 const sirala = (g, ok) => { const t = g.map(i => tur(i, ok)); if ((t[0] / 13 | 0) === (t[1] / 13 | 0)) { const bir = t.some(x => x % 13 === 0) && t.some(x => x % 13 >= 11); return [...g].sort((a, b) => ((tur(a, ok) % 13) || (bir ? 13 : 0)) - ((tur(b, ok) % 13) || (bir ? 13 : 0))); } return g; };
 const jokerle = (g, j, ok) => { for (const y of [[g[0], j, g[1]], [g[0], g[1], j], [j, g[0], g[1]]]) if (gecerliGrup(y, ok)) return y; return [...g, j]; };
 /** Istakaya diz: iki sıra, sıra başına en çok 8 (sığmazsa 9–10). Döner: [[…],[…]] */
-export function diz(el, ok, cift) {
-  let g; if (cift) { const m = new Map(), J = []; g = []; for (const i of [...el].sort((a, b) => tur(a, ok) - tur(b, ok))) { const t = tur(i, ok); if (t < 0) J.push(i); else if (m.has(t)) { g.push([m.get(t), i]); m.delete(t); } else m.set(t, i); } const tek = [...m.values()]; while (J.length && tek.length) g.push([tek.shift(), J.pop()]); g.push(...J.map(x => [x]), ...tek.map(x => [x])); }
-  else { const x = grupla(el, ok); g = [...x.gruplar.sort((a, b) => b.length - a.length), ...x.ikili, ...x.tek.map(i => [i])]; }
-  // grupları bölmeden iki sıraya dağıt: üst sıra 7–8 olacak biçimde alt küme topla
-  const n = el.length, hed = Math.ceil(n / 2); let iyi = null, iv = 1e9; const N = Math.min(g.length, 12); for (let m = 0; m < 1 << N; m++) { let k = 0; for (let i = 0; i < N; i++) if (m >> i & 1) k += g[i].length; const fark = Math.abs(k - hed), sira = m & 1 ? 0 : .3, v = fark * 10 + sira; if (Math.max(k, n - k) <= 10 && v < iv) { iv = v; iyi = m; } }
-  const a = [], b = []; g.forEach((x, i) => (i < N ? iyi >> i & 1 : a.length < hed) ? a.push(...x) : b.push(...x)); return [a, b];
+/** Eli kümelere ayır: önce tam gruplar, sonra umut veren ikililer, en sona tekler */
+export function kumele(el, ok, cift) {
+  if (!cift) { const x = grupla(el, ok); return [...x.gruplar.sort((a, b) => b.length - a.length), ...x.ikili, ...x.tek.map(i => [i])]; }
+  const m = new Map(), J = [], g = []; for (const i of [...el].sort((a, b) => tur(a, ok) - tur(b, ok))) { const t = tur(i, ok); if (t < 0) J.push(i); else if (m.has(t)) { g.push([m.get(t), i]); m.delete(t); } else m.set(t, i); }
+  const tek = [...m.values()]; while (J.length && tek.length) g.push([tek.shift(), J.pop()]); return [...g, ...J.map(x => [x]), ...tek.map(x => [x])];
 }
+/** Eli `sira` × `cap` yuvalı ıstakaya diz */
+export const diz = (el, ok, cift, sira = 2, cap = 15) => dose(kumele(el, ok, cift), sira, cap);
 
 // ---------- karar ----------
 const SEV = { kolay: { hata: .34, cift: false, uk: false, sav: 0, al: .72 }, orta: { hata: .18, cift: true, uk: true, sav: .3, al: 1 }, zor: { hata: 0, cift: true, uk: true, sav: 1, al: 1 } };

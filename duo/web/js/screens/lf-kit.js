@@ -1,5 +1,5 @@
 // “Hayat” ekranlarının (Dünyamız, Sesli Sohbet, Anılar, Ayarlar) ortak parçaları.
-import { h, clamp, dayKey, daysBetween, rng } from '../core/util.js';
+import { h, clamp, dayKey, daysBetween } from '../core/util.js';
 import { icon, ov } from '../core/ui.js';
 import { local, blobs } from '../core/store.js';
 import { audio } from '../core/audio.js';
@@ -8,7 +8,7 @@ import { haptic } from '../core/native.js';
 let cssP;
 /** life.css'i bir kez ekler; ekran çizilmeden önce beklenir */
 export function css() { return cssP ||= new Promise(res => { const l = h('link', { rel: 'stylesheet', href: 'css/life.css' }); l.onload = l.onerror = () => res(); document.head.append(l); setTimeout(res, 1500); }); }
-export const calm = () => !!local.get('calm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const RM = matchMedia('(prefers-reduced-motion:reduce)'); export const calm = () => !!local.get('calm') || RM.matches;
 export const lowGfx = () => local.get('quality', 'auto') === 'dusuk' || (local.get('quality', 'auto') === 'auto' && (navigator.hardwareConcurrency || 4) <= 2);
 export const A = p => 'assets/life/' + p;
 
@@ -18,35 +18,6 @@ export async function addDock(el, id, app) {
   catch (e) { console.warn('dock', e); el.style.setProperty('--dock-h', '76px'); el.append(h('div.lf-back', h('button.btn.ghost', { onclick: () => app.back() }, icon('chevron-left'), 'Geri'))); }
 }
 
-/** Yaşayan gece göğü. scroll verilirse yıldızlar kaydırmayla derinlik kazanır. Döner: durdur() */
-export function sky(el, { scroll, tint = ['#1c4f86', '#7a2f78'], seed = 7, aurora = true, shoot = true } = {}) {
-  const cv = h('canvas.lf-sky'), bg = h('canvas.lf-sky'), g = cv.getContext('2d'), R = rng('sky' + seed); el.prepend(bg, cv);
-  let W = 0, H = 0, D = 1, q2 = 1, raf, last = 0, dead, met = null, nextMet = 3 + R() * 5;
-  const tw = Array.from({ length: 30 }, () => ({ x: R(), y: R() * 1.25, r: .35 + R() * R() * 1.15, p: R() * 7, s: .5 + R() * 1.4, z: .06 + R() * .16, c: R() < .2 ? '#ffd9a8' : R() < .4 ? '#a9e6ff' : R() < .5 ? '#ffc2de' : '#fff' }));
-  const glow = c => { const s = document.createElement('canvas'); s.width = s.height = 32; const x = s.getContext('2d'), q = x.createRadialGradient(16, 16, 0, 16, 16, 16); q.addColorStop(0, '#fff'); q.addColorStop(.16, c); q.addColorStop(.4, c + '55'); q.addColorStop(1, c + '00'); x.fillStyle = q; x.fillRect(0, 0, 32, 32); return s; };
-  const spr = {}; for (const s of tw) spr[s.c === '#fff' ? s.c = '#ffffff' : s.c] ||= glow(s.c);
-  function paint() {
-    const w = el.clientWidth, hh = el.clientHeight; if (!w || !hh || (w === W && hh <= H)) return; D = Math.min(1.75, devicePixelRatio || 1); q2 = Math.min(1.25, D); W = w; H = hh; cv.width = W * q2; cv.height = H * q2; for (const c of [bg, cv]) { c.style.width = W + 'px'; c.style.height = H + 'px'; }
-    bg.width = W * D; bg.height = H * D; const b = bg.getContext('2d'); b.scale(D, D);
-    const v = b.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#070c24'); v.addColorStop(.5, '#121a45'); v.addColorStop(1, '#26164a'); b.fillStyle = v; b.fillRect(0, 0, W, H);
-    b.globalCompositeOperation = 'lighter';
-    for (const [x, y, r, c, a] of [[.1, .2, .75, tint[0], .5], [.95, .45, .8, tint[1], .42], [.3, .85, .8, '#3a2a8a', .4]]) { const q = b.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * W); q.addColorStop(0, c); q.addColorStop(1, 'transparent'); b.globalAlpha = a; b.fillStyle = q; b.fillRect(0, 0, W, H); }
-    if (aurora) { b.globalAlpha = .3; b.filter = 'blur(38px)'; const q = b.createLinearGradient(W * .3, 0, W, 0); q.addColorStop(0, 'transparent'); q.addColorStop(.5, '#1f7f86'); q.addColorStop(1, '#5a3f9c'); b.strokeStyle = q; b.lineWidth = 60; b.beginPath(); b.moveTo(W * .25, H * .34); b.bezierCurveTo(W * .6, H * .3, W * .7, H * .12, W * 1.1, H * .14); b.stroke(); b.lineWidth = 26; b.beginPath(); b.moveTo(W * .45, H * .3); b.bezierCurveTo(W * .7, H * .27, W * .8, H * .05, W * 1.1, H * .05); b.stroke(); b.filter = 'none'; }
-    b.fillStyle = '#fff'; const r = rng('dust' + seed); for (let i = 0; i < W * H / 2300; i++) { b.globalAlpha = .12 + r() * .5; const s = .35 + r() * .65; b.beginPath(); b.arc(r() * W, r() * H, s, 0, 7); b.fill(); }
-    b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; draw(0);
-  }
-  function draw(t) {
-    if (!W) return; g.setTransform(q2, 0, 0, q2, 0, 0); g.clearRect(0, 0, W, H); const sc = scroll?.scrollTop || 0; g.globalCompositeOperation = 'lighter';
-    for (const s of tw) { let y = (s.y * H - sc * s.z) % (H * 1.25); if (y < -20) y += H * 1.25; const a = .45 + .55 * Math.sin(t * s.s + s.p), z = s.r * (7 + 4 * a); g.globalAlpha = .15 + .6 * Math.max(0, a); g.drawImage(spr[s.c], s.x * W - z / 2, y - z / 2, z, z); }
-    if (met) { const k = met.k, x = met.x + k * 210, y = met.y + k * 96; const q = g.createLinearGradient(x, y, x - 90, y - 41); q.addColorStop(0, '#fff'); q.addColorStop(1, 'transparent'); g.globalAlpha = Math.sin(Math.PI * Math.min(1, k)); g.strokeStyle = q; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 90, y - 41); g.stroke(); }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  }
-  const still = calm(), gap = lowGfx() ? 66 : 32;
-  const step = t => { if (dead) return; raf = requestAnimationFrame(step); if (t - last < gap || document.hidden) return; const dt = Math.min(.1, (t - last) / 1000); last = t; if (shoot) { if (met) { met.k += dt * 1.3; if (met.k >= 1) met = null; } else if ((nextMet -= dt) < 0) { nextMet = 6 + Math.random() * 10; met = { x: Math.random() * W * .6, y: 30 + Math.random() * H * .3, k: 0 }; } } draw(t / 1000); };
-  const ro = new ResizeObserver(paint); ro.observe(el); paint();
-  if (still) scroll?.addEventListener('scroll', () => draw(1), { passive: true }); else raf = requestAnimationFrame(step);
-  return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); };
-}
 
 /** Bir noktadan altın/renkli kalp ve kıvılcım patlaması */
 export function burst(x, y, { n = 26, colors = ['#ffd27a', '#fff3cf', '#ff8fc4', '#6fdcf5'], power = 1 } = {}) {
@@ -121,6 +92,8 @@ export function thumb(id, size = 460) {
   TH.set(id, p); if (TH.size > 120) { const [k, o] = TH.entries().next().value; TH.delete(k); o.then(u => u?.startsWith('blob:') && setTimeout(() => URL.revokeObjectURL(u), 4000)); } return p;
 }
 export const dropThumb = id => { const o = TH.get(id); TH.delete(id); o?.then(u => u?.startsWith('blob:') && URL.revokeObjectURL(u)); };
+/** Başka deftere geçildi: önceki kişinin küçük resimleri bırakılır */
+export const dropThumbs = () => { for (const id of [...TH.keys()]) dropThumb(id); };
 /** Kare kırpılmış profil fotoğrafı */
 export async function squareShot(file, size = 384) { const { url } = await shrink(file, 1024, .92), im = await loadImg(url), s = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) * .35, s, s, 0, 0, size, size); return c.toDataURL('image/jpeg', .86); }
 export const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('görsel açılamadı')); i.src = src; });

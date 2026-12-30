@@ -1,3 +1,4 @@
+import { acilis } from './screens/acilis.js'; // ilk sırada: sahne, geri kalanı yüklenirken akmaya başlar
 import { app } from './core/app.js';
 import { local, store } from './core/store.js';
 import { session } from './core/session.js';
@@ -22,4 +23,5 @@ if (q.has('dev')) { // Geliştirme: ?dev&ns=a&side=A&room=x&game=race&level=1  |
     if (game) { auto(); const y = __duo.yarim; y.oto = !q.has('noauto'); /* ikisi birden yeniden açıldıysa testlerde de kaldığı yerden sürsün */ if (session.isHost) session.once('online', () => setTimeout(() => !runtime.active && !y.teklif && runtime.play(game, level, params, { seed: q.has('seed') ? +q.get('seed') : undefined }), performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 3000 : 200)); } }
   else app.go(q.get('screen') || 'home', params);
   function auto() { if (q.has('noauto')) return; const go = () => runtime.phase === 'ready' && runtime.cur?.loaded.me && !runtime.cur.ready.me && runtime.setReady(); runtime.on('loaded', () => setTimeout(go, 50)); go(); }
-} else { if (local.get('onboarded')) { session.resume(); app.go('home'); } else app.go('welcome'); }
+  if (acilis.acik) acilis.yurut({ app, session, runtime, audio, ilk: false }); // ?dev&acilis: açılış ekranını dene
+} else acilis.yurut({ app, session, runtime, audio, ilk: !local.get('onboarded') });

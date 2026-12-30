@@ -1,17 +1,23 @@
 // Uygulama açık olduğu sürece çalışan “hayat” servisi: sohbet kaydı, okunmamış sayısı, kalp atışı, tercihler, ortak sıfırlama.
 // Yan etkili modül: bir kez içe aktarılması yeterli (main.js ya da herhangi bir ekran).
 import { h, uid, ek } from '../core/util.js';
-import { store, local, blobs } from '../core/store.js';
+import { store, local, blobs, defterler } from '../core/store.js';
 import { session } from '../core/session.js';
 import { runtime } from '../core/runtime.js';
 import { audio } from '../core/audio.js';
 import { haptic } from '../core/native.js';
 import { toast, ov, avatar } from '../core/ui.js';
-import { css, calm, unmem } from './lf-kit.js';
+import { css, calm, unmem, dropThumbs } from './lf-kit.js';
+import { zil } from '../core/zil.js';
 
 const now = () => Math.round(session.online ? session.now() : Date.now());
 export const partnerName = () => session.partner?.name || 'Partnerin';
-export const mineIds = () => [local.get('device'), ...local.get('oldDevices', [])];
+export const mineIds = () => [local.get('device'), ...local.get('oldDevices', []), ...local.get('eskiBen', [])];
+
+// ---------- kişiler ----------
+// Defter değişince önceki kişiden ekranda ve bellekte hiçbir şey kalmasın
+defterler.on('ac', () => { clearTimeout(ft); fresh = []; dropThumbs(); badge(); });
+const kisiler = () => import('./kisiler.js'); zil.on('geldi', x => kisiler().then(m => m.haber(x)).catch(e => console.warn('zil', e))); session.on('yabanci', y => kisiler().then(m => m.yabanciSor(y)).catch(e => console.warn('yabancı', e))); setTimeout(() => zil.basla(), 2500);
 
 // ---------- tercihler ----------
 export function applyPrefs() { document.getElementById('app')?.classList.toggle('no-motion', !!local.get('calm')); audio.setVolumes?.(local.get('volMusic', .7), local.get('volSfx', .9)); }
@@ -24,7 +30,7 @@ export const chat = {
   list() { const me = mineIds(); return store.list('chat/').map(e => ({ id: e.id, ...e.v, me: me.includes(e.v.f) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); },
   add(k, x = {}) { const id = now().toString(36) + uid(4); store.set('chat/' + id, { f: local.get('device'), k, at: now(), ...x }); this.prune(); return id; },
   text(t) { t = t.trim().slice(0, 1000); return t && this.add('text', { x: t }); },
-  async voice(dataUrl, d, w) { const v = 'c' + uid(10); await blobs.put(v, dataUrl); unmem(v); const id = this.add('voice', { v, d: Math.round(d * 10) / 10, w }); session.send('blob', { id: v, v: dataUrl }); return id; },
+  async voice(dataUrl, d, w) { const v = 'c' + uid(10), no = defterler.id; await blobs.put(v, dataUrl); if (no !== defterler.id) return null; unmem(v); const id = this.add('voice', { v, d: Math.round(d * 10) / 10, w }); session.send('blob', { id: v, v: dataUrl }); return id; },
   beat(r) { session.send('beat', { r }); return this.add('beat', { r }); },
   del(m) { store.del('chat/' + m.id); if (m.v) { blobs.del(m.v); session.send('chat:del', m.v); } },
   prune() { if (session.paired && !session.isHost) return; const l = this.list(); for (const m of l.slice(0, Math.max(0, l.length - KEEP))) { store.del('chat/' + m.id); if (m.v) blobs.del(m.v); } },
@@ -32,7 +38,7 @@ export const chat = {
   seen() { const l = this.list(), t = l.filter(m => !m.me).pop()?.at || 0; if (t > local.get('chatSeen', 0)) { local.set('chatSeen', t); store.set('chatseen/' + local.get('device'), t); } badge(); },
   /** partnerin okuduğu en son an */
   partnerSeen() { const d = session.partner?.device; return d ? store.get('chatseen/' + d, 0) : 0; },
-  async want() { if (!session.online) return; const miss = []; for (const m of this.list()) if (m.v && !(await blobs.has(m.v))) miss.push(m.v); if (miss.length) session.send('blob?', miss); },
+  async want() { if (!session.online) return; const miss = []; const l = session.link; for (const m of this.list()) if (m.v && !(await blobs.has(m.v))) miss.push(m.v); if (miss.length && session.online && session.link === l) session.send('blob?', miss); },
 };
 export function badge() { const n = chat.unread(), app = document.getElementById('app'); if (n !== local.get('unread', 0)) local.set('unread', n); if (n) { app?.setAttribute('data-unread', n); app?.style.setProperty('--unread', `"${n > 99 ? '99+' : n}"`); } else app?.removeAttribute('data-unread'); }
 export const preview = m => m.k === 'voice' ? 'Sesli not gönderdi' : m.k === 'beat' ? 'Kalp atışını gönderdi' : m.x;
@@ -77,6 +83,6 @@ store.merge = op => {
 };
 export function resetProgress() { wipe(); store.set('epoch', { by: local.get('device') }); store.flush(); }
 /** Yedekten geri yükleme: çağ denetimini atlar, sonra partnere de yollar */
-export function restore(snap) { const s = { k: { ...snap.k }, c: snap.c || {}, m: snap.m || {} }; delete s.k.epoch; merge(s); store.flush(); if (session.online) session.send('sync', store.snapshot()); }
+export function restore(snap) { snap = snap || {}; const s = { k: { ...snap.k }, c: snap.c || {}, m: snap.m || {} }; delete s.k.epoch; merge(s); store.flush(); if (session.online) session.send('sync', store.snapshot()); }
 
 applyPrefs(); badge(); css();

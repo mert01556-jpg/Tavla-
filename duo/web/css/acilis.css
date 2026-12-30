@@ -1,0 +1,39 @@
+/* Açılış ekranı (index.html #acilis, js/screens/acilis.js). Kutu her ekranda resmin en-boy oranını korur, üstten hizalıdır; Android kapağı (MainActivity.kapak) aynı kuralı kullanır: değiştirirsen ikisini de değiştir. */
+#acilis{position:fixed;inset:0;z-index:1000;overflow:hidden;contain:strict;background:linear-gradient(#45327f,#8d4d9f 24%,#f3879b 41%,#f7a37c 45.500%,#4a3a86 47%,#34285f 70%,#5a2f38 72%,#3a1f2c);color:#fff;font-family:var(--ui);touch-action:none}
+.ac-r{position:absolute;left:50%;top:0;width:max(100vw,48vh);aspect-ratio:12/25;margin-left:calc(max(100vw,48vh)/-2)}
+@media(min-aspect-ratio:3/5){.ac-r{top:calc((100vh - 100vw/.48)*.35)}}
+.ac-r img,.ac-pul{position:absolute;display:block;width:100%;left:0}
+.ac-gok,.ac-ada,.ac-on,.ac-dizi{position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform}
+.ac-ada{transform-origin:55% 41%}.ac-on{transform-origin:50% 72%}.ac-gok{transform-origin:40% 44%}.ac-dizi{transform-origin:50% -30%}
+.ac-uc{position:absolute;inset:0}
+.ac-pul{opacity:0;will-change:opacity}
+.ac-amp{position:absolute;width:17%;aspect-ratio:1;margin:-8.5% 0 0 -8.5%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,104,.62),rgba(255,160,74,.24) 34%,rgba(255,140,70,.07) 66%,transparent);opacity:0;will-change:opacity}
+.ac-ates{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(closest-side,#fffbe0 9%,rgba(255,226,120,.85) 18%,rgba(255,206,84,.22) 46%,transparent);opacity:0;will-change:transform,opacity}
+.ac-kalp,.ac-sac{position:absolute;width:24px;height:23px;margin:-12px;opacity:0;will-change:transform,opacity}.ac-kalp{top:47%}.ac-kalp svg,.ac-sac svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 5px currentColor)}
+.ac-golge{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(28,12,34,.5) 42%,rgba(22,9,30,.82) 78%,rgba(18,8,27,.92));pointer-events:none;opacity:0;transition:opacity .5s}.hazir .ac-golge{opacity:1}
+/* logo */
+#acilis .logo{position:absolute;left:0;right:0;top:calc(var(--st) + max(9.500vh,64px))}
+#acilis .logo::before{content:"";position:absolute;left:50%;top:50%;width:min(92vw,480px);height:170%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(48,18,92,.55),rgba(48,18,92,.22) 60%,transparent)}
+#acilis .logo::before{transition:opacity .4s}#acilis .logo.ucar::before{opacity:0}
+#acilis .lg-1{font-size:min(23vw,11.6vh,112px)}#acilis .lg-2{font-size:min(8.8vw,4.5vh,43px);margin-top:.08em}
+#acilis:not(.hazir) .lg-1 span,#acilis:not(.hazir) .lg-2{animation-play-state:paused}
+/* çubuk: iki renk iki uçtan gelir, ortadaki kalpte buluşur */
+.ac-ui{position:absolute;left:0;right:0;bottom:calc(var(--sb) + max(2.600vh,14px));display:flex;flex-direction:column;align-items:center;padding:0 22px;opacity:0;will-change:transform,opacity}
+.hazir .ac-ui{animation:ac-gel .5s .12s var(--out) both}@keyframes ac-gel{from{opacity:0;transform:translate3d(0,22px,0)}to{opacity:1;transform:none}}
+.ac-rozet{display:flex;align-items:center;gap:8px;margin-bottom:11px;padding:6px 14px 6px 11px;border-radius:99px;background:rgba(20,40,44,.82);border:1.5px solid rgba(127,224,166,.55);font:600 15px/1.2 var(--ui);color:#eafff2;white-space:nowrap;max-width:88vw}.ac-rozet span{overflow:hidden;text-overflow:ellipsis}.ac-rozet[hidden]{display:none}.ac-rozet i{width:9px;height:9px;border-radius:50%;background:#7fe0a6;box-shadow:0 0 9px #7fe0a6;flex:none}
+.ac-sira{position:relative;display:flex;align-items:center;width:min(100%,400px);gap:9px}
+.ac-yl,.ac-yr{flex:none;width:12px;height:12px;border-radius:50%;background:#6fdcf5 center/cover;box-shadow:0 0 10px currentColor;color:#6fdcf5}.ac-yr{background-color:#ff8fc4;color:#ff8fc4}
+.ac-yl.var,.ac-yr.var{display:grid;place-items:center;width:38px;height:38px;background-color:#33285e;border:2.5px solid;box-shadow:none;font:700 17px/1 var(--display);filter:grayscale(.75) brightness(.72);transition:filter .4s}.ac-yl.burada,.ac-yr.burada{filter:none}
+.ac-dar{position:relative;flex:1;height:16px}
+.ac-kn{position:absolute;inset:0;border-radius:99px;background:rgba(17,10,38,.72);border:1.5px solid rgba(255,236,250,.34);overflow:hidden;contain:strict}
+.ac-dl,.ac-dr{position:absolute;top:0;bottom:0;width:50%;will-change:transform}.ac-dl{left:0;transform:translate3d(-100%,0,0);border-radius:0 99px 99px 0;background:linear-gradient(rgba(255,255,255,.5),transparent 46%),linear-gradient(90deg,#2f9fe0,#6fdcf5 55%,#d6f8ff)}.ac-dr{right:0;transform:translate3d(100%,0,0);border-radius:99px 0 0 99px;background:linear-gradient(rgba(255,255,255,.45),transparent 46%),linear-gradient(270deg,#ee4f95,#ff8fc4 55%,#ffe3f0)}
+.ac-kb{position:absolute;left:50%;top:50%;width:34px;height:32px;margin:-16px 0 0 -17px;color:#fff;will-change:transform}.ac-kb svg{display:block;width:100%;height:100%;overflow:visible}.ac-kb path{fill:#3a2a66;stroke:#ffe9f6;stroke-width:2.2;transition:fill .18s,stroke .18s}
+.hazir .ac-kb svg{animation:ac-at 1.15s ease-in-out infinite}@keyframes ac-at{0%,56%,100%{transform:none}14%{transform:scale(1.14)}28%{transform:scale(.98)}40%{transform:scale(1.09)}}
+.doldu .ac-kb svg{animation:none;filter:drop-shadow(0 0 12px #ffd27a)}.doldu .ac-kb path{fill:#ffd27a;stroke:#fff6dc}
+.ac-yz{position:absolute;right:2px;top:-19px;font:600 13px/1 var(--ui);font-variant-numeric:tabular-nums;color:#ffe3ef;contain:layout paint;width:44px;text-align:right}
+.ac-soz{position:relative;width:min(100%,400px);height:50px;margin-top:9px}
+.ac-soz p{position:absolute;inset:0;display:grid;place-content:center;text-align:center;text-wrap:balance;font:600 17.500px/1.32 var(--ui);color:#fff3f8;text-shadow:0 1px 3px rgba(18,5,24,.9);will-change:transform,opacity}
+@media(max-height:680px){.ac-soz{height:44px;margin-top:6px}.ac-soz p{font-size:16px}.ac-yl.var,.ac-yr.var{width:32px;height:32px}.ac-rozet{margin-bottom:8px;padding:4px 12px 4px 9px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){#acilis .logo *,.ac-kb svg,.hazir .ac-ui{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.ac-isit{position:fixed;left:-60px;top:0;width:32px;height:32px;overflow:hidden;pointer-events:none}
+@media(min-width:600px) and (min-height:900px){.ac-ui{zoom:1.35}}

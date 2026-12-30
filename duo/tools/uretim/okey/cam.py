@@ -1,6 +1,6 @@
-import math,sys
+import math,sys,os
 import numpy as np
-P=np.array([0,18.2,8.0]); T=np.array([0,0,0.0]); HW=5.35/ np.linalg.norm(P-T); AS=1080/2460
+P=np.array([0,18.2,8.0]); T=np.array([0,0,0.0]); YAN=os.environ.get('YAN')=='1'; HW=.49 if YAN else 5.35/ np.linalg.norm(P-T); AS=2.0 if YAN else 1080/2460   # YAN=1: yan ekran kadrajı (aynı bakış, geniş açı)
 f=(T-P)/np.linalg.norm(T-P); r=np.array([1,0,0]); u=np.cross(r,f)
 def pr(x,y,z,W=390,H=None,off=0):
     H=W/AS

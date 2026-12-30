@@ -1,6 +1,6 @@
 # DUO: Kalpten Kalbe
 
-İki telefonda, iki kişi için oyun koleksiyonu. 22 oyun: 14 kapışma (tavla, okey, pişti, bilardo, masa hokeyi, yarış…), 5 takım oyunu (dedektif, boyutlar arası, ışık kuşları…) ve 3 çift köşesi (telepati, sırlar defteri, ortak ada). Bütün görsel, ses ve sözlük paketin içindedir; internet yalnız iki telefonu buluşturmak için gerekir.
+İki telefonda, iki kişi için oyun koleksiyonu. 20 oyun: 14 kapışma (tavla, okey, pişti, bilardo, masa hokeyi, yarış…), 3 takım oyunu (dedektif, boyutlar arası, ışık kuşları…) ve 3 çift köşesi (telepati, sırlar defteri, ortak ada). Bütün görsel, ses ve sözlük paketin içindedir; internet yalnız iki telefonu buluşturmak için gerekir.
 
 ## Klasörler
 
@@ -13,7 +13,7 @@
 | `web/js/shared` | 3B kit, karakterler, atışma, sözlük |
 | `android/` | WebView kabuğu ve paketleme |
 | `tools/` | Denetim ve iki telefonlu testler; `tools/uretim/` görsel, ses ve sözlük üreticileri |
-| `docs/` | `GAME_API.md` oyun sözleşmesi, `SANAT.md` görsel dil, `KIT.md` ortak kitler, `oyunlar/*.md` oyun oyun ayrıntı |
+| `docs/` | `GAME_API.md` oyun sözleşmesi, `SANAT.md` görsel dil, `KIT.md` ortak kitler, `BILDIRIM.md` bildirimler ve Firebase adımları, `oyunlar/*.md` oyun oyun ayrıntı |
 
 ## Çalıştırma
 

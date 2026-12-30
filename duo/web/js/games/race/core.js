@@ -5,7 +5,9 @@ import { buildRace, trafficS, trafficX, VEH, TV } from './gen.js';
 import { TRACKS, ZOR, ITEMS, trackById } from './data.js';
 import { HALF, LANE, CUTW } from './track.js';
 
-const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, STEP = 1 / 60, G = 21, HN = 128;
+const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, ADIM = 1 / 55, G = 21, HN = 256; // en uzun adım; her görüntü karesine tam bir adım düşer (120 Hz'de 1/120)
+/** kare hızından bağımsız yaklaşma: k, 60 Hz'de bir adımda kapanan pay */
+const yak = (k, dt) => 1 - (1 - k) ** (dt * 60);
 export const GRID = -11, BURN = .34, CHG = [1, 2.3, 3.8]; // başlangıç ızgarası, nitro yakımı (depo/sn), drift kademeleri
 const LENC = 4.35, WIDC = 1.96; // araç boyu ve eni
 const newCar = () => ({ s: GRID, x: 0, v: 0, vx: 0, y: 0, vy: 0, air: 0, st: 0, spin: 0, spd: 1, slide: 0, boost: 0, slip: 0, ghost: 0, im: 0, n: .3, nit: 0, dr: 0, ch: 0, chl: 0, brake: 0, fin: 0, shield: 0, emp: 0, mist: 0, hook: 0, drag: 0, stun: 0, yaw: 0, item: null, cut: 0, wob: 0, wins: 0, lead: 0, horn: 0 });
@@ -70,15 +72,15 @@ export class Core extends Emitter {
 
   // ---------- ana adım ----------
   update(time) {
-    if (!this.started || this.over) return; let d = time - this.t; if (d < -.5) { this.t = time; this.H.n = 0; this.raw = null; this.saveAt = 0; return; } if (d <= 0) return; if (d > 1.6) { this.t = time - 1.6; d = 1.6; } this._acc = Math.min((this._acc || 0) + d, 1.7); while (this._acc >= STEP) { this._acc -= STEP; this.t += STEP; this.step(STEP); } this._net();
+    if (!this.started || this.over) return; let d = time - this.t; if (d < -.5) { this.t = time; this.H.n = 0; this.raw = null; this.saveAt = 0; return; } if (d <= 0) return; if (d > 1.6) { this.t = time - 1.6; d = 1.6; } if (d < .002) return; const n = Math.ceil(d / ADIM), e = d / n; for (let i = 0; i < n; i++) { this.t = i === n - 1 ? time : this.t + e; this.step(e); } this._net();
   }
   step(dt) {
     const m = this.me, p = this.pt, t = this.t, D = this.D, rt = this.rt, T = this.track; this._remote(dt); if (!this.t0) { this._hist(); return; }
     if (rt < 0) { m.v = 0; m.s = GRID; m.x = damp(m.x, (this.role === 'A' ? -1 : 1) * LANE / 2, 6, dt); const n = Math.ceil(-rt / .8); if (rt > -2.4 && n !== this._ln) { this._ln = n; this.emit('light', n); } this._hist(); return; }
     if (!this.go) { this.go = true; this._ln = 0; m.boost = this.jump > 0 ? 1.5 : 0; m.stun = this.jump < 0 ? .7 : 0; this.emit('go', this.jump); }
-    if (m.fin) this.auto2?.(dt); else this.auto?.(dt); for (let i = this.pend.length - 1; i >= 0; i--) if (t >= this.pend[i].at) { const q = this.pend.splice(i, 1)[0]; this._apply(q.kind); }
+    this._at = (this._at || 0) + dt; if (this._at > 1 / 62) { const a = this._at; this._at = 0; if (m.fin) this.auto2?.(a); else this.auto?.(a); } for (let i = this.pend.length - 1; i >= 0; i--) if (t >= this.pend[i].at) { const q = this.pend.splice(i, 1)[0]; this._apply(q.kind); }
     for (const k of ['ghost', 'im', 'shield', 'emp', 'mist', 'hook', 'drag', 'stun', 'wob', 'slide', 'boost', 'sip', 'horn']) if (m[k] > 0) m[k] = Math.max(0, m[k] - dt); if (this.cd > 0) this.cd -= dt; if (this.hitBy > 0) this.hitBy -= dt; if (this.rev > 0) this.rev -= dt;
-    const o = T.at(m.s, this._o ||= {}), k = o.k, ctl = m.spin > 0 || m.emp > 0 && m.v < 8, inp = m.spin > 0 ? 0 : clamp(this.input.steer, -1, 1); m.st = damp(m.st, inp, D.auth > 1 ? 13 : 16, dt); void ctl;
+    const o = T.at(m.s, this._o ||= {}), k = o.k, ctl = m.spin > 0 || m.emp > 0 && m.v < 8, inp = m.spin > 0 ? 0 : clamp(this.input.steer, -1, 1); m.st = damp(m.st, inp, D.auth > 1 ? 15 : 20, dt); void ctl;
     // --- hız
     const gap = p.s - m.s; let vt = D.v; if (gap > 22 && !p.fin) vt *= 1 + Math.min(.09, (gap - 22) / 1300) * D.rubber; else if (gap < -110) vt *= 1 - .018 * D.rubber; const wantN = (this.input.nitro || m.sip > 0) && m.n > 0 && m.emp <= 0 && m.spin <= 0 && !m.fin;
     if (wantN && (m.nit || m.n > .04)) { if (!m.nit) this.emit('nit'); m.nit = 1; m.n = Math.max(0, m.n - BURN * dt); vt *= 1.31; if (!m.n) this.emit('empty'); } else m.nit = 0;
@@ -89,7 +91,7 @@ export class Core extends Emitter {
     if (!m.dr) { if (Math.abs(inp) > .86 && m.v > D.v * .5 && !m.air && m.spin <= 0 && !m.fin && m.emp <= 0) { this.dw = (this.dw || 0) + dt; if (this.dw > (D.auth > 1 ? .2 : .16)) { m.dr = Math.sign(inp); m.ch = m.chl = 0; this.dw = this.dx = 0; this.emit('drift', m.dr); } } else this.dw = 0; }
     else { const q = inp * m.dr, turn = clamp(k * m.dr * m.v * m.v / 24, 0, 1.5); m.ch += dt * (.16 + turn * 1.05) * (m.air ? 0 : 1); this.c.dr += m.v * dt * (turn > .25 ? 1 : 0); m.n = clamp(m.n + dt * (.018 + turn * .055) * D.fill); const l = CHG.filter(v => m.ch >= v).length; if (l > m.chl) { m.chl = l; this.emit('charge', l); } this.dx = !this.input.down || q < -.45 ? (this.dx || 0) + dt : 0; if (this.dx > (this.input.down ? .12 : .05) || m.v < D.v * .36 || m.spin > 0) this._endDrift(m.spin <= 0); }
     // --- yanal
-    const wet = this.def.rain ? .24 : 0, auth = (8.6 + m.v * .112) * D.auth, out = k * m.v * m.v * D.out * (m.dr ? .72 : 1); let want = m.st * auth, rate = 9 * (1 - wet) * (m.wob > 0 ? .33 : 1); if (m.dr) { want = m.dr * auth * (.12 + 1.16 * (m.st * m.dr + .5) / 1.5); rate = 5.4 * (1 - wet); const e = clamp((m.x * m.dr - 3.6 + wet * 8) / 2.4), c = T.cutAt(m.s + 14); if (e > 0 && (want - out) * m.dr > 0 && !(c && c.side === m.dr)) want = lerp(want, out, e); } if (m.slide > 0) rate = 1.4; if (m.spin > 0) { rate = 1.3; want = 0; } if (m.air) { rate = 1.1; } m.vx += (want - (m.air ? 0 : out) - m.vx) * Math.min(1, rate * dt);
+    const wet = this.def.rain ? .24 : 0, auth = (8.6 + m.v * .112) * D.auth, out = k * m.v * m.v * D.out * (m.dr ? .72 : 1); let want = m.st * auth, rate = 9 * (1 - wet) * (m.wob > 0 ? .33 : 1); if (m.dr) { want = m.dr * auth * (.12 + 1.16 * (m.st * m.dr + .5) / 1.5); rate = 5.4 * (1 - wet); const e = clamp((m.x * m.dr - 3.6 + wet * 8) / 2.4), c = T.cutAt(m.s + 14); if (e > 0 && (want - out) * m.dr > 0 && !(c && c.side === m.dr)) want = lerp(want, out, e); } if (m.slide > 0) rate = 1.4; if (m.spin > 0) { rate = 1.3; want = 0; } if (m.air) { rate = 1.1; } m.vx += (want - (m.air ? 0 : out) - m.vx) * yak(rate / 60, dt);
     // --- çekiş alanı dışı: aynı şeritte iç içe geçme
     this._contact(dt); const x0 = m.x; m.x += m.vx * dt; m.s += m.v * dt / clamp(1 - k * m.x, .55, 1.6); this._walls(x0, dt);
     m.yaw = damp(m.yaw, clamp(Math.atan2(m.vx, Math.max(16, m.v)) * 1.05 + m.dr * (.30 + .16 * (m.st * m.dr)), -.75, .75), 9, dt); if (m.spin > 0) m.spin = Math.max(0, m.spin - dt);
@@ -132,8 +134,8 @@ export class Core extends Emitter {
   // ---------- rakip öngörüsü ----------
   _remote(dt) {
     const p = this.pt, a = this.raw, t = this.t; if (p.horn > 0) p.horn -= dt; if (!a) return; const lag = clamp(t - a[1], 0, 1.1), k = this.track.kAt(p.s), old = clamp(t - a[1] - 1.1, 0, 12), ts = a[2] + (a[4] * lag + Math.min(a[4], this.D.v) * .97 * old) / clamp(1 - k * a[3], .55, 1.6), // uzun sessizlikte yolunda sürüyor sayılır, hayalet gibi geçilir
-       c = this.track.cutAt(p.s), lim = c ? 40 : HALF, tx = clamp(a[3] + a[5] * Math.min(lag, .3) * .85, -lim, lim), ov = p.v; p.v = damp(p.v, a[4], 9, dt); p.ac = lerp(p.ac || 0, (p.v - ov) / dt, .1);
-    if (Math.abs(ts - p.s) > 45) p.s = ts; else p.s = damp(p.s + p.v * dt / clamp(1 - k * p.x, .55, 1.6), ts, 7, dt); p.kv = damp(p.kv || 0, 0, 5, dt); p.kx = damp((p.kx || 0) + p.kv * dt, 0, 3.2, dt); const px = p.x0 ?? p.x; p.x0 = damp(px + a[5] * dt * (lag < .3 ? .7 : 0), tx, 10, dt); const ox = p.x; p.x = clamp(p.x0 + p.kx, -lim, lim); p.vx = lerp(p.vx, (p.x - ox) / dt, .22); p.y = damp(p.y, a[6], 16, dt);
+       c = this.track.cutAt(p.s), lim = c ? 40 : HALF, tx = clamp(a[3] + a[5] * Math.min(lag, .3) * .85, -lim, lim), ov = p.v; p.v = damp(p.v, a[4], 9, dt); p.ac = lerp(p.ac || 0, (p.v - ov) / dt, yak(.1, dt));
+    if (Math.abs(ts - p.s) > 45) p.s = ts; else p.s = damp(p.s + p.v * dt / clamp(1 - k * p.x, .55, 1.6), ts, 7, dt); p.kv = damp(p.kv || 0, 0, 5, dt); p.kx = damp((p.kx || 0) + p.kv * dt, 0, 3.2, dt); const px = p.x0 ?? p.x; p.x0 = damp(px + a[5] * dt * (lag < .3 ? .7 : 0), tx, 10, dt); const ox = p.x; p.x = clamp(p.x0 + p.kx, -lim, lim); p.vx = lerp(p.vx, (p.x - ox) / dt, yak(.22, dt)); p.y = damp(p.y, a[6], 16, dt);
     const f = a[7]; p.brake = f & 1; p.dr = f & 64 ? -1 : f & 128 ? 1 : 0; p.nit = f & 32 ? 1 : 0; p.boost = f & 8 ? 1 : 0; p.slip = f & 16 ? 1 : 0; p.shield = f & 256 ? 1 : 0; p.emp = f & 512 ? 1 : 0; p.mist = f & 1024 ? 1 : 0; p.hook = f & 2048 ? 1 : 0; p.ghost = f & 2 || old > .4 ? 1 : 0; p.chl = f >> 12 & 3; const sp = f & 4 ? 1 : 0; if (sp && !p.spin) { p.spinT = 1.05; p.spd = f & 16384 ? -1 : 1; } p.spin = sp; if (p.spinT > 0) p.spinT -= dt; p.air = p.y > .12; p.item = f & 32768 ? 1 : 0;
     p.yaw = damp(p.yaw, clamp(Math.atan2(p.vx, Math.max(16, p.v)) * 1.05 + p.dr * .4, -.75, .75), 9, dt); const fin = this.ctx.shared.get(`${this.other}.f${this.h}`); p.fin = fin || 0;
   }
@@ -176,7 +178,7 @@ export class Core extends Emitter {
     if (ds > 95 || t - c.t0 > 22) { if (ds > 60 && c.near > -50) { m.n = clamp(m.n + .22); this.emit('escaped'); } this.cop = null; this.ctx.state('p', [this.h, r2(t), -999, 0, 0, 0]); this.emit('cop', false); } else this.ctx.state('p', [this.h, r2(t), r2(c.s), r2(c.x), r2(c.v), c.spin > 0 ? 1 : 0]);
   }
   /** Çizim için polis aracı: benimki ya da partnerin gördüğü */
-  copView() { if (this.cop) return this.cop; const a = this.rcop; if (!a || a[2] < -900 || this.t - a[1] > 2) return null; const q = this._cv ||= { s: a[2], x: a[3] }; const ts = a[2] + a[4] * clamp(this.t - a[1], 0, 1); if (Math.abs(ts - q.s) > 30) { q.s = ts; q.x = a[3]; } q.s = lerp(q.s, ts, .3); q.x = lerp(q.x, a[3], .15); q.v = a[4]; q.spin = a[5]; q.vx = 0; return q; }
+  copView() { if (this.cop) return this.cop; const a = this.rcop; if (!a || a[2] < -900 || this.t - a[1] > 2) return null; const q = this._cv ||= { s: a[2], x: a[3] }; const ts = a[2] + a[4] * clamp(this.t - a[1], 0, 1); if (Math.abs(ts - q.s) > 30) { q.s = ts; q.x = a[3]; } const dt = clamp(this.t - (q.t || 0), 0, .1); q.t = this.t; q.s = damp(q.s + a[4] * dt, ts, 12, dt); q.x = damp(q.x, a[3], 9, dt); q.v = a[4]; q.spin = a[5]; q.vx = 0; return q; }
 
   // ---------- hakem (kurucu) ----------
   _judge() {
@@ -201,7 +203,7 @@ export class Core extends Emitter {
   // ---------- ağ ----------
   _net() {
     const m = this.me, fl = (m.brake ? 1 : 0) | (m.ghost > 0 ? 2 : 0) | (m.spin > 0 ? 4 : 0) | (m.boost > 0 ? 8 : 0) | (m.slip > .5 ? 16 : 0) | (m.nit ? 32 : 0) | (m.dr < 0 ? 64 : 0) | (m.dr > 0 ? 128 : 0) | (m.shield > 0 ? 256 : 0) | (m.emp > 0 ? 512 : 0) | (m.mist > 0 ? 1024 : 0) | (m.hook > 0 ? 2048 : 0) | (m.chl << 12) | (m.spd < 0 ? 16384 : 0) | (m.item ? 32768 : 0);
-    this.ctx.state('c', [this.h, r2(this.t), r2(m.s), r2(m.x), r2(m.v), r2(m.vx), r2(m.y), fl]); if (this.t - (this.saveAt || 0) > .6 || this.t < this.saveAt) this.save();
+    this.ctx.state('c', [this.h, r3(this.t), r2(m.s), r2(m.x), r2(m.v), r2(m.vx), r2(m.y), fl]); if (this.t - (this.saveAt || 0) > .6 || this.t < this.saveAt) this.save();
   }
   save() { if (!this.started) return; this.saveAt = this.t; const m = this.me; this.ctx.shared.set(this.role + '.k', { h: this.h, s: r2(m.s), x: r2(m.x), n: r2(m.n), it: m.item, lt: r3(this.lapT), c: { ...this.c, dr: Math.round(this.c.dr), top: r2(this.c.top) } }); }
 }

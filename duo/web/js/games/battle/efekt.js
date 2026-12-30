@@ -24,6 +24,7 @@ export function efektKur(stage, isik, mdl, deniz) {
   // --- uçuşlar ---
   const mg = geometri(mdl.mermi), tg = geometri(mdl.torpil), ucus = new Set(), izler = [], mm = malzeme(stage, isik, '#ffd27a', 1, mdl.mermi.s), tm = malzeme(stage, isik, '#ffd27a', 1, mdl.torpil.s);
   const izAl = renk => { let i = izler.find(x => !x.dolu); if (!i) { i = { o: createTrail(stage, { length: 26, width: .22, color: renk, colorEnd: '#ff7a3a', intensity: 1.8, minStep: .12 }) }; izler.push(i); const m = i.o.material; m.fragmentShader = m.fragmentShader.replace('void main(){', 'void main(){ vec2 vv=clamp(v,vec2(0.,-1.),vec2(1.));').replace(/\bv\.([xy])/g, 'vv.$1'); /* boyu sıfır olan ilk karede dışa taşan v, pow() içinde NaN üretip bloom ile mor leke yapıyordu */ } i.dolu = true; i.o.color(renk); i.o.opacity = 1; i.o.visible = true; return i; };
+  for (const i of [0, 1, 2].map(() => izAl('#ffd27a'))) { i.dolu = false; i.o.visible = false; } // ilk atışta gölgelendirici derlenmesin: izler yüklerken kurulur, stage.warm() ısıtır
   const _a = V(), _b = V(), _q = new THREE.Quaternion(), X = V(1, 0, 0);
   /** Mermi: from→to parabol. hazir() doğru olana dek tepede oyalanır. Döner: Promise (değdiği an) */
   function mermi({ from, to, sure = 1.15, tepe = 6.5, renk = '#ffd27a', hazir = () => true, boy = 1, uc }) {

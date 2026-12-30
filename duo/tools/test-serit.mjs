@@ -2,7 +2,7 @@
 import { open, waitPhase, shot } from './duo.mjs';
 const [w, h] = (process.env.V || '360x640').split('x').map(Number), D = await open({ view: { width: w, height: h } }), bekle = ms => new Promise(r => setTimeout(r, ms)), ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) process.exitCode = 1; };
 const hal = p => p.evaluate(() => { const e = document.querySelector('.game .at-s:not(.sabit)'); if (!e) return null; const r = e.getBoundingClientRect(); return { on: e.classList.contains('on'), kucuk: e.classList.contains('kucuk'), y: Math.round(r.top), alt: Math.round(r.bottom), sol: Math.round(r.left), sag: Math.round(r.right), ust: e.classList.contains('ust') }; });
-const LV = { worlds: 3, birds: 2, stars: 2, maze: 2 };
+const LV = { worlds: 3, birds: 2 };
 try { for (const g of process.argv.slice(2)) { const [A, B] = await D.pair(g, LV[g] || 0, 'ses'), e0 = D.errors.length;
   try {
     await Promise.all([waitPhase(A, 'play', 70000), waitPhase(B, 'play', 70000)]); await bekle(+process.env.BEKLE || 4000);

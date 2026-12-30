@@ -22,7 +22,7 @@ create(ctx) {
       gradientSky(stage, { stops: [[-.1,'#0b1230'],[0,'#5a3f86'],[.3,'#28306e'],[1,'#0b1230']], aurora: .6 });
       starField(stage); dust(stage, { count: 60 });
       scene.add(new THREE.HemisphereLight('#a8b8ff', '#5a3a70', 1.5)); stage.sun({ pos: [-3,5,4], color: '#ffe0d0', size: 6 });
-      const { scene: kule } = await loadGLTF('assets/games/maze/kule.glb', { shadows: true }); scene.add(kule);
+      const { scene: kule } = await loadGLTF('assets/games/<id>/kule.glb', { shadows: true }); scene.add(kule);
       P = createParticles(stage); await stage.warm();                        // shader'lar hazır, ilk karede takılma yok
       ctx.loop((dt, t) => { /* oyun mantığı */ stage.render(dt); }, { always: true });
     },
@@ -49,7 +49,7 @@ Varsayılan `soft`: hex renkler ekranda verdiğin gibi görünür, gece lacivert
 | `shake(güç, sn)`, `setFov(f)`, `snapshot(genişlik)` | snapshot → dataURL (albüm anısı) |
 | `quality.detail` 0.4–1, `quality.low` | nesne/parçacık sayısını sahne kurarken buna göre seç |
 
-Kalite: `local 'quality'` = `auto | yuksek | dusuk`. `auto` kare süresine göre 5 kademe arasında gezinir; yalnız iç çözünürlük, bloom derinliği, MSAA ve gölge haritası değişir. Yazılımsal GPU'da (testler) kademe sabittir. Performans için: tekrar eden nesneleri `InstancedMesh` yap, ışık ≤ 1 yönlü + 1 yarımküre + 2 nokta, sahne ≤ 150 çizim çağrısı.
+Kalite: `local 'quality'` = `auto | yuksek | dusuk`. `auto` kare süresine göre 5 kademe arasında gezinir ve ekranın kendi hızını (60/90/120 Hz, `quality.T` ms) ölçü alır; yalnız iç çözünürlük, bloom derinliği, MSAA ve gölge haritası değişir. Yazılımsal GPU'da (testler) kademe sabittir. Performans için: tekrar eden nesneleri `InstancedMesh` yap, ışık ≤ 1 yönlü + 1 yarımküre + 2 nokta, sahne ≤ 150 çizim çağrısı.
 
 **Neon bağ (camgöbeği → altın ← pembe)**
 ```js

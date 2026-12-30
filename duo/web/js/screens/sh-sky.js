@@ -1,5 +1,6 @@
-// Yaşayan gece göğü: düşük çözünürlüklü kuzey ışığı (WebGL) + paralaks yıldızlar (2B). Uygulama boyunca TEK gökyüzü vardır ve ekranlar değişirken arkada kesintisiz akar.
-import { rng, lerp } from '../core/util.js';
+// Yaşayan gece göğü: düşük çözünürlüklü kuzey ışığı + paralaks yıldızlar + kayan yıldız, hepsi TEK opak WebGL tuvalinde (yerleri ekran kartı hesaplar, ana iş parçacığına yük binmez).
+// Uygulama boyunca tek gökyüzü vardır ve ekranlar değişirken arkada kesintisiz akar. Dururken saniyede ~20 kare çizer, arada hiç kare istemez.
+import { rng } from '../core/util.js';
 import { local } from '../core/store.js';
 
 const rgb = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -16,53 +17,73 @@ float d=w.y-y0;float ray=.42+.58*m(vec2(x*11.+T*.12,f*5.+T*.05));
 float cur=smoothstep(-.03-.02*f,.012,d)*exp(-max(d,0.)*(7.-1.4*f))*ray;
 vec3 k=mix(a,b,clamp(.5+.62*sin(x*2.2+f*2.1+T*.07),0.,1.));c+=k*cur*(.50-.10*f)*K;c+=k*exp(-d*d*190.)*.09*K;}
 c+=mix(a,b,u.x)*exp(-u.y*5.5)*.13;float v=length((u-vec2(.5,.5))*vec2(.9,.75));c*=1.-.55*v*v;
-c+=(h(gl_FragCoord.xy+fract(T)*7.)-.5)/255.*1.6;gl_FragColor=vec4(c,1.);}`;
+gl_FragColor=vec4(c,1.);}`;
+const TAM = 'attribute vec2 v;varying vec2 q;void main(){q=v*.5+.5;gl_Position=vec4(v,0,1);}';
+const YAY = `precision highp float;uniform sampler2D M;uniform float T;varying vec2 q;float h(vec2 v){v=fract(v*vec2(123.34,456.21));v+=dot(v,v+45.32);return fract(v.x*v.y);}void main(){gl_FragColor=vec4(texture2D(M,q).rgb+(h(gl_FragCoord.xy+fract(T)*7.)-.5)/255.*1.6,1.);}`;
+// Yıldız: a = x, y, derinlik, boy • b = faz, hız, resim (0–5)
+const YV = `attribute vec4 a;attribute vec3 b;uniform vec4 E;uniform vec4 G;varying float al,im;void main(){float W=E.x,H=E.y,z=a.z,k=1.+G.z*z*1.5;vec2 c=vec2(W*.5,H*.42);
+vec2 o=vec2(mod(a.x*(W+60.)-G.x*z*W*.62,W+60.)-30.,mod(a.y*(H+40.)-G.y*z*H*.55,H+40.)-20.);o=c+(o-c)*k;float buyuk=step(.5,mod(b.z,2.));
+float r=mix(2.6+a.w*2.4+z*3.,13.*a.w,buyuk)*(1.+(k-1.)*.5);al=max(0.,(.55+.45*sin(G.w*b.y+b.x))*(.35+z)*(1.-.45*max(0.,o.y/H)));im=b.z;gl_PointSize=min(r*2.*E.z,E.w);gl_Position=vec4(o.x/W*2.-1.,1.-o.y/H*2.,0,1);}`;
+const YF = 'precision mediump float;uniform sampler2D M;varying float al,im;void main(){vec4 t=texture2D(M,vec2((clamp(gl_PointCoord.x,.01,.99)+floor(im+.5))/6.,gl_PointCoord.y));gl_FragColor=vec4(t.rgb*al,1.);}';
+const MV = 'attribute vec3 v;uniform vec2 E;varying float al;void main(){al=v.z;gl_Position=vec4(v.x/E.x*2.-1.,1.-v.y/E.y*2.,0,1);}', MF = 'precision mediump float;uniform float A;varying float al;void main(){gl_FragColor=vec4(mix(vec3(.67,.82,1.),vec3(1),al)*al*al*A,1.);}';
 
 const night = c => { const m = .3 * c[0] + .59 * c[1] + .11 * c[2], k = Math.min(1, .19 / (m || 1)); return c.map(v => v * k); }; // yazı her dünyada okunur kalsın: zemin geceden açık olmasın
 const palette = o => [rgb(o.c1 || '#6fdcf5'), rgb(o.c2 || '#ff8fc4'), night(rgb(o.sky?.[0] || '#0b1230')), night(rgb(o.sky?.[1] || '#231540')), [o.power ?? 1, 0, 0]];
-const stillNow = () => !!local.get('calm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const RM = matchMedia('(prefers-reduced-motion:reduce)'), stillNow = () => !!local.get('calm') || RM.matches;
 
 /** Bütün kabuk ekranlarının arkasında duran tek gökyüzü (#sky). Hiç kapanmaz; ekranlar yalnızca rengini ve derinliğini değiştirir. */
 class SkyCore {
   constructor() {
     const host = this.host = h2('div', 'sky-host'); host.id = 'sky'; const app = document.getElementById('app'); app.prepend(host);
-    this.off = h2('canvas', 'sky-a'); this.cv = h2('canvas', 'sky-s'); host.append(this.off, this.cv);
-    this._s = this.s0 = 0; this.x = this.gx = 0; this.vx = 0; this.zm = this.gz = 0; this.meteors = []; this.nextM = 3; this.live = true; this.act = null;
-    this.cur = palette({}); this.to = palette({}); this._gl(); this.g = this.cv.getContext('2d');
-    const r = rng('sky'); this.st = Array.from({ length: 150 }, (_, i) => ({ x: r(), y: r(), z: r.pick([.12, .12, .22, .22, .38, .6]), s: r.range(.5, 1.25), p: r() * 6.28, w: r.range(.5, 2.2), t: r.int(0, 2), x4: i % 13 === 0 }));
-    this.spr = ['#ffffff', '#bfe6ff', '#ffd9ec'].flatMap(c => [dot(c), cross(c)]);
-    this.ro = new ResizeObserver(() => this.size()); this.ro.observe(host); this.size(); this.t0 = performance.now(); this.lt = 0;
-    const step = t => { requestAnimationFrame(step); if (this.live) this.frame(t); }; requestAnimationFrame(step);
+    this.cv = h2('canvas', 'sky-a'); host.append(this.cv);
+    this._s = this.s0 = 0; this.x = this._gx = 0; this.zm = this._gz = 0; this.meteors = []; this.nextM = 3; this.live = true; this.held = this.busy = false; this.act = null; this._tm = this._rf = 0; this._go = t => { this._rf = 0; if (!this.live || this.held) return; this.frame(t); this._next(); };
+    this.cur = palette({}); this.to = palette({});
+    const r = rng('sky'); this.st = new Float32Array(Array.from({ length: 150 }, (_, i) => { const x = r(), y = r(), z = r.pick([.12, .12, .22, .22, .38, .6]), s = r.range(.5, 1.25), p = r() * 6.28, w = r.range(.5, 2.2), t = r.int(0, 2); return [x, y, z, s, p, w, t * 2 + (i % 13 === 0 ? 1 : 0)]; }).flat());
+    this._gl(); this.t0 = performance.now(); this.lt = 0; this.ro = new ResizeObserver(() => this.size()); this.ro.observe(host); this.size(); this._next();
   }
   _gl() {
-    const gl = this.gl = this.off.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) { this.off.classList.add('css'); return; }
-    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 v;void main(){gl_Position=vec4(v,0,1);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('sky', gl.getProgramInfoLog(pr)); this.gl = null; this.off.classList.add('css'); return; }
-    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(pr, 'v'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-    this.u = Object.fromEntries(['R', 'T', 'S', 'K', 'X', 'Z', 'a', 'b', 'p', 'q'].map(k => [k, gl.getUniformLocation(pr, k)]));
+    const cv = this.cv, gl = this.gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) { cv.classList.add('css'); return; }
     if (!this.wired) { this.wired = true; // telefon ekran kartını geri alırsa (arka plan, düşük bellek) gökyüzü siyah kalmasın
-      this.off.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; this.off.classList.add('css'); }); this.off.addEventListener('webglcontextrestored', () => { this.off.classList.remove('css'); this._gl(); this.last = -1e9; }); }
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; cv.classList.add('css'); }); cv.addEventListener('webglcontextrestored', () => { cv.classList.remove('css'); this._gl(); this.size(); }); }
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, prog = (vs, fs, ...u) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'gök'); return { p, u: Object.fromEntries(u.map(k => [k, gl.getUniformLocation(p, k)])) }; };
+    const buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }, tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of ['WRAP_S', 'WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.CLAMP_TO_EDGE); for (const k of ['MIN', 'MAG']) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], gl.LINEAR); return t; };
+    try { this.pA = prog(TAM, FS, 'R', 'T', 'S', 'K', 'X', 'Z', 'a', 'b', 'p', 'q'); this.pB = prog(TAM, YAY, 'M', 'T'); this.pY = prog(YV, YF, 'E', 'G', 'M'); this.pM = prog(MV, MF, 'E', 'A'); } catch (e) { console.warn('sky', e.message); this.gl = null; cv.classList.add('css'); return; }
+    this.bT = buf(new Float32Array([-1, -1, 3, -1, -1, 3])); this.bY = buf(this.st); this.bM = gl.createBuffer(); this.dM = new Float32Array(12); this.enP = Math.min(256, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]);
+    const c = Object.assign(document.createElement('canvas'), { width: 288, height: 48 }), g = c.getContext('2d'); ['#ffffff', '#bfe6ff', '#ffd9ec'].forEach((k, i) => { g.drawImage(dot(k), i * 96, 0); g.drawImage(cross(k), i * 96 + 48, 0); });
+    this.tS = tex(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); this.tA = tex(); this.fb = gl.createFramebuffer(); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE);
   }
-  size() { const W = this.W = this.host.clientWidth || 390, H = this.H = this.host.clientHeight || 844, d = this.d = Math.min(1.75, devicePixelRatio || 1); this.cv.width = W * d; this.cv.height = H * d; this.off.width = Math.round(W / 3); this.off.height = Math.round(H / 3); this.last = -1e9; this.n = 0; this.frame(performance.now()); }
+  /** Öznitelikleri bağla: [ad, boy, kayma] */
+  _bag(p, b, adim, ...l) { const gl = this.gl; gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (const [ad, n, o] of l) { const i = p[ad] ??= gl.getAttribLocation(p.p, ad); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, adim * 4, o * 4); } }
+  size() { const W = this.W = this.host.clientWidth || 390, H = this.H = this.host.clientHeight || 844, d = this.d = Math.min(1.75, devicePixelRatio || 1), gl = this.gl; this.cv.width = Math.round(W * d); this.cv.height = Math.round(H * d); this.aw = Math.round(W / 3); this.ah = Math.round(H / 3);
+    if (gl) { gl.bindTexture(gl.TEXTURE_2D, this.tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.aw, this.ah, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tA, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } this.last = -1e9; this.n = 0; this.frame(performance.now()); }
+  /** Sıradaki kare. Gök dururken ~20 kare yeter (yıldız kayarken ekranın hızı); arada hiç kare istenmez ki telefon gerçekten boş kalsın. Kaydırırken ekranın hızına uyar */
+  _next(now) { if (this._rf || !this.live || this.held) return; if (now || this.busy) { clearTimeout(this._tm); this._tm = 0; this._rf = requestAnimationFrame(this._go); } else this._tm ||= setTimeout(() => { this._tm = 0; this._rf ||= requestAnimationFrame(this._go); }, stillNow() ? 900 : this.renk ? 24 : 42); }
+  /** Paralaks hedefi değişti: hemen çiz */
+  kick() { this._next(true); }
+  /** Görüntü yerinde kalır, çizim durur (üstünü başka bir sahne örterken) */
+  hold(on) { if (this.held === on) return; this.held = on; if (on) { clearTimeout(this._tm); this._tm = 0; } else this._next(true); }
+  get gx() { return this._gx; } set gx(v) { if (v !== this._gx) { this._gx = v; this._next(true); } }
+  get gz() { return this._gz; } set gz(v) { if (v !== this._gz) { this._gz = v; this._next(true); } }
   get scroll() { return this.s0 + (this.act?._v || 0); }
   /** Etkin ekranı değiştir: renkler süzülür, yıldızlar yerinden sıçramaz */
-  focus(h) { if (this.act === h) return; if (this.act) this.s0 += this.act._v - (h?._v || 0); this.act = h; if (h) this.to = h.pal; }
+  focus(h) { if (this.act === h) return; if (this.act) this.s0 += this.act._v - (h?._v || 0); this.act = h; if (h) this.to = h.pal; this._next(true); }
   /** Oyun ekranı tamamen örterken dur; geri dönünce aynı kareden sürer */
-  run(on) { if (this.live === on) return; this.live = on; this.host.style.visibility = on ? '' : 'hidden'; if (on) { this.last = -1e9; this.n = 0; this.lt = performance.now() - 16; this.frame(performance.now()); } }
+  run(on) { if (this.live === on) return; this.live = on; this.host.style.visibility = on ? '' : 'hidden'; if (on) { this.last = -1e9; this.n = 0; this.lt = performance.now() - 16; this.held = false; this.frame(performance.now()); this._next(); } else { clearTimeout(this._tm); this._tm = 0; } }
   frame(t) {
-    const dt = Math.min(.1, (t - this.lt) / 1000 || .016), still = stillNow(), sc = this.scroll, dx = this.gx - this.x, dz = this.gz - this.zm, idle = Math.abs(sc - this._s) < .0005 && Math.abs(dx) < .002 && Math.abs(dz) < .002; if (idle && t - (this.last || 0) < (still ? 900 : 30)) return; this.lt = t;
+    const dt = Math.min(.1, (t - this.lt) / 1000 || .016), still = stillNow(), sc = this.scroll, dx = this.gx - this.x, dz = this.gz - this.zm, idle = Math.abs(sc - this._s) < .0005 && Math.abs(dx) < .002 && Math.abs(dz) < .002; this.busy = !still && (!idle || this.meteors.length > 0); if (t - (this.last || 0) < (this.busy ? 10 : still ? 850 : 20)) return; this.lt = t;
     if (still) { this.x = this.gx; this.zm = this.gz; } else { this.x += dx * (1 - Math.exp(-9 * dt)); this.zm += dz * (1 - Math.exp(-5.5 * dt)); }
-    this._s = sc; const T = still ? 20 : (t - this.t0) / 1000 + 20, e = 1 - Math.exp(-3.6 * Math.max(dt, .016)); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) this.cur[i][j] = lerp(this.cur[i][j], this.to[i][j], e); this.last = t;
-    const gl = this.gl; if (gl && (this.n = (this.n || 0) + 1) % 2) { const u = this.u, c = this.cur; gl.viewport(0, 0, this.off.width, this.off.height); gl.uniform2f(u.R, this.off.width, this.off.height); gl.uniform1f(u.T, T); gl.uniform1f(u.S, this._s); gl.uniform1f(u.X, this.x * .16); gl.uniform1f(u.Z, 1 / (1 + this.zm * .35)); gl.uniform1f(u.K, c[4][0]); gl.uniform3fv(u.a, c[0]); gl.uniform3fv(u.b, c[1]); gl.uniform3fv(u.p, c[2]); gl.uniform3fv(u.q, c[3]); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    this._stars(T, dt, still);
+    let fark = 0; this._s = sc; const T = still ? 20 : (t - this.t0) / 1000 + 20, e = 1 - Math.exp(-3.6 * Math.max(dt, .016)); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const f = this.to[i][j] - this.cur[i][j]; fark += Math.abs(f); this.cur[i][j] += f * e; } this.renk = fark > .03; this.last = t;
+    const gl = this.gl; if (!gl) return; gl.disable(gl.BLEND);
+    if ((this.n = (this.n || 0) + 1) % 2 || idle) { const { u } = this.pA, c = this.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.aw, this.ah); this._bag(this.pA, this.bT, 2, ['v', 2, 0]); gl.uniform2f(u.R, this.aw, this.ah); gl.uniform1f(u.T, T); gl.uniform1f(u.S, sc); gl.uniform1f(u.X, this.x * .16); gl.uniform1f(u.Z, 1 / (1 + this.zm * .35)); gl.uniform1f(u.K, c[4][0]); gl.uniform3fv(u.a, c[0]); gl.uniform3fv(u.b, c[1]); gl.uniform3fv(u.p, c[2]); gl.uniform3fv(u.q, c[3]); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    gl.viewport(0, 0, this.cv.width, this.cv.height); this._bag(this.pB, this.bT, 2, ['v', 2, 0]); gl.bindTexture(gl.TEXTURE_2D, this.tA); gl.uniform1f(this.pB.u.T, T); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND); this._bag(this.pY, this.bY, 7, ['a', 4, 0], ['b', 3, 4]); gl.bindTexture(gl.TEXTURE_2D, this.tS); gl.uniform4f(this.pY.u.E, this.W, this.H, this.d, this.enP); gl.uniform4f(this.pY.u.G, this.x, sc, this.zm, T); gl.drawArrays(gl.POINTS, 0, 150); if (!still) this._kayan(dt);
   }
-  _stars(T, dt, still) {
-    const g = this.g, { W, H, d } = this; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; const span = H + 40, wide = W + 60, cx = W / 2, cy = H * .42;
-    for (const s of this.st) { let y = (s.y * span - this._s * s.z * H * .55) % span; if (y < 0) y += span; let x = (s.x * wide - this.x * s.z * W * .62) % wide; if (x < 0) x += wide; const k = 1 + this.zm * s.z * 1.5; x = cx + (x - 30 - cx) * k; y = cy + (y - 20 - cy) * k; if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
-      const tw = .55 + .45 * Math.sin(T * s.w + s.p), r = (s.x4 ? 13 * s.s : 2.6 + s.s * 2.4 + s.z * 3) * (1 + (k - 1) * .5); g.globalAlpha = Math.max(0, tw * (.35 + s.z) * (1 - .45 * Math.max(0, y / H))); g.drawImage(this.spr[s.t * 2 + (s.x4 ? 1 : 0)], x - r, y - r, r * 2, r * 2); }
-    if (!still) { if ((this.nextM -= dt) < 0) { this.nextM = 6 + Math.random() * 8; this.meteors.push({ x: W * (.25 + Math.random() * .7), y: H * Math.random() * .3, l: 0 }); }
-      for (const m of this.meteors) { m.l += dt * 1.25; const k = m.l, x = m.x - k * 210, y = m.y + k * 120, a = Math.sin(Math.min(1, k) * Math.PI); const q = g.createLinearGradient(x, y, x + 90, y - 51); q.addColorStop(0, 'rgba(255,255,255,.95)'); q.addColorStop(1, 'rgba(170,210,255,0)'); g.globalAlpha = Math.max(0, a); g.strokeStyle = q; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 90, y - 51); g.stroke(); } this.meteors = this.meteors.filter(m => m.l < 1); }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  /** Ara sıra kayan yıldız: ucu parlak, kuyruğu sönen ince bir dörtgen */
+  _kayan(dt) {
+    const { W, H, gl, dM: d } = this; if ((this.nextM -= dt) < 0) { this.nextM = 6 + Math.random() * 8; this.meteors.push({ x: W * (.25 + Math.random() * .7), y: H * Math.random() * .3, l: 0 }); } if (!this.meteors.length) return;
+    this._bag(this.pM, this.bM, 3, ['v', 3, 0]); gl.uniform2f(this.pM.u.E, W, H); let bitti = false;
+    for (const m of this.meteors) { m.l += dt * 1.25; bitti ||= m.l >= 1; const x = m.x - m.l * 210, y = m.y + m.l * 120, nx = .44, ny = .78; d.set([x - nx, y - ny, 1, x + nx, y + ny, 1, x + 90 - nx, y - 51 - ny, 0, x + 90 + nx, y - 51 + ny, 0]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); gl.uniform1f(this.pM.u.A, Math.max(0, Math.sin(Math.min(1, m.l) * Math.PI)) * .95); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (bitti) this.meteors = this.meteors.filter(m => m.l < 1);
   }
 }
 let core; const handles = new WeakMap();
@@ -73,9 +94,9 @@ export const skyFocus = el => { const h = el && handles.get(el); if (h) skyCore(
 /** Ekranın gökyüzü ayarı. o: {c1, c2, sky:[üst, alt], power}. .scroll = dikey paralaks, .tint(o) = renk değiştir. Tuval açmaz, #sky'ı yönetir. */
 export class Sky {
   constructor(host, o = {}) { this.pal = palette(o); this._v = 0; this.o = o; const scr = host.closest?.('.screen') || host; handles.set(scr, this); const c = skyCore(); if (!c.act || !scr.dataset?.pending) c.focus(this); }
-  tint(o) { this.pal = palette({ power: this.o.power, ...o }); if (skyCore().act === this) core.to = this.pal; }
+  tint(o) { this.pal = palette({ power: this.o.power, ...o }); if (skyCore().act === this) { core.to = this.pal; core._next(true); } }
   get scroll() { return this._v; }
-  set scroll(v) { this._v = v; }
+  set scroll(v) { if (v === this._v) return; this._v = v; if (core?.act === this) core.kick(); }
   destroy() {}
 }
 const LOOK = { world: { c1: '#5fb4ff', c2: '#c77be6', sky: ['#0a1238', '#2a184e'], power: .62 }, voice: { c1: '#4fc3ee', c2: '#ef7bb4', sky: ['#081433', '#25164a'], power: .5 }, album: { c1: '#7f9dff', c2: '#ff9fae', sky: ['#0d1438', '#2f1a42'], power: .5 }, settings: { c1: '#6aa8f5', c2: '#9a84e8', sky: ['#0a1232', '#1f1846'], power: .45 } };

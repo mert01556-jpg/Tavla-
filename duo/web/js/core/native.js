@@ -17,3 +17,6 @@ export const shareApk = () => N?.shareApk?.();
 export async function saveImage(dataUrl, name = 'duo.png') { try { if (N?.saveImage) return N.saveImage(dataUrl, name); const a = document.createElement('a'); a.href = dataUrl; a.download = name; a.click(); return true; } catch { return false; } }
 export const appVersion = () => N?.version?.() || 'web';
 export const exitApp = () => N?.exit?.();
+/** Ekranı yan ya da dik çevir (Android; js/core/yon.js çağırır). renk: dönüş anında açıkta kalan zemin, siyah parlama olmasın. __yonKopru: sınamada telefonu taklit eder (tools/duo.mjs) */
+export const donebilir = () => !!(N?.yon || globalThis.__yonKopru);
+export function ekranYonu(yatay, renk = '#070b1e') { try { const y = yatay ? 'yatay' : 'dik'; if (N?.yon) N.yon(y, renk); else globalThis.__yonKopru?.(y, renk); } catch (e) { console.error(e); } }

@@ -43,7 +43,7 @@ export function openRulet({ kind = '', remote } = {}) {
     const f = mod(Math.round(n), N); if (f !== front) { if (front >= 0 && S.spin) { const t = performance.now(); if (t - lastTick > 45) { lastTick = t; audio.sfx('tick', { vol: .5, pitch: .9 + .5 * Math.random() }); haptic(6); } } front = f; label(S.list[f]); } };
   const label = g => { name.textContent = g.title; name.classList.toggle('s', g.title.length > 13); sub.textContent = g.sub; el.style.setProperty('--c1', g.c1); el.style.setProperty('--c2', g.c2); };
   const draw = () => { if (W && S.items.length) place(); };
-  const tick = () => { raf = requestAnimationFrame(tick); const N = S.items.length, now = session.now(), sp = S.spin; if (sp) { const t = (now - sp.at) / DUR; if (t < 0) { draw(); return; } const k = calm() ? (t > .12 ? 1 : 0) : turn(t); S.pos = sp.p0 + sp.way * k; if (k >= 1) { S.pos = sp.win; S.spin = null; land(sp); } } else if (G) { S.pos = G.p - G.dx / (W * .34); } else if (!S.done && performance.now() > S.free && !calm()) S.pos += .0045; if (S.pos > 1e6) S.pos = mod(S.pos, N); draw(); };
+  let sonT = 0; const tick = t0 => { raf = requestAnimationFrame(tick); const dt = Math.min(.05, (t0 - sonT) / 1000 || 0); sonT = t0; const N = S.items.length, now = session.now(), sp = S.spin; if (sp) { const t = (now - sp.at) / DUR; if (t < 0) { draw(); return; } const k = calm() ? (t > .12 ? 1 : 0) : turn(t); S.pos = sp.p0 + sp.way * k; if (k >= 1) { S.pos = sp.win; S.spin = null; land(sp); } } else if (G) { S.pos = G.p - G.dx / (W * .34); } else if (!S.done && performance.now() > S.free && !calm()) S.pos += .27 * dt; if (S.pos > 1e6) S.pos = mod(S.pos, N); draw(); };
 
   // --- çevirme ---
   S.start = sp => { // iki telefonda da aynı tarif

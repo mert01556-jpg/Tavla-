@@ -17,12 +17,12 @@ Betikler Blender'ı Python paketi olarak kullanır (`pip install bpy`), ayrıca 
 |---|---|
 | `art` | İlk ada görselleri (`sc_<oyun>.py`), logo, simge, gece göğü, avatarlar; ortak ışık ve malzeme kiti `kit.py`, `kit2.py` |
 | `afis-a`, `afis-b` | Sürüm 2'nin ada ve afiş görselleri (`w_<oyun>.py`, `sc_<oyun>.py`), ortak kit `kit3.py`, `kitb.py`, renk işleme `post3.py`, `postb.py` |
+| `acilis` | Açılış ekranının katmanlı gün batımı sahnesi ve Android kapağı (sıra: `docs/ART_ASSETS.md`) |
 | `dedektif` | 32 olay yeri, 160 eşya, 56 kişi: `sahne.py` + `sc1–sc6.py` sahneler, `esya*.py` eşyalar, `cast.py` + `person.py` kişiler, `manifest.py` oyunun okuduğu liste |
 | `ada`, `island` | Rüya Adamız: arazi, ağaç, ekin, yapı, mobilya, hayvan modelleri ve paketleyici |
 | `kit3d` | Ortak küçük insan modelleri (`chibi-*.bin`) |
-| `stars`, `stars-gok` | Yıldız Haritası figürleri, gökyüzü ve gök cisimleri |
 | `tavla` | Tahta takımları, sesler ve kendi kendine oynayarak öğrenen tavla ağının eğiticisi (`td.c`, paketleme `paket.py`, ölçüm `t*.mjs`) |
-| `battle`, `birds`, `draw`, `four`, `hockey`, `life`, `maze`, `names`, `okey`, `penalty`, `pisti`, `pool`, `quiz`, `race`, `secrets`, `telepathy`, `wheel`, `words`, `worlds` | O oyunun masa, sahne, model, doku ve sesleri |
+| `battle`, `birds`, `draw`, `four`, `hockey`, `life`, `names`, `okey`, `penalty`, `pisti`, `pool`, `quiz`, `race`, `secrets`, `telepathy`, `wheel`, `words`, `worlds` | O oyunun masa, sahne, model, doku ve sesleri |
 | `audio` | Ortak ses efektleri ve müzik döngüleri |
 | `sozluk` | Türkçe sözlük (aşağıda) |
 

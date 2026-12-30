@@ -19,7 +19,7 @@ import { pairOrder, coupleName, connSheet, duelScore, shortName } from './sh-cou
 const root = () => document.getElementById('app'), $ = id => document.getElementById(id);
 /** Aramada büyük/küçük harf ve Türkçe işaretler fark etmesin */
 const plain = s => s.toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f’'. ]/g, '');
-const TABS = [{ id: '', title: 'Hepsi' }, ...KINDS], MORE = { race: 'araba yarış', tavla: 'zar', hockey: 'hokey', words: 'kelime harf', pisti: 'kart iskambil', pool: 'top bilardo', okey: 'taş istaka', penalty: 'futbol top kale', wheel: 'çark', four: 'connect bağla', battle: 'gemi savaş', quiz: 'soru bilgi', draw: 'resim çizim', names: 'hayvan bitki', detective: 'gizem katil polis', worlds: 'platform', birds: 'kuş uçuş', stars: 'gökyüzü', maze: 'kelime', telepathy: 'soru tanıma', secrets: 'doğruluk cesaret', island: 'ada ev' };
+const TABS = [{ id: '', title: 'Hepsi' }, ...KINDS], MORE = { race: 'araba yarış', tavla: 'zar', hockey: 'hokey', words: 'kelime harf', pisti: 'kart iskambil', pool: 'top bilardo', okey: 'taş istaka', penalty: 'futbol top kale', wheel: 'çark', four: 'connect bağla', battle: 'gemi savaş', quiz: 'soru bilgi', draw: 'resim çizim', names: 'hayvan bitki', detective: 'gizem katil polis', worlds: 'platform', birds: 'kuş uçuş', telepathy: 'soru tanıma', secrets: 'doğruluk cesaret', island: 'ada ev' };
 const hay = Object.fromEntries(GAMES.map(g => [g.id, plain([g.title, g.sub, KINDS.find(k => k.id === g.kind).title, MORE[g.id]].join(' '))]));
 
 let el, P, dim, lens, sc, list, bar, W = 0, x = still(0), open = false, off = [], unlayer, kind = '', q = '', dragY = 0, live = false;
@@ -74,7 +74,7 @@ function build() {
   addEventListener('resize', () => { if (!open) return; W = P.offsetWidth; put(1); mark(); });
 }
 const SOFA = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3"/><path d="M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v4a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 17zM12 5v10M5 18.500V20M19 18.500V20"/></svg>';
-const wheelSvg = () => { const C = ['#6fdcf5', '#ff8fc4', '#ffd27a', '#8f8cff', '#6fdc9e', '#ff9a7a', '#5fb4ff', '#ff7fb4']; let s = ''; C.forEach((c, i) => { const a = i * Math.PI / 4, b = a + Math.PI / 4, p = t => `${(24 + 20 * Math.cos(t)).toFixed(1)} ${(24 + 20 * Math.sin(t)).toFixed(1)}`; s += `<path d="M24 24L${p(a)}A20 20 0 0 1 ${p(b)}Z" fill="${c}"/>`; }); return `<svg viewBox="0 0 48 48"><g class="dw-wh">${s}<circle cx="24" cy="24" r="20" fill="none" stroke="#fff3d0" stroke-width="2.4"/></g><circle cx="24" cy="24" r="6.500" fill="#2a1650" stroke="#fff3d0" stroke-width="2"/><path d="M24 9l-4.500-7h9z" fill="#fff3d0" stroke="#2a1650" stroke-width="1.500" stroke-linejoin="round"/></svg>`; };
+const wheelSvg = () => { const C = ['#6fdcf5', '#ff8fc4', '#ffd27a', '#8f8cff', '#6fdc9e', '#ff9a7a', '#5fb4ff', '#ff7fb4']; let s = ''; C.forEach((c, i) => { const a = i * Math.PI / 4, b = a + Math.PI / 4, p = t => `${(24 + 20 * Math.cos(t)).toFixed(1)} ${(24 + 20 * Math.sin(t)).toFixed(1)}`; s += `<path d="M24 24L${p(a)}A20 20 0 0 1 ${p(b)}Z" fill="${c}"/>`; }); return `<svg class="dw-wh" viewBox="0 0 48 48">${s}<circle cx="24" cy="24" r="20" fill="none" stroke="#fff3d0" stroke-width="2.4"/></svg><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="6.500" fill="#2a1650" stroke="#fff3d0" stroke-width="2"/><path d="M24 9l-4.500-7h9z" fill="#fff3d0" stroke="#2a1650" stroke-width="1.500" stroke-linejoin="round"/></svg>`; };
 
 // ---------- içerik ----------
 function drawHead() {
@@ -108,7 +108,7 @@ let foldT;
 /** Favori değişince yalnız o bölüm yenilenir; bakılan şerit yerinde kalır */
 function syncFavs() { const old = list.querySelector('[data-sec=fav]'), f = kind ? [] : favGames(), h0 = list.offsetHeight, nx = f.length ? sec('fav', 'heart', 'Favoriler', '', f, 0) : null; if (old) nx ? old.replaceWith(nx) : old.remove(); else if (nx) list.querySelector('.dw-sec')?.before(nx); sc.scrollTop += list.offsetHeight - h0; rows = [...list.querySelectorAll('.dw-g')]; tops = null; refresh(); parallax(); }
 function refresh() { drawHead(); for (const r of rows) r.redraw(); }
-function drawAll() { drawHead(); bar.mark(); drawList(true); }
+function drawAll() { drawHead(); drawList(true); bar.mark(); }
 /** Arama çubuğunun yapışmadan önceki yeri */
 const stick = () => { const s = bar.el.previousElementSibling; return s.offsetTop + s.offsetHeight + 6; };
 // hafif paralaks: afişler kaydırdıkça çerçevesinin içinde gecikir

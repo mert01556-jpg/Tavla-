@@ -30,7 +30,16 @@ Süre her telefonun kendi oyun saatindeki çizgi geçişidir (kare arası pay d�
 | `sozler.js` | 21 atışma anı (`ben` ve `o`) ve 8 hazır söz |
 | `sound.js`, `index.js` | motor sesi; dokunuş, olay → görüntü/ses/titreşim, ipuçları, bot, test kancaları |
 
-Araba `assets/games/race/car.glb` özgün modeldir, marka taşımaz.
+Araba `assets/games/race/car.glb` özgün modeldir, marka taşımaz. Kaynağı `tools/uretim/race/car.py`; dosyada yakın ve uzak (36 metreden sonra) gövde ile teker ayrı durur. Boya, cam, far, jant, egzoz bölgeleri köşe özniteliğiyle (`ma`) ayrılır, hepsi tek çizimdir.
+
+## Çizim ve akıcılık
+- **Yol hiç yeniden kurulmaz.** Pistin omurgası `trk`, zemin yükseklikleri `gtx` dokusundadır; şeritler durağan geometridir, ilerleme tek uniform'dur (`tp.x`). Yansımalar (korkuluk neonu, lamba, tabela, kemer, stop, egzoz) yol gölgelendiricisinde hesaplanır, ikinci çizim yoktur.
+- **Çevre nesneleri 24 metrelik dilimlerle** girer ve çıkar; karede en çok bir dilim, yalnız değişen örnek aralığı yüklenir. Kare başına yükleme 3–4 KB'tır, bütçeyi bozma.
+- **Renkli ve renksiz örnekli ağlar ayrı malzeme kullanır** (`prop`, `propC`; gövde ve teker de öyle). Tek malzeme iki türe hizmet ederse three her karede programı yeniden arar.
+- **Isıtma:** `world.isit` ve `act.isit` her havuzu `stage.warm()` sırasında görünür yapar; oyun içinde program derlenmez. Çok yarışlı maçta bütün pistlerin gökyüzü baştan kurulur, sıradaki pistin omurgası ve ufku kart açıkken `world.hazirla` ile küçük adımlarla hazırlanır.
+- **Zaman:** adım değişkendir (kare başına bir, uzun karede bölünür), saat yumuşatılır, bütün yumuşatmalar `yak(k, dt)` ile üsteldir. 60, 90 ve 120 Hz'de aynı sürüş çıkar; sabit kare varsayımı ekleme.
+- **Yazı az tutulur.** Küçük kazançlar (kıl payı, drift, kestirme) yazı yerine nitro halkasını parlatır (`hud.kazan()`); aynı anda tek yazı görünür. Gösterge konumları `transform` ile, yalnız değişince yazılır.
+- `view.skor()` maç içindeki yarış sayısını kabuğa verir: pes edince sonuç ekranında görünür.
 
 ## Ağ ve senkron
 Her telefon yalnız kendi aracını hesaplar; rakip, pist eğrisi üzerinde öngörülür.
@@ -67,4 +76,4 @@ En iyi tur ya da süre: `g/race/iyi/<pist>/<zorluk>/<A|B>`. En yakın foto fini�
 
 
 ## Denge ölçümleri (`core.js` + `auto.js`, Node)
-Orta zorlukta iki orta sürücü: yarış 117 sn, 8 lider değişimi, 17 vuruş, 1 duvara yapıştırma, bitişte 0,8 sn fark (ortanca). Geride kalana destek hızda en çok %9 × `rubber`, 60 metreden sonra nitro da daha hızlı dolar. Botlar: orta acemiyi 32 yarışta 25, zor ortayı 24 kez yener. Acemi bot arada dalıp yolu geç görür (`dal`).
+Orta zorlukta iki orta sürücü: yarış 106 sn, 12 lider değişimi, 16 vuruş, 1,5 duvara yapıştırma. 60 ve 120 Hz'de aynı (106 / 107 sn). Geride kalana destek hızda en çok %9 × `rubber`, 60 metreden sonra nitro da daha hızlı dolar. Botlar: orta acemiyi 32 yarışta 25, zor ortayı 24 kez yener. Acemi bot arada dalıp yolu geç görür (`dal`).

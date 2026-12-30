@@ -3,7 +3,7 @@
 import { clamp, lerp, rng, invLerp, smooth } from '../../core/util.js';
 
 export const W2 = 2.35, H = 2.02, BR = .13, PR = .06, D = 7.6, DERIN = 1.35, UST = .62; // yarı kale eni, yükseklik, top, direk, penaltı noktası, ağ derinliği (alt/üst)
-export const KOSU = 1.2, KILIT = .27, CALIM = .46; // koşu süresi, son kararın kilitlendiği an, duraklama
+export const KOSU = 1, KILIT = .27, CALIM = .46; // koşu süresi, son kararın kilitlendiği an, duraklama
 export const SURE = 10; // şutörün düşünme süresi (sn)
 export const YURU = 1.0; // kalecinin çizgide açılabildiği en uzak yer
 const hyp = Math.hypot, { sqrt, abs, min, max, sign, PI, exp } = Math;
@@ -40,13 +40,15 @@ function duzen(seed, P, n) {
 
 // ───────── şut ─────────
 const gauss = r => { let s = 0; for (let i = 0; i < 6; i++) s += r(); return (s - 3) / .7071; };
+/** Şaşma payı (m): güç arttıkça, son anda yön değişince ve ıslıkta büyür. Nişan halkasının boyu da budur */
+export function sacilma(p, sp, st = {}) { if (sp) return SAP[sp]; let sg = .055 + .10 * p + 1.3 * max(0, p - .7); if (st.yon) sg = sg * 1.35 + .06; if (st.islik) sg = sg * 1.4 + .13; return sg; }
+const SAP = { pan: .05, fuze: .03, muz: .06 };
 /** Parmağın istediği → gerçek şut. aim {x,y,p 0..1,c −1..1}, sp özel vuruş, st {yon: son anda çevrildi, islik}; R: rastgele kaynağı */
 export function sutYap(A, aim, sp, st = {}, R = Math.random) {
-  let { x, y, p, c } = aim; const uz = hyp(A.bx - x, A.bz), k = sqrt(uz / D), fr = !!A.baraj; p = clamp(p); c = clamp(c, -1, 1); let T, h, C = c * (fr ? 1.5 : .72), sg = .055 + .10 * p + 1.3 * max(0, p - .7);
-  if (st.yon) { sg = sg * 1.35 + .06; p = min(p, .86); } if (st.islik) sg = sg * 1.4 + .13;
-  if (sp === 'pan') { T = 1.18 * k; h = fr ? 2.3 : 1.65; x = clamp(x * .4, -.8, .8); y = clamp(y, .75, 1.25); C = 0; sg = .05; }
-  else if (sp === 'fuze') { T = (fr ? .5 : .43) * k; h = fr ? 1.62 : .06; sg = .03; C *= .35; p = 1; }
-  else if (sp === 'muz') { T = lerp(.95, .72, p) * k * (fr ? .85 : 1); h = lerp(fr ? 1.5 : .5, fr ? .9 : .25, p); C = (abs(c) > .05 ? sign(c) : -sign(x || 1)) * (fr ? 2.1 : 1.7); sg = .06; }
+  let { x, y, p, c } = aim; const uz = hyp(A.bx - x, A.bz), k = sqrt(uz / D), fr = !!A.baraj; p = clamp(p); c = clamp(c, -1, 1); let T, h, C = c * (fr ? 1.5 : .72); const sg = sacilma(p, sp, st); if (st.yon) p = min(p, .86);
+  if (sp === 'pan') { T = 1.18 * k; h = fr ? 2.3 : 1.65; x = clamp(x * .4, -.8, .8); y = clamp(y, .75, 1.25); C = 0; }
+  else if (sp === 'fuze') { T = (fr ? .5 : .43) * k; h = fr ? 1.62 : .06; C *= .35; p = 1; }
+  else if (sp === 'muz') { T = lerp(.95, .72, p) * k * (fr ? .85 : 1); h = lerp(fr ? 1.5 : .5, fr ? .9 : .25, p); C = (abs(c) > .05 ? sign(c) : -sign(x || 1)) * (fr ? 2.1 : 1.7); }
   else { T = lerp(1.0, .5, p ** .85) * k * (fr ? .8 : 1); h = fr ? lerp(2.2, 1, p) : lerp(.62, .1, p); y += max(0, p - .84) * 2.4 * (.25 + .75 * clamp(y / H)); }
   x += gauss(R) * sg; y += gauss(R) * sg * .72; const f = v => Math.round(v * 1000) / 1000; return { x: f(x), y: f(max(BR, y)), T: f(T), h: f(h), c: f(C), p: f(p), sp: sp || '' };
 }

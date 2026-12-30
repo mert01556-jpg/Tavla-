@@ -1,6 +1,6 @@
 # Tavla (`tavla`) — Şeşbeş
 
-Kapışma (`vs:true`). Sedef kakma tahtada gerçek tavla; yanında bir de “Hapis” çeşidi. Dosyalar: `js/games/tavla/`, `assets/games/tavla/` (≈ 1,7 MB).
+Kapışma (`vs:true`). Sedef kakma tahtada gerçek tavla; yanında bir de “Hapis” çeşidi. Dosyalar: `js/games/tavla/`, `assets/games/tavla/` (≈ 2 MB).
 
 | Modül | Görevi |
 |---|---|
@@ -8,6 +8,7 @@ Kapışma (`vs:true`). Sedef kakma tahtada gerçek tavla; yanında bir de “Hap
 | `adalet.js` | SHA-256, karma zinciri, iki halkadan zar |
 | `mac.js` | Olay günlüğü → maç durumu; halkaları açma ve denetleme (insan ve bot aynı sınıfı kullanır) |
 | `tahta.js`, `doku.js`, `zar.js`, `takim.js` | 3B tahta, tuvalde çizilen kakma/kilim dokuları, zar fiziği, dört tahta takımı |
+| `masa.js` | Tahtanın çevresi: çardak (tabla, deniz manzarası, çaylar, gaz lambası) ya da kilim |
 | `index.js`, `style.css` | Görünüm, dokunuş, akış, plakalar |
 | `zeka.js`, `oyuncu.js` | Sinir ağı değerlendirmesi, bot ve otomatik oyuncu |
 | `sozler.js`, `sesler.js` | Atışmalar, sesler |
@@ -38,15 +39,23 @@ Kalıcı doğru `ctx.shared` içindedir:
 **Kopma ve yeniden açılış:** Gizli tohum `local`’de durur (`tavla/zar/<tohum>/…`); uygulama kapanıp açılırsa aynı zincirle sürer, atılmış ama ulaşmamış zar değişmez. Tohum kaybolursa o andan başlayan yeni mühür yollanır. Onaylanmamış taslak silinir, onaylanan her hamle günlüktedir. Süre `ctx.time()` ile ölçülür, duraklatmada akmaz.
 
 ## Gerilim katmanı
-* **Çekişme çubuğu** (çerçevenin sağ pervazı): botun ağı, onaylanan her hamleden sonra elin kimden yana olduğunu hesaplar; iki telefon aynı sonucu bulur. %28’in altından %56’nın üstüne çıkan için “MASA DÖNDÜ!”. Hamle önermez, taslakta değişmez. Kazananın en dip olasılığı %20’nin altındaysa sonuçta “En dipten dönüş” yazar.
+* **Çekişme çubuğu** (çerçevenin sağ pervazı; yan ekranda sol pervaz, ben altta): botun ağı, onaylanan her hamleden sonra elin kimden yana olduğunu hesaplar; iki telefon aynı sonucu bulur. %28’in altından %56’nın üstüne çıkan için “MASA DÖNDÜ!”. Hamle önermez, taslakta değişmez. Kazananın en dip olasılığı %20’nin altındaysa sonuçta “En dipten dönüş” yazar.
 * **Nesine?** Kurulumda Şerefine (iddiasız) / Çayına / Bulaşığa / Öpücüğe. Açılışta duyurulur, atışmaya özel söz ekler, sonuç cümlesini kurar (`sozler.js` `NESINE`). `finish({extra:{bahis}})` ile kabuğa da verilir; sonuç ekranı rastgele bahis yerine bunu yazar.
 * **Maç sayısı / son el** duyuruları; her zarın hicaz dizisinde iki notalık ezgisi; zar adı, zarların durduğu yarının karşısına yazılır.
+
+## Yan ekran ve masa
+* **Yan:** tahta masaya boylu boyunca yatar; 24 hane uzun üst ve alt kenarda, bar ortada, toplama gözleri sağda. Benim evim sağ altta. Solda üstte partnerin, altta benim plakam (avatar, süre halkası, sayı, kalan mesafe, durum), aralarında iki çay; sağda rayın altında adalet, geri/Topla ve onay düğmeleri. Zarlar barın ortasında durur. Yığın 5 pul sıra, sonrası üstüne 4, 3, 2, 1 basamaktır. Söz şeridi solda alt alta üç balondur.
+* **Dik:** eski düzen durur. Maç ortasında yön değişince `boyut()` masayı eldeki durumla yeniden dizer.
+* **Tahta uzayı:** kuralların, dokunuşun ve zar fiziğinin konumu her iki yönde aynıdır (z haneler boyunca, x hane boyunca, y yukarı). Yan ekranda `kok` kümesi 90° döner, `th.A` (dik 1, yan -1) x'in işaretini çevirir. `th.ekran`, `parcacik` ve `nokta` çevrimi yapar.
+* **Ağdaki konumlar yönden bağımsızdır:** sürükleme ve sallama x'i yarı genişliğin oranıdır, + gönderenin kendi yanı. Atış vektörü `[x, z, hx, hz]` de atanın yanından ölçülür (`atisVer` çevirir). Biri dik, öbürü yan oynayabilir.
+* **Masa** (`local 'tavla/masa'`, her telefon kendi seçer): **Çardak** açılışta denize bakar, geri sayım bitince kamera tahtaya süzülür (`vistaYap`, `girisYap`), maç sonunda manzaraya çekilir. **Kilim** eski masadır. Hareketi azalt açıkken süzülme yoktur.
+* Görüntüler `tools/uretim/tavla/cardak.py` (manzara) ve `tabla.py` (masa tablası) ile Blender'da üretilir; `PH` ortam değişkeni Poly Haven dosyalarının klasörüdür.
 
 ## Kazanma, süre
 Kurucu, son elin töreninden sonra `finish` çağırır (kazanan, sayılar, eller, istatistik). Hamle süresi 25 / 60 / 90 sn; son 10 saniye plakada sayılır, dolunca o telefon elde kalan zarları makul biçimde oynar.
 
 ## Ergonomi
-Tahta dik ekrana döndürülmüştür: haneler yatay, satır yüksekliği 34–48 px, dokunma alanı yarım tahta genişliğidir. İki ev alttadır, toplama gözleri evlerin altındadır. Onay ve geri al sağ altta, başparmağın yanında; atışma şeridi yalnız kendi plakamı örter. Pul dokunarak ya da sürüklenerek oynanır, tek hedefi olan pul dokununca gider, bir pul iki zarı birden de oynayabilir. Temas bitip bütün pullar eve girince “Topla” düğmesi zarları kendisi atıp pulları toplar.
+Dik ekranda tahta döndürülmüştür: haneler yatay, satır yüksekliği 34–48 px, dokunma alanı yarım tahta genişliğidir. İki ev alttadır, toplama gözleri evlerin altındadır. Onay ve geri al sağ altta, başparmağın yanında; atışma şeridi yalnız kendi plakamı örter. Pul dokunarak ya da sürüklenerek oynanır, tek hedefi olan pul dokununca gider, bir pul iki zarı birden de oynayabilir. Temas bitip bütün pullar eve girince “Topla” düğmesi zarları kendisi atıp pulları toplar.
 
 ## Arayüz bileşenleri
 Plaka (avatar + süre halkası, kalan mesafe, durum, sayı), zar tepsisi (oynanan zar kararır), hane ışıkları (altın: gidilebilir, soluk: iki zarla, kızıl: kırar), 6+ pul sayacı, zar söyleyişi, bağlamsal ipucu (en çok iki kez), adalet sayfası, çay bardağı (partnere çay ısmarlar). Meydan ekranında tahta takımı seçimi: Sedef, Gece, Çini, Kahvehane; her telefon kendi takımını görür.
@@ -55,7 +64,7 @@ Plaka (avatar + süre halkası, kalan mesafe, durum, sayı), zar tepsisi (oynana
 `zeka-*.bin`, kendi yazdığımız C eğiticisiyle kendi kendine oynayarak (klasik 700 bin, hapis 350 bin el) eğitilen 128 düğümlü ağlardır; kazanma, mars yapma ve mars olma olasılığını verir. **Acemi** gürültülü tek adım, **Usta** hafif gürültülü tek adım, **Canavar** en iyi 6 adayı rakibin 21 zarına karşı dener. Zarı önceden bilmez, düşünme süresi insan gibidir. Ölçüm (klasik, bilgisayarda karşılıklı): Usta Acemi’yi 200 elde %73, Canavar Usta’yı 120 elde %57 yendi.
 
 ## Başarım notları
-* Tahta yalnız değişince çizilir. Atlanan kareler `stage.quality.last = 0` ile kalite ölçerinden gizlenir; yoksa ortak otomatik kalite bunu yavaş telefon sanıp çözünürlüğü (bütün oyunlar için) düşürür.
+* Tahta yalnız değişince çizilir. Parıltı nabzı 30 ms, boşta tazeleme 1 sn: ikisi de zamana bağlıdır, 90/120 Hz ekranda hızlanmaz. Tutulan pul parmağa yapışıktır (gecikmesiz); partnerin pulu iki ağ örneği arasında ölçülen aralığa göre düz akar. Atlanan kareler `stage.quality.last = 0` ile kalite ölçerinden gizlenir; yoksa ortak otomatik kalite bunu yavaş telefon sanıp çözünürlüğü (bütün oyunlar için) düşürür.
 * Zar yolu (`zar.js` `yuvarla`) ve zar şansı (`zeka.js` `sans`) parça parça hesaplanır, kare kaçırtmaz. Yarıda kesilen zar animasyonu sözünü yine tutar (`birakZar`); ekran boyu değişince akış kilitlenmez.
 
 ## Test

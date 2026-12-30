@@ -4,14 +4,14 @@
 // Mesajlar: y:var {id,game,app,at,re} elimde bu var • y:ok {…tam durum} devam edelim • y:hayir {id} bırakalım • y:yok {id} o oyun bende bitti
 import { h, hash, ek } from './util.js';
 import { session } from './session.js';
-import { local, blobs } from './store.js';
+import { local, blobs, defterler } from './store.js';
 import { runtime } from './runtime.js';
 import { gameById } from '../games/registry.js';
 import { appVersion, haptic } from './native.js';
 import { avatar, btn, sheet, toast, topSheet } from './ui.js';
 import { audio } from './audio.js';
 
-const KEY = '#yarim', LS = 'duo.yarim' + blobs.name.slice(9), OMUR = 24 * 36e5, BICIM = 1, KISA = 300e3; // KISA: bundan küçük kayıt kapanırken eşzamanlı da yazılır (karakter)
+const KEY = '#yarim', LS = () => 'duo.yarim' + blobs.name.slice(9), /* her defterin kendi yarım maçı */ OMUR = 24 * 36e5, BICIM = 1, KISA = 300e3; // KISA: bundan küçük kayıt kapanırken eşzamanlı da yazılır (karakter)
 const kim = () => session.partner?.name || 'Partnerin', cift = () => hash(local.get('pair')?.secret || '');
 /** Aynı anahtarda daha yeni olan kazanır (Shared.merge ile aynı kural) */
 const birlestir = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) { const n = b[k], e = o[k]; if (Array.isArray(n) && (!e || n[1] > e[1] || (n[1] === e[1] && n[2] > e[2]))) o[k] = n; } return o; };
@@ -26,6 +26,7 @@ export const yarim = new (class {
     addEventListener('pagehide', kapan); document.addEventListener('visibilitychange', () => document.hidden && kapan());
     session.on('online', () => { this.sinirla = Date.now() + 1200; this._duyur(); }); session.on('offline', () => { this.o = this.onunOku = null; this.ben = false; this.kapat(); });
     session.on('unpaired', () => this.sil());
+    defterler.on('ac', () => { this.kapat(); this.kayit = this.o = this.onunOku = null; this.ben = false; this.hazir = this._oku(); });
     session.onMsg('y:var', x => this._var(x)); session.onMsg('y:yok', x => { if (x?.id && [this.kayit?.id, this.o?.id].includes(x.id) && runtime.cur?.id !== x.id) { this.sil(); this.kapat(); } });
     session.onMsg('y:geri', x => { if (x?.id === this.onunOku?.id) { this.onunOku = null; this.sayfa?.ciz(); } });
     session.onMsg('y:hayir', x => { if (!x?.id || x.id !== this.teklif?.id) return; const acik = this.sayfa || this.ben; this._bitti(x.id); this.kapat(); if (acik) toast(`${kim()} yarım kalan oyunu bıraktı. Yenisine başlayabilirsiniz.`, { ic: 'info', ms: 3600 }); });
@@ -42,16 +43,16 @@ export const yarim = new (class {
   yaz(kapaniyor) {
     const d = runtime.cur; if (!this._uygun(d) || !d.started) return; const t0 = performance.now(); this.son = t0; this.kirli = false;
     const k = this.kayit = { v: BICIM, app: appVersion(), cift: cift(), id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed, gt: runtime.gameTime(), at: Date.now(), shared: d.ep.shared.d };
-    if (kapaniyor) try { const s = JSON.stringify(k); if (s.length < KISA) localStorage.setItem(LS, s); } catch {}
+    if (kapaniyor) try { const s = JSON.stringify(k); if (s.length < KISA) localStorage.setItem(LS(), s); } catch {}
     blobs._tx('readwrite', s => s.put(k, KEY)).catch(e => console.warn('yarım oyun yazılamadı', e)); this.bedel = performance.now() - t0;
   }
   async _oku() {
-    let a = null, b = null; try { b = JSON.parse(localStorage.getItem(LS)); } catch {} try { a = await Promise.race([blobs._tx('readonly', s => s.get(KEY)), new Promise(r => setTimeout(r, 4000))]); } catch {}
-    const k = [a, b].filter(x => x && typeof x === 'object' && x.id).sort((x, y) => y.at - x.at)[0]; if (this.kayit || !k) return;
+    const no = defterler.id; let a = null, b = null; try { b = JSON.parse(localStorage.getItem(LS())); } catch {} try { a = await Promise.race([blobs._tx('readonly', s => s.get(KEY)), new Promise(r => setTimeout(r, 4000))]); } catch {}
+    const k = [a, b].filter(x => x && typeof x === 'object' && x.id).sort((x, y) => y.at - x.at)[0]; if (this.kayit || !k || no !== defterler.id) return;
     if (k.v !== BICIM || k.app !== appVersion() || k.cift !== cift() || !gameById(k.game) || Math.abs(Date.now() - k.at) > OMUR || this.bitenler.includes(k.id)) return this.sil();
     this.kayit = k; if (session.online) this._duyur(); else setTimeout(() => { if (this.kayit === k && !session.online && !runtime.active && !globalThis.__duoOffline) toast(`${gameById(k.game).title} yarım kaldı. ${kim()} gelince kaldığınız yerden sürebilirsiniz.`, { ic: 'clock', ms: 4200 }); }, 5000);
   }
-  sil() { this.kayit = this.o = this.onunOku = null; this.ben = false; try { localStorage.removeItem(LS); } catch {} blobs._tx('readwrite', s => s.delete(KEY)).catch(() => {}); }
+  sil() { this.kayit = this.o = this.onunOku = null; this.ben = false; try { localStorage.removeItem(LS()); } catch {} blobs._tx('readwrite', s => s.delete(KEY)).catch(() => {}); }
   get bitenler() { return local.get('biten', []); }
   /** Bu karşılaşma artık bitti ya da bırakıldı: kaydı at, partnerin elinde kalırsa onu da reddet */
   _bitti(id) { if (!this.bitenler.includes(id)) local.set('biten', [...this.bitenler, id].slice(-24)); if (!this.kayit || this.kayit.id === id) this.sil(); }

@@ -1,5 +1,6 @@
 // Dünyamız: aşağı kaydırdıkça gökten yeryüzüne inen ortak hikâye.
 // Kalplerin yörüngesi → mumlar → dilekler → kalp takımyıldızı → fenerler → hikâye → raflar → tepedeki ev.
+import { esli } from './kisiler.js';
 import { h, fmt, dayKey, clamp, lerp, hash } from '../core/util.js';
 import { icon, ibtn, btn, sheet } from '../core/ui.js';
 import { store } from '../core/store.js';
@@ -9,6 +10,7 @@ import { haptic } from '../core/native.js';
 import { bond, daysTogether, streak, dailyQuests, ACHIEVEMENTS, achState, claimAch, totalStars, series } from '../core/progress.js';
 import { GAMES } from '../games/registry.js';
 import { css, addDock, A, wheel, burstAt, burst, dateTR, fit, calm, lowGfx, memo } from './lf-kit.js';
+import { dongu } from './sh-move.js';
 import { lifeSky } from './sh-sky.js';
 import './lf-live.js';
 import { upcoming, leftText, editDate, showDate, plusDays } from './lf-dates.js';
@@ -32,10 +34,13 @@ function bondSheet() {
 
 /** İki kalp ortak merkezin çevresinde döner; bağ güçlendikçe yaklaşırlar. Dış halka ortak seviyedir. */
 function orbit(box) {
-  const cv = h('canvas'), g = cv.getContext('2d'); box.append(cv); let W = 0, H = 0, D = 1, raf, dead, last = 0, a = -.5, spin = 0, val = { b: 0, l: 0 }; const im = {};
+  const cv = h('canvas'), g = cv.getContext('2d'); box.append(cv); let W = 0, H = 0, D = 1, dead, last = 0, a = -.5, spin = 0, val = { b: 0, l: 0 }; const im = {};
   for (const k of ['a', 'b', 'g']) { im[k] = new Image(); im[k].src = A(`heart-${k}.webp`); }
   const dust = Array.from({ length: lowGfx() ? 24 : 54 }, (_, i) => ({ a: Math.random() * 7, r: .3 + Math.random() * .75, s: .12 + Math.random() * .3, z: Math.random() * 1.7 + .4, p: Math.random() * 7, c: i % 3 ? (i % 2 ? '#8fe4fa' : '#ffa8d0') : '#ffdf9e' }));
   const ro = new ResizeObserver(() => { D = Math.min(2, devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * D; cv.height = H * D; frame(performance.now(), 1); }); ro.observe(box);
+  // Hazır lekeler: her karede renk geçişi kurmak yerine bir kez çizilir, sonra yalnız kopyalanır
+  const leke = (n, st) => { const c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d'), r = q.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); for (const [o, k] of st) r.addColorStop(o, k); q.fillStyle = r; q.fillRect(0, 0, n, n); return c; }, nokta = c => leke(24, [[0, c], [.62, c], [1, c + '00']]);
+  const DUST = Object.fromEntries(['#8fe4fa', '#ffa8d0', '#ffdf9e'].map(c => [c, nokta(c)])), IZ = [nokta('#6fdcf5'), nokta('#ff8fc4')], HALE = [leke(128, [[0, 'rgba(80,190,255,.42)'], [1, 'rgba(80,190,255,0)']]), leke(128, [[0, 'rgba(255,90,170,.42)'], [1, 'rgba(255,90,170,0)']])]; let arka = null, ak = -1;
   let dial = null, dk = '';
   /** Kadran yalnız değer değişince yeniden çizilir */
   function paintDial(cx, cy, R) {
@@ -48,23 +53,24 @@ function orbit(box) {
   function draw(t) {
     g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R = Math.min(W * .4, H * .43), k = clamp((val.b - 30) / 70), dist = lerp(R * .72, R * .245, k), T = .42;
     // hale
-    const hz = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.25); hz.addColorStop(0, `rgba(255,205,130,${.12 + k * .34})`); hz.addColorStop(.45, `rgba(190,110,220,${.12 + k * .06})`); hz.addColorStop(1, 'rgba(60,60,160,0)'); g.fillStyle = hz; g.fillRect(0, 0, W, H);
+    const kk = Math.round(k * 50) / 50; if (kk !== ak) { ak = kk; arka = leke(256, [[0, `rgba(255,205,130,${.12 + kk * .34})`], [.45, `rgba(190,110,220,${.12 + kk * .06})`], [1, 'rgba(60,60,160,0)']]); } g.drawImage(arka, cx - R * 1.25, cy - R * 1.25, R * 2.5, R * 2.5);
     paintDial(cx, cy, R); if (dial.width) g.drawImage(dial, 0, 0, W, H); g.lineCap = 'round';
     // yörünge
     g.strokeStyle = 'rgba(190,200,255,.17)'; g.lineWidth = 1.2; g.setLineDash([2, 7]); g.beginPath(); g.ellipse(cx, cy, dist * 1.25, dist * 1.25 * T, -.18, 0, 7); g.stroke(); g.setLineDash([]);
-    g.globalCompositeOperation = 'lighter'; for (const d of dust) { const q = d.a + t * d.s, x = cx + Math.cos(q) * R * d.r, y = cy + Math.sin(q) * R * d.r * .5 + Math.sin(t + d.p) * 6; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + d.p)); g.fillStyle = d.c; g.beginPath(); g.arc(x, y, d.z, 0, 7); g.fill(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'lighter'; for (const d of dust) { const q = d.a + t * d.s, x = cx + Math.cos(q) * R * d.r, y = cy + Math.sin(q) * R * d.r * .5 + Math.sin(t + d.p) * 6; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + d.p)); const z = d.z * 1.25; g.drawImage(DUST[d.c], x - z, y - z, z * 2, z * 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const pos = q => { const x = Math.cos(q) * dist * 1.25, y = Math.sin(q) * dist * 1.25 * T, c = Math.cos(-.18), s = Math.sin(-.18); return [cx + x * c - y * s, cy + x * s + y * c, Math.sin(q)]; }, p = pos(a), q = pos(a + Math.PI);
     // iz
-    g.globalCompositeOperation = 'lighter'; for (const [off, c] of [[0, '111,220,245'], [Math.PI, '255,143,196']]) for (let i = 1; i < 26; i++) { const e = pos(a + off - i * .042); g.globalAlpha = (1 - i / 26) * .5; g.fillStyle = `rgb(${c})`; g.beginPath(); g.arc(e[0], e[1], 3.4 * (1 - i / 26) + .5, 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'lighter'; for (let y = 0; y < 2; y++) for (let i = 1; i < 26; i++) { const e = pos(a + y * Math.PI - i * .042), r = (3.4 * (1 - i / 26) + .5) * 1.25; g.globalAlpha = (1 - i / 26) * .5; g.drawImage(IZ[y], e[0] - r, e[1] - r, r * 2, r * 2); }
     // aralarındaki bağ
-    g.globalAlpha = .35 + k * .6; for (let j = 0; j < 3; j++) { const gr = g.createLinearGradient(p[0], p[1], q[0], q[1]); gr.addColorStop(0, '#6fdcf5'); gr.addColorStop(.5, '#ffdf9a'); gr.addColorStop(1, '#ff8fc4'); g.strokeStyle = gr; g.lineWidth = j ? 1.3 : 2.6; g.beginPath(); for (let i = 0; i <= 26; i++) { const f = i / 26, w = Math.sin(f * Math.PI) * Math.sin(f * 9 + t * 3 + j * 2.1) * (4 + j * 3), x = lerp(p[0], q[0], f), y = lerp(p[1], q[1], f) + w; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    const beat = 1 + .055 * Math.max(0, Math.sin(t * 3.4)) ** 6, put = ([x, y, z], i, gl) => { const s = R * .74 * (1 + z * .13) * beat, gx = g.createRadialGradient(x, y, 0, x, y, s * .78); gx.addColorStop(0, gl + '.42)'); gx.addColorStop(1, gl + '0)'); g.fillStyle = gx; g.fillRect(x - s, y - s, s * 2, s * 2); if (i.complete && i.naturalWidth) g.drawImage(i, x - s / 2, y - s / 2, s, s); };
-    const A_ = () => put(p, im.a, 'rgba(80,190,255,'), B_ = () => put(q, im.b, 'rgba(255,90,170,'); if (p[2] < q[2]) { A_(); B_(); } else { B_(); A_(); }
+    g.globalAlpha = .35 + k * .6; const gr = g.createLinearGradient(p[0], p[1], q[0], q[1]); gr.addColorStop(0, '#6fdcf5'); gr.addColorStop(.5, '#ffdf9a'); gr.addColorStop(1, '#ff8fc4'); g.strokeStyle = gr; for (let j = 0; j < 3; j++) { g.lineWidth = j ? 1.3 : 2.6; g.beginPath(); for (let i = 0; i <= 26; i++) { const f = i / 26, w = Math.sin(f * Math.PI) * Math.sin(f * 9 + t * 3 + j * 2.1) * (4 + j * 3), x = lerp(p[0], q[0], f), y = lerp(p[1], q[1], f) + w; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    const beat = 1 + .055 * Math.max(0, Math.sin(t * 3.4)) ** 6, put = ([x, y, z], i, gl) => { const s = R * .74 * (1 + z * .13) * beat, q = s * .78; g.drawImage(HALE[gl], x - q, y - q, q * 2, q * 2); if (i.complete && i.naturalWidth) g.drawImage(i, x - s / 2, y - s / 2, s, s); };
+    const A_ = () => put(p, im.a, 0), B_ = () => put(q, im.b, 1); if (p[2] < q[2]) { A_(); B_(); } else { B_(); A_(); }
   }
-  function frame(t, once) { if (dead) return; if (!once) raf = requestAnimationFrame(frame); if (!W || (!once && t - last < (lowGfx() ? 40 : 15))) return; const dt = Math.min(.05, (t - last) / 1000); last = t; const lv = store.level, still = calm(); val.b = still ? bond() : lerp(val.b, bond(), 1 - Math.exp(-dt * 1.8)); val.l = still ? lv.into / lv.need : lerp(val.l, lv.into / lv.need, 1 - Math.exp(-dt * 2.2)); spin *= Math.exp(-dt * 1.4); if (!still) a += dt * (.42 + spin); if (box.getBoundingClientRect().bottom > 0) draw(still ? 1 : t / 1000); }
-  if (calm()) { const iv = setInterval(() => frame(performance.now(), 1), 500); raf = 0; box._iv = iv; } else raf = requestAnimationFrame(frame);
-  let px = null; cv.addEventListener('pointerdown', e => { px = e.clientX; spin += 2.2; haptic([20, 90, 14]); audio.sfx('heart', { vol: .6 }); }); cv.addEventListener('pointermove', e => { if (px != null) { spin = clamp(spin + (px - e.clientX) * .02, -7, 7); px = e.clientX; } }); for (const e of ['pointerup', 'pointercancel']) cv.addEventListener(e, () => px = null);
-  return () => { dead = true; cancelAnimationFrame(raf); clearInterval(box._iv); ro.disconnect(); };
+  let gorunur = true, akis = null; const io = new IntersectionObserver(e => { const v = e[e.length - 1].isIntersecting; if (v === gorunur) return; gorunur = v; if (v) { last = performance.now(); akis?.uyan(); } }); io.observe(box); // sahne kaydırılıp gözden çıkınca çizim durur
+  function frame(t) { if (dead || !gorunur) return null; if (!W) return 60; const dt = Math.min(.08, (t - last) / 1000); last = t; const lv = store.level, still = calm(); val.b = still ? bond() : lerp(val.b, bond(), 1 - Math.exp(-dt * 1.8)); val.l = still ? lv.into / lv.need : lerp(val.l, lv.into / lv.need, 1 - Math.exp(-dt * 2.2)); spin *= Math.exp(-dt * 1.4); if (!still) a += dt * (.42 + spin); draw(still ? 1 : t / 1000); return still ? 500 : Math.abs(spin) > .12 || px != null ? lowGfx() ? 24 : 0 : lowGfx() ? 40 : 24; } // ağır ağır dönerken ~30 kare, parmakla çevrilince ekranın hızı
+  let px = null; akis = dongu(frame);
+  cv.addEventListener('pointerdown', e => { px = e.clientX; spin += 2.2; akis.uyan(); haptic([20, 90, 14]); audio.sfx('heart', { vol: .6 }); }); cv.addEventListener('pointermove', e => { if (px != null) { spin = clamp(spin + (px - e.clientX) * .02, -7, 7); px = e.clientX; } }); for (const e of ['pointerup', 'pointercancel']) cv.addEventListener(e, () => px = null);
+  return () => { dead = true; akis.dur(); ro.disconnect(); io.disconnect(); };
 }
 
 /** Bölüm toplamları (oyun kodu yüklenmeden levels.js'ten) */
@@ -105,14 +111,15 @@ export async function mount(el, params, app) {
     h('section', h('h3.wd-h', 'Hikâyemiz'), story),
     h('section', h('div.wd-hr', h('h3.wd-h', 'Madalya rafı'), acN), shelf),
     h('footer.wd-hill', h('img', { src: A('hill.webp'), alt: 'Tepede ışıkları yanan bir ev, ağacın altında yan yana oturan iki kişi', loading: 'lazy' }), h('p', 'Aynı gökyüzünün altında')));
+  let EN = 0;
   function draw() {
-    nm.textContent = names(); nm.style.fontSize = fit(names(), 25, el.clientWidth - 100, 15); const L = store.level, d = daysTogether(), b = bond(), s = streak(), t = dayKey();
+    nm.textContent = names(); nm.style.fontSize = fit(names(), 25, (EN ||= app.boyut().w) - 100, 15); const L = store.level, d = daysTogether(), b = bond(), s = streak(), t = dayKey();
     lvl.replaceChildren(h('b', 'Seviye ' + L.level), h('span', `${L.level + 1}. seviyeye ${fmt(L.need - L.into)} puan`)); bnd.replaceChildren(h('b', '%' + b), h('span', 'kalp bağı', icon('info', 14)));
-    day.replaceChildren(...(d ? [h('b', fmt(d)), h('span', 'gündür birlikteyiz', icon('pencil', 15)), h('small', dateTR(store.get('since')) + ' tarihinden beri')] : [h('span.big', 'Hikâyeniz ne zaman başladı?'), h('span', 'Tarihi seçin, günleri birlikte sayalım', icon('chevron-right', 16))]));
+    day.hidden = !d && !esli(); day.replaceChildren(...(d ? [h('b', fmt(d)), h('span', 'gündür birlikteyiz', icon('pencil', 15)), h('small', dateTR(store.get('since')) + ' tarihinden beri')] : [h('span.big', 'Hikâyeniz ne zaman başladı?'), h('span', 'Tarihi seçin, günleri birlikte sayalım', icon('chevron-right', 16))]));
     // mumlar: son 7 gün
     const days = Array.from({ length: 7 }, (_, i) => plusDays(t, i - 6)); can.replaceChildren(h('div.cn-row', { dataset: { vxKacin: 1 } }, days.map((k, i) => { const on = store.count(`day/${k}/n`) > 0 || (s.n > 0 && i > 6 - s.n - (s.day === t ? 0 : 1) && i <= (s.day === t ? 6 : 5)); return h('div.cn', { class: (on ? 'on' : '') + (i === 6 ? ' now' : ''), style: { '--h': 26 + hash(k) % 13 + 'px', '--p': '-' + hash(k) % 20 / 10 + 's' } }, h('i.fl'), h('i.wx'), h('span', i === 6 ? 'Bugün' : ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][new Date(k + 'T12:00').getDay()])); })), h('p.cn-t', s.n ? [h('b', s.n + ' günlük seri'), s.day === t ? ' Bugünün mumu yandı' : ' Bugün oynayın, sönmesin'] : [h('b', 'Mumlar sönük'), ' Bir oyun oynayın, ilkini yakın'], s.best > s.n ? h('span.mute', ` • rekor ${s.best}`) : ''));
     const q = dailyQuests(), rdy = q.filter(x => !x.claimed && x.have >= x.need).length, dn = q.filter(x => x.claimed).length; memo(wish, JSON.stringify(q), () => wish.replaceChildren(h('div.ws-row', q.map((x, i) => h('span.ws', { style: { '--l': [26, 44, 30][i] + 'px', '--p': i * -1.3 + 's' } }, wishStar(x.have / x.need, x.claimed, i === 1 ? 74 : 64)))), h('span.ws-t', rdy ? h('b.gold', `${rdy} dilek gerçekleşti, dokunup alın`) : dn === 3 ? h('b', 'Bugünün dilekleri tamamlandı') : h('b', `${dn} / 3 dilek tamam`), icon('chevron-right', 18))));
-    const up = upcoming(t); memo(lan, t + JSON.stringify(up), () => { const sx = lan.scrollLeft; lan.replaceChildren(...up.map((o, i) => h('button.ln', { class: o.left === 0 ? 'today' : o.left <= 30 ? 'near' : '', style: { '--p': i * -.9 + 's' }, onclick: () => { audio.sfx('tap'); haptic.tap(); if (o.left === 0) burst(innerWidth / 2, innerHeight * .4, { n: 40, power: 1.6 }); showDate(o); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('img', { src: A(o.left <= 30 ? 'lantern.webp' : 'lantern-off.webp'), alt: '' })), h('b', leftText(o.left)), h('span.ln-t', o.title), h('small', dateTR(o.day, { year: false })))), h('button.ln.add', { onclick: () => { audio.sfx('tap'); editDate(); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('i', icon('plus', 26))), h('span.ln-t', 'Kendi gününüzü asın'))); lan.scrollLeft = sx; });
+    const up = upcoming(t); memo(lan, t + JSON.stringify(up), () => { const sx = lan.firstChild ? lan.scrollLeft : 0; lan.replaceChildren(...up.map((o, i) => h('button.ln', { class: o.left === 0 ? 'today' : o.left <= 30 ? 'near' : '', style: { '--p': i * -.9 + 's' }, onclick: () => { audio.sfx('tap'); haptic.tap(); if (o.left === 0) burst(innerWidth / 2, innerHeight * .4, { n: 40, power: 1.6 }); showDate(o); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('img', { src: A(o.left <= 30 ? 'lantern.webp' : 'lantern-off.webp'), alt: '' })), h('b', leftText(o.left)), h('span.ln-t', o.title), h('small', dateTR(o.day, { year: false })))), h('button.ln.add', { onclick: () => { audio.sfx('tap'); editDate(); } }, h('span.ln-w', { html: '<svg viewBox="0 0 124 40" preserveAspectRatio="none"><path d="M0 6Q62 44 124 6"/></svg>' }), h('span.ln-b', h('i', icon('plus', 26))), h('span.ln-t', 'Kendi gününüzü asın'))); if (sx) lan.scrollLeft = sx; });
     // hikâye
     const pl = store.count('plays'), kp = series(), kn = kp.A + kp.B + kp.draw, ad = pairOrder().map(q => q.name === '?' ? 'Partnerin' : q.name), mi = store.count('min'), fav = GAMES.map(g => [store.count('plays/' + g.id), g]).sort((a, z) => z[0] - a[0])[0], bs = store.getMax('bestSync', 0) || Math.max(0, ...store.get('syncs', [])), mem = store.list('album/').length, wins = store.count('wins'), B = x => h('b', x);
     if (!pl) story.replaceChildren('Bu sayfa henüz boş. İlk oyununuzu bitirdiğinizde ', B('hikâyeniz'), ' burada yazılmaya başlayacak.');

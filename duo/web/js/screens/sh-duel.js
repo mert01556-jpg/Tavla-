@@ -8,7 +8,8 @@ import { store, local } from '../core/store.js';
 import { session } from '../core/session.js';
 import { runtime } from '../core/runtime.js';
 import { series, recentDuels } from '../core/progress.js';
-import { launch, worldArt, connState, fitName, inviteText, doShare, tellBtn, pName } from './sh-lib.js';
+import { launch, worldArt, connState, fitName, pName } from './sh-lib.js';
+import { cagir, cagirYazisi } from './sh-bildirim.js';
 import { pairOrder } from './sh-couple.js';
 import { openTaunts } from '../shared/atisma.js';
 
@@ -54,7 +55,7 @@ export function duelScreen(el, body, g, L, app) {
   const botla = () => sheet((s, close) => [h('h3', 'Rakibini seç'), h('p.dim', 'Bota karşı kazandıkların aranızdaki skora yazılmaz; ısınmak için birebir.'), botPicker(v => { close(); runtime.play(game, 0, { ...P, bot: v }, { solo: true, role: session.side }); })], { cls: 'du-bs' });
   const drawFoot = () => { const c = connState(), on = session.online; foot.className = 'du-ft ' + (on ? 'on' : 'off'); foot.replaceChildren(h('small.du-st', { class: c.tone }, h('i'), on ? c.long : session.paired ? c.short : 'İki telefonu eşleştirin, kapışma başlasın'),
     on ? h('div.row', btn('Meydan oku', () => launch(game, 0, P), { cls: 'primary block big', ic: 'swords', sfx: 'go' }), ibtn('bot', botla, { aria: 'Botla ısın', cls: 'du-bi' }))
-      : h('div.row', session.paired ? btn((session.partner?.name || '').length > 8 ? 'Partnerini çağır' : tellBtn(), () => doShare(inviteText()), { cls: 'primary grow', ic: 'send' }) : btn('Partnerini bağla', () => app.go('connect', { game }), { cls: 'primary grow', ic: 'link' }), btn('Botla oyna', botla, { cls: 'cyan grow', ic: 'bot' }))); };
+      : h('div.row', session.paired ? btn((session.partner?.name || '').length > 8 ? 'Partnerini çağır' : cagirYazisi(), () => cagir({ game, level: 0, params: P }), { cls: 'primary grow', ic: 'bell' }) : btn('Partnerini bağla', () => app.go('connect', { game }), { cls: 'primary grow', ic: 'link' }), btn('Botla oyna', botla, { cls: 'cyan grow', ic: 'bot' }))); };
   draw(); drawFoot(); if (setup.extra) try { const r = setup.extra(extra, api); exOff = typeof r === 'function' ? r : r?.destroy?.bind(r); } catch (e) { console.error(e); }
   let tm; const later = () => { tm ||= setTimeout(() => { tm = 0; draw(); drawFoot(); }, 120); };
   off.push(store.on('change', k => /vw\/|vlog|^\*$/.test(k) && later()), store.on('setup/' + game, (v, remote) => { if (!remote) return; P = setupParams(game, setup); for (const [k, o] of ops) o.set(P[k]); }), session.on('status', later), session.on('partner', later), session.on('blob', later));

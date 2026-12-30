@@ -3,7 +3,7 @@
 //   node tools/denetle.mjs [--istek kayit.txt] [--kok klasör] [--ayrinti]
 //   --kok     başka bir web klasörünü denetle (ör. android/app/build/web/www)
 //   --istek   test-oyunlar.mjs'in ürettiği istek kaydı (DUO_ISTEK=kayit.txt); hiç istenmemiş ama kalıba uyan varlıklar da listelenir
-// Denetlenenler: modül içe aktarmaları ve dışa verilen adlar, sözdizimi, anlatılan her varlığın birebir (büyük/küçük harf) varlığı, kayıtlı 22 oyunun
+// Denetlenenler: modül içe aktarmaları ve dışa verilen adlar, sözdizimi, anlatılan her varlığın birebir (büyük/küçük harf) varlığı, kayıtlı oyunların
 // görselleri/bölümleri/anlatımı/müziği, JSON, dış adres, unutulmuş kayıt satırı, Chromium 113 uyumu, başvurusuz büyük varlık ve sahipsiz modül. Hata varsa çıkış kodu 1.
 import fs from 'fs'; import path from 'path'; import vm from 'vm'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 const self = fileURLToPath(import.meta.url), W = path.resolve(process.argv.includes('--kok') ? process.argv[process.argv.indexOf('--kok') + 1] : path.dirname(self) + '/../web'), argv = process.argv.slice(2);
@@ -70,14 +70,14 @@ rapor(`${kalip.length} varlık başvurusu (birebir harf)`, eksik);
   const st = css.filter(c => !kod.some(f => f !== c && src(f).includes(path.basename(c)) && (!oyun(c) || oyun(c) === oyun(f)))); if (st.length) warn('hiçbir yerden yüklenmeyen stil', st); }
 
 // ---------- 3. kayıtlı oyunlar ----------
-{ const m = await import(path.join(W, 'js/games/registry.js')), s = [], nasil = src('js/screens/sh-how.js'); if (m.GAMES.length !== 22) s.push(`22 yerine ${m.GAMES.length} oyun var`);
+{ const m = await import(path.join(W, 'js/games/registry.js')), s = [], nasil = src('js/screens/sh-how.js'); m.GAMES.forEach((g, i) => { if (g.no !== i + 1) s.push(`${g.id}: sıra numarası ${g.no}, ${i + 1} olmalı`); });
   const no = new Set(), klasor = fs.readdirSync(W + '/js/games', { withFileTypes: true }).filter(e => e.isDirectory() && e.name !== '_test').map(e => e.name); for (const k of klasor) if (!m.GAMES.some(g => g.id === k)) s.push(`js/games/${k}: kayıtta yok`); for (const e of fs.readdirSync(W + '/assets/games')) if (!m.GAMES.some(g => g.id === e)) s.push(`assets/games/${e}: kayıtta yok`);
   for (const f of all.filter(f => /^assets\/art\/(worlds|banner)\//.test(f))) if (!m.GAMES.some(g => g.id === path.basename(f).replace(/(-s)?\.webp$/, ''))) s.push(`${f}: kayıtta karşılığı yok`);
   for (const g of m.GAMES) { const v = (c, t) => { if (!c) s.push(`${g.id}: ${t}`); }; for (const f of [`assets/art/worlds/${g.id}.webp`, `assets/art/worlds/${g.id}-s.webp`, `assets/art/banner/${g.id}.webp`, `js/games/${g.id}/index.js`, `js/games/${g.id}/levels.js`]) v(set.has(f), f + ' yok');
     for (const k of ['title', 'sub', 'tag', 'c1', 'c2', 'kind']) v(g[k], k + ' boş'); v(g.how?.length === 3 && g.how.every(x => x.length > 8), 'üç adımlı anlatım yok'); v(g.sky?.length === 2, 'sky yok'); v(!no.has(g.no), 'sıra numarası yineleniyor'); no.add(g.no); v(new RegExp(`(^|[\\s{,])${g.id}\\s*:`, 'm').test(nasil), 'sh-how.js içinde çizimli anlatım yok');
     const lv = lex(`js/games/${g.id}/levels.js`).c; v(g.vs ? /export const setup\b/.test(lv) : g.hub || /export const chapters\b/.test(lv), g.vs ? 'levels.js: setup yok' : 'levels.js: chapters yok');
     v(js.some(f => f.startsWith(`js/games/${g.id}/`) && /\.music\??\.?\(/.test(lex(f).c)) || all.some(f => f.startsWith(`assets/games/${g.id}/`) && /(muzik|ucus|kahvehane|salon|ritim)\.(ogg|mp3)$/.test(f)), 'müzik yok'); v(js.some(f => f.startsWith(`js/games/${g.id}/`) && /createAtisma\(/.test(lex(f).c)) , 'atışma sözleri yok'); }
-  rapor('22 oyun: görseller, tanıtım, kurulum/bölümler, müzik, atışma', s); }
+  rapor(m.GAMES.length + ' oyun: görseller, tanıtım, kurulum/bölümler, müzik, atışma', s); }
 
 // ---------- 4. JSON ----------
 rapor('JSON dosyaları', all.filter(f => /\.(json|webmanifest)$/.test(f)).flatMap(f => { try { const j = JSON.parse(src(f)); return path.basename(f) === 'CREDITS.json' ? (Array.isArray(j) ? j : j.items || []).filter(x => !x.what || !x.license).map(x => `${f}: eksik alan ${JSON.stringify(x).slice(0, 90)}`) : []; } catch (e) { return [`${f}: ${e.message}`]; } }));

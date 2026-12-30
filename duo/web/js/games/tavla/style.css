@@ -1,7 +1,7 @@
 /* Tavla arayüzü */
 .game[data-game=tavla]{background:#150d1c;overflow:hidden}
 .tv-hud{position:absolute;inset:0;pointer-events:none;font-family:var(--ui)}.tv-hud button{pointer-events:auto;touch-action:manipulation}
-.tv-lay{position:absolute;inset:0;pointer-events:none}
+.tv-lay{position:absolute;inset:0;pointer-events:none}.tv-hud,.tv-lay{transition:opacity .5s}.tv-hud.gizli{opacity:0}
 /* oyuncu plakaları */
 .tv-ust,.tv-alt{position:absolute;left:0;display:flex;align-items:center;gap:8px;padding:0 0 0 8px}
 .tv-ust{top:var(--st);height:var(--tv-h1);right:64px}.tv-alt{bottom:var(--sb);height:var(--tv-h2);right:8px}
@@ -26,7 +26,9 @@
 .tv-ce b{position:absolute;left:50%;bottom:calc(var(--p)*100%);width:16px;height:16px;margin:0 0 -8px -8px;border-radius:5px;transform:rotate(45deg);background:linear-gradient(135deg,#fff3cd,#f0a63f);box-shadow:0 0 0 1.5px #3a1d08,0 0 12px 1px rgba(255,210,122,.75);transition:bottom 1.1s cubic-bezier(.3,1.3,.5,1)}
 .tv-ce.kor b{animation:tvko 1.1s ease-in-out infinite}@keyframes tvko{50%{box-shadow:0 0 0 1.5px #3a1d08,0 0 18px 5px rgba(255,170,90,.9)}}
 /* yan sütun */
-.tv-cay{position:absolute;right:calc(var(--tv-yan)/2 - 25px);width:50px;height:58px;display:grid;place-items:center;filter:drop-shadow(0 5px 6px rgba(0,0,0,.5));transition:transform .16s}.tv-cay[hidden]{display:none}.tv-cay svg{width:38px;height:48px}.tv-cay:active{transform:scale(.88) rotate(-6deg)}
+.tv-cay{position:absolute;right:calc(var(--tv-yan)/2 - 25px);width:50px;height:62px;border-radius:26px;transition:background .16s}.tv-cay[hidden]{display:none}.tv-cay:active{background:radial-gradient(closest-side,rgba(255,214,150,.4),transparent)}
+/* buğu: yalnız taze çayda, birkaç tur; ışık lekesi kaydırılır */
+.tv-bu{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}.tv-bu i{position:absolute;left:-9px;top:-46px;width:18px;height:46px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,246,232,.5),rgba(255,246,232,.2) 55%,transparent);opacity:0;animation:tvbg 3.1s ease-in-out 4 both}.tv-bu i+i{left:-1px;top:-40px;animation-delay:1.1s}@keyframes tvbg{0%{transform:translate(0,16px) scale(.6,.5);opacity:0}30%{opacity:.85}100%{transform:translate(5px,-24px) scale(1.5,1.2);opacity:0}}
 .tv-on,.tv-ge,.tv-hi{position:absolute;display:grid;place-items:center;border-radius:50%;opacity:0;transform:scale(.4);transition:transform .32s var(--pop),opacity .18s;visibility:hidden}
 .tv-on.on,.tv-ge.on,.tv-hi.on{opacity:1;transform:none;visibility:visible}
 .tv-on{right:calc(var(--tv-yan)/2 - 29px);bottom:calc(var(--sb) + var(--tv-h2) + 6px);width:58px;height:58px;color:#40220a;background:linear-gradient(180deg,#ffdf94,#f0a03a);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -4px 0 rgba(120,50,0,.22),0 8px 20px -6px #000,0 0 0 4px rgba(255,210,122,.22)}
@@ -61,3 +63,22 @@
 .tvk-l{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.tvk{display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 5px 7px;border-radius:18px;background:rgba(120,140,230,.12);box-shadow:inset 0 0 0 1.5px var(--line);transition:.2s;touch-action:manipulation}.tvk i{width:100%;aspect-ratio:1;border-radius:13px;background:#2a1a30 center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.tvk b{font:600 14px/1.1 var(--ui);letter-spacing:-.2px}.tvk.on{background:linear-gradient(180deg,rgba(255,210,122,.32),rgba(255,160,90,.18));box-shadow:inset 0 0 0 2px var(--gold),0 6px 18px -8px var(--gold)}.tvk:active{transform:scale(.95)}
 @media(prefers-reduced-motion:reduce){.tv-ce.kor b,.tv-sz,.tv-sz b i,.tv-on.on.zip,.titre{animation-duration:.01s;animation-iteration-count:1}}
 @media(max-width:374px){.tv-ust .tv-pi{display:none}.tv-pl{gap:9px;padding-right:11px}.tv-du:not(:empty)::before{margin:0 5px 0 1px}.tv-sk{font-size:26px}.tv-sk small{font-size:14px}.tv-ad.uz{font-size:14px;letter-spacing:-.35px}}
+
+/* ================= yan ekran: solda iki plaka, aralarında çaylar; tahta bütün boyda; sağda rayın altında düğmeler ================= */
+.yatay .tv-ust,.yatay .tv-alt{display:contents}
+.yatay .tv-pl{position:absolute;left:var(--tv-x);width:var(--tv-sol);height:var(--tv-pl);display:grid;grid-template:44px minmax(0,1fr)/45px minmax(0,1fr);gap:1px 0;align-items:center;padding:5px 3px 5px;border-radius:22px;background:linear-gradient(180deg,rgba(38,20,18,.9),rgba(30,16,22,.8));box-shadow:inset 0 0 0 1.5px rgba(255,214,150,.24),0 6px 16px -8px rgba(0,0,0,.8)}
+.yatay .tv-ust .tv-pl{top:calc(var(--st) + 6px)}.yatay .tv-alt .tv-pl{bottom:calc(var(--sb) + 6px)}
+.yatay .tv-pl.sira{background:linear-gradient(180deg,rgba(var(--c2),.62),rgba(34,20,40,.9) 72%);box-shadow:inset 0 0 0 2px var(--c),0 0 20px -6px var(--c)}
+.yatay .tv-av{margin-left:1px}.yatay .tv-sk{justify-self:center;display:flex;flex-direction:column;align-items:center;font-size:27px;line-height:.92;padding-top:2px}.yatay .tv-sk small{font-size:13.5px;line-height:1;margin:0}
+.yatay .tv-or{grid-area:2/1/3/3;align-self:stretch;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}.yatay .tv-ad{font-size:15px;line-height:1.2}.yatay .tv-ad.uz{font-size:13.5px;letter-spacing:-.35px}.yatay .tv-ad.cok{font-size:12px;letter-spacing:-.45px;line-height:1.04;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.yatay .tv-al{display:grid;grid-template-columns:auto auto;justify-content:center;gap:0 4px;font-size:14.5px}.yatay .tv-pi{display:block}.yatay .tv-du{grid-column:1/-1;min-height:17px;font-size:13.5px;letter-spacing:-.2px;text-overflow:clip}.yatay .tv-du:not(:empty)::before{display:none}
+.yatay .tv-bi{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 156px);width:42px;height:42px}
+.yatay .tv-on{right:calc(var(--tv-sag) - 28px);bottom:calc(var(--sb) + 8px);width:56px;height:56px}.yatay :is(.tv-ge,.tv-hi){right:calc(var(--tv-sag) - 24px);bottom:calc(var(--sb) + 72px)}
+.yatay .tv-ip:is(.orta,.zar,.bar){bottom:auto;top:var(--by);max-width:min(250px,30vw);padding:8px 14px 8px 11px;font-size:15px}
+.yatay .tv-sz b{font-size:40px}.yatay .tv-sz small{font-size:16px}
+.yatay .tv-bu{top:25%}.yatay .tv-bu:not(.o){top:75%}.yatay .tv-bu i{top:-40px;height:38px}
+.yatay .tv-cg{width:84px;height:105px;margin:-52px -42px}.yatay .tv-cg.gelir{--dx:-30vw;--dy:12vh}.yatay .tv-cg.gider{animation-name:tvgy}@keyframes tvgy{0%{transform:translate(-24vw,20vh) scale(.6);opacity:1}100%{transform:translate(-40vw,-14vh) scale(.5) rotate(-8deg);opacity:0}}
+/* söz şeridi: solda, iki plakanın arasından tahtanın boş ortasına uzanan üst üste üç balon */
+.yatay[data-game=tavla] .at-s:not(.sabit){--kac:0px!important;left:var(--tv-x);right:auto;bottom:auto;top:50%;translate:0 -50%;width:min(224px,33vw);flex-direction:column;gap:5px}
+.yatay[data-game=tavla] .at-s:not(.sabit) .at-c{flex:none;max-width:none;min-height:38px;padding:4px 10px 5px;font-size:14px;transform:translate(-40px,0) scale(.9)}.yatay[data-game=tavla] .at-s:not(.sabit).on .at-c{transform:none}.yatay[data-game=tavla] .at-s .at-c::before{display:none}.yatay[data-game=tavla] .at-s .at-m{left:calc(100vw - var(--tv-sag) - var(--tv-x) - 20px);bottom:calc(50% - 60px)}
+.tvk-l.iki{grid-template-columns:1fr 1fr}.tvk-l.iki .tvk i{aspect-ratio:2.1}

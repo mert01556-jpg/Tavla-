@@ -242,7 +242,7 @@ Betik süresi kare başına 0,1–0,6 ms mantık, 0,04–0,3 ms seçim (masaüst
 | Salıncak, bank, şezlong, hamak, masa… | Yan yana oturma |
 | Dostlar | Sevilir, tepki verir |
 | Sinema | Albüm fotoğrafları perdede; ileri, geri |
-| Teleskop, gözlemevi, kulübe, köşk, labirent, çadır, mağara, kapı; bölgelerdeki oyun evleri | İlgili oyunun bölüm haritası |
+| Gözlemevi, kulübe, çadır, mağara gibi bölgelerdeki oyun evleri | İlgili oyunun bölüm haritası |
 | Dilek kuyusu, El menüsü | Yazılı dilek feneri; gökte dokununca okunur |
 | Künye kartı | Oturum süresi, biten oyunlar, puan, yaklaşan özel gün, son anılar |
 

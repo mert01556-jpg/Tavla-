@@ -33,14 +33,19 @@ const TIERS = [
   { name: 'ultra', px: 2, msaa: 4, bloom: 5, shadow: 2048, every: 1, detail: 1 },
 ];
 
-/** Kare süresini izler, kademeyi yavaşça indirir/çıkarır. Süre, çizilen karenin ekranda ne kadar kaldığıdır (rAF → sonraki rAF): yalnız bir şey değişince çizen oyunların boş kareleri “yavaş telefon” sayılmaz. */
-const HAF = { ceil: 4, until: 0, pen: 0, kilit: 0, sure: 0 }; // denenmiş ama kaldırılamamış kademe, uygulama açık kaldıkça bütün oyunlarda hatırlanır
+/** Kare süresini izler, kademeyi yavaşça indirir/çıkarır. Ölçü ekranın kendi hızıdır (T: 60, 90, 120 Hz): önce çözünürlük ve efekt iner, kare hızı hiç kısılmaz.
+ *  60 Hz'in altına düşen telefon en alta kadar iner; hızlı ekranda yalnız 120'ye yetişmek için 'orta'dan aşağı inilmez, yetişemiyorsa eski görüntü geri gelir.
+ *   Süre, çizilen karenin ekranda ne kadar kaldığıdır (rAF → sonraki rAF): yalnız bir şey değişince çizen oyunların boş kareleri “yavaş telefon” sayılmaz. */
+const T60 = 1000 / 60, HAF = { ceil: 4, until: 0, pen: 0, kilit: 0, sure: 0, hiz: 0, T: T60 }; // denenmiş ama kaldırılamamış kademe, uygulama açık kaldıkça bütün oyunlarda hatırlanır
 export class Quality {
   constructor(gl, apply) {
     this.apply = apply; this.setting = local.get('quality', 'auto'); this.soft = isSoftware(gl);
     this.tier = this.setting === 'dusuk' ? 1 : this.setting === 'yuksek' ? 3 : this.soft ? 3 : clamp(local.get('gfxTier', guessTier()), 0, 4);
-    this.buf = []; this.good = 0; this.wait = 40; this.hist = []; this.fps = 60; this.run = 0; this.at = this.son = -1;
+    this.buf = []; this.good = 0; this.wait = 40; this.hist = []; this.fps = 60; this.run = 0; this.at = this.son = -1; this.raf = 0; this._t0 = 0; this.top = 0; this.cikti = 0;
+    this._kare = t => { const d = t - this._t0; this.raf = 0; this.son = t; if (this.off) return; if (this.run > 1) this.sample(d, t); if (Math.abs(this.at - t) < 1) this._arm(t); };
   }
+  /** Ekranın bir karesi (ms): 60 Hz'te 16,7 · 120 Hz'te 8,3 */
+  get T() { return HAF.T; }
   get cfg() { return TIERS[this.tier]; }
   get name() { return this.cfg.name; }
   /** 0..1: parçacık/nesne yoğunluğu için çarpan (sahne kurarken oku) */
@@ -50,22 +55,27 @@ export class Quality {
   frame() { const t = document.timeline?.currentTime ?? performance.now(); this.at = t; if (!this.raf && !this.off) this._arm(t); }
   _arm(t0) {
     this.run = Math.abs(t0 - this.son) < 1 ? this.run + 1 : 0; // art arda çizilen kaçıncı kare
-    this.raf = requestAnimationFrame(t => { this.raf = 0; this.son = t; if (this.off) return; if (this.run > 1) this.sample(t - t0, t); if (Math.abs(this.at - t) < 1) this._arm(t); });
+    this._t0 = t0; this.raf = requestAnimationFrame(this._kare);
   }
   /** Bir karenin süresi (ms) */
   sample(d, t) {
     if (d <= 0 || d > 250) return; this.fps += (1000 / d - this.fps) * .05;
     if (this.setting !== 'auto' || this.soft || HAF.kilit > t) return; if (this.wait > 0) { this.wait--; return; }
-    if (this.buf.push(d) < 50) return; const ms = this.buf.sort((a, b) => a - b).slice(0, 45).reduce((a, b) => a + b) / 45; this.buf.length = 0; // en kötü 5 kare (yükleme, gölgelendirici derleme) sayılmaz
-    if (ms > 20.5) { this.good = 0;
+    this.top += d; if (this.buf.push(d) < 50 || this.top < 800) return; // en az 50 kare ve 0,8 sn
+    const b = this.buf.sort((a, b) => a - b), n = Math.floor(b.length * .9); let ms = 0; for (let i = 0; i < n; i++) ms += b[i]; ms /= n; // en kötü onda bir (yükleme, gölgelendirici derleme) sayılmaz
+    const T = HAF.T = clamp(b[b.length >> 3], 8.2, T60); b.length = 0; this.top = 0; // ekranın hızı: en çabuk gelen kareler
+    const yavas = ms > 20.5, hizli = !yavas && T < 12 && ms > T * 1.23 && t > HAF.hiz, dip = hizli ? 2 : 0;
+    if (yavas || hizli) { this.good = 0;
       const p = this.hist.at(-1); // iki kademe indik, hiç hızlanmadıysa sorun çözünürlük değil (pil tasarrufu 30 fps vb.) → geri dön
-      if (this.hist.length >= 2 && ms > this.hist[0].ms * .93) { const back = this.hist[0].tier; this.hist.length = 0; HAF.kilit = t + (HAF.sure = Math.min(18e5, (HAF.sure || 75000) * 2)); return this.set(back, true); }
-      if (this.tier > 0) { this.hist.push({ tier: this.tier, ms }); if (p && ms < p.ms * .93) this.hist = this.hist.slice(-1); HAF.ceil = this.tier - 1; HAF.until = t + (HAF.pen = Math.min(12e5, (HAF.pen || 45000) * 2)); this.set(ms > 34 ? Math.max(0, this.tier - 2) : this.tier - 1, true); }
-    } else { this.hist.length = 0; if (t > HAF.until) HAF.ceil = 4; if (ms < 17.6 && ++this.good >= 8 && this.tier < HAF.ceil) { this.good = 0; this.set(this.tier + 1, true); } }
+      if (this.hist.length >= (hizli && this.tier <= dip ? 1 : 2) && ms > this.hist[0].ms * .93) { const back = this.hist[0].tier; this.hist.length = 0; if (hizli) HAF.hiz = t + 6e5; else HAF.kilit = t + (HAF.sure = Math.min(18e5, (HAF.sure || 75000) * 2)); return this.set(back, true); }
+      if (this.tier > dip) { this.hist.push({ tier: this.tier, ms }); if (p && ms < p.ms * .93) this.hist = this.hist.slice(-1); HAF.ceil = this.tier - 1; HAF.until = t + (HAF.pen = Math.min(12e5, (HAF.pen || 45000) * 2)); this.set(ms > 34 ? Math.max(0, this.tier - 2) : this.tier - 1, true); }
+    } else { this.hist.length = 0; if (t > HAF.until) HAF.ceil = 4; const temiz = ms < T * 1.056;
+      if (this.cikti && this.cikti-- && !temiz && this.tier) { this.cikti = 0; HAF.ceil = this.tier - 1; HAF.until = t + (HAF.pen = Math.min(12e5, (HAF.pen || 45000) * 2)); this.set(this.tier - 1, true); } // az önce çıkıldı ve kareler aksamaya başladı: geri in
+      else if (temiz && ++this.good >= 8 && this.tier < HAF.ceil) { this.good = 0; this.set(this.tier + 1, true); this.cikti = 3; } }
   }
-  set(t, save) { if (t === this.tier) return; this.tier = t; this.wait = 30; this.buf.length = 0; if (save) local.set('gfxTier', t); this.apply(this.cfg); }
+  set(t, save) { if (t === this.tier) return; this.tier = t; this.wait = 30; this.buf.length = 0; this.top = 0; if (save) local.set('gfxTier', t); this.apply(this.cfg); }
   stop() { this.off = true; cancelAnimationFrame(this.raf); this.raf = 0; }
-  change(v) { this.setting = v; this.hist.length = 0; HAF.kilit = 0; HAF.ceil = 4; this.set(v === 'dusuk' ? 1 : v === 'yuksek' ? 3 : this.soft ? 3 : local.get('gfxTier', 2)); }
+  change(v) { this.setting = v; this.hist.length = 0; HAF.kilit = HAF.hiz = 0; HAF.ceil = 4; this.set(v === 'dusuk' ? 1 : v === 'yuksek' ? 3 : this.soft ? 3 : local.get('gfxTier', 2)); }
 }
 function guessTier() { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4; return m <= 2 || c <= 4 ? 1 : m >= 8 ? 3 : 2; }
 function isSoftware(gl) { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software/i.test(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return false; } }
@@ -151,13 +161,24 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
   const camera = new THREE.PerspectiveCamera(fov, 1, near, far); camera.position.set(0, 2, 6);
   const comp = new Pipeline(renderer, { bloom, threshold, tone, alpha, vignette, saturation, contrast });
   const u = { time: { value: 0 }, px: { value: 800 }, dpr: { value: 1 } }; // efektlerin ortak uniform'ları
-  const ticks = new Set(), sizes = new Set(), restores = new Set(), labels = new Set(), subs = []; let W = 0, H = 0, lost = false, dead = false, frame = 0, time = 0, lastT = 0, trauma = 0, decay = 1, rig = null; const suns = [];
+  const ticks = new Set(), sizes = new Set(), restores = new Set(), labels = new Set(), subs = []; let W = 0, H = 0, lost = false, dead = false, frame = 0, time = 0, lastT = 0, trauma = 0, decay = 1, rig = null, ro = null; const suns = [];
   const quality = new Quality(renderer.getContext(), cfg => apply(cfg)); const shadowsOn = shadows && quality.setting !== 'dusuk'; renderer.shadowMap.enabled = shadowsOn; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const dprMax = () => Math.min(maxDpr, globalThis.devicePixelRatio || 1);
-  function apply(cfg) { const s = Math.min(dprMax(), cfg.px); comp.size(W * s, H * s, cfg); u.dpr.value = s; u.px.value = comp.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); renderer.shadowMap.autoUpdate = cfg.every === 1; for (const l of suns) if (l.shadow.mapSize.x !== Math.min(l.userData.maxMap, cfg.shadow)) { l.shadow.mapSize.setScalar(Math.min(l.userData.maxMap, cfg.shadow)); l.shadow.map?.dispose(); l.shadow.map = null; renderer.shadowMap.needsUpdate = true; } }
+  function apply(cfg) { const s = Math.min(dprMax(), cfg.px); comp.size(W * s, H * s, cfg); u.dpr.value = s; u.px.value = comp.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); for (const l of suns) if (l.shadow.mapSize.x !== Math.min(l.userData.maxMap, cfg.shadow)) { l.shadow.mapSize.setScalar(Math.min(l.userData.maxMap, cfg.shadow)); l.shadow.map?.dispose(); l.shadow.map = null; renderer.shadowMap.needsUpdate = true; } }
   function resize(force) {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; if (!w || !h || (w === W && h === H && force !== true)) return; W = w; H = h; renderer.setPixelRatio(dprMax()); renderer.setSize(w, h, false);
     camera.aspect = w / h; if (stage.hfov) camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(stage.hfov) / 2) / camera.aspect)); camera.updateProjectionMatrix(); apply(quality.cfg); for (const f of sizes) f(w, h, camera.aspect);
+  }
+  /** Yükleme ekranının arkasında: dokular parça parça yüklenir, sonra her şey (gizliler, kadraj dışındakiler, gölge halleri, son işlem) minik bir hedefe bir kez çizilir */
+  async function isit() {
+    const doku = new Set(), ekle = t => { if (t?.isTexture && !t.isRenderTargetTexture && !t.isVideoTexture && t.version > 0) doku.add(t); };
+    scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) ekle(m[k]); if (m.uniforms) for (const k in m.uniforms) { const x = m.uniforms[k]?.value; Array.isArray(x) ? x.forEach(ekle) : ekle(x); } } });
+    let t0 = performance.now(); for (const t of doku) { try { renderer.initTexture(t); } catch {} if (performance.now() - t0 > 7) { await new Promise(f => setTimeout(f, 0)); if (dead || lost) return; t0 = performance.now(); } }
+    const acik = new Set(), geri = [], rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), sm = renderer.shadowMap, au = sm.autoUpdate; scene.traverseVisible(o => { if (o.isLight) acik.add(o); });
+    try {
+      scene.traverse(o => { geri.push(o, o.visible, o.frustumCulled); if (o.isLight) o.visible = acik.has(o); else { o.visible = true; o.frustumCulled = false; } }); // ışık sayısı değişmez: gölgelendiriciler aynı kalır
+      sm.autoUpdate = false; sm.needsUpdate = shadowsOn; renderer.setRenderTarget(rt); renderer.render(scene, camera); for (const m of [comp.mPre, comp.mDown, comp.mUp, comp.mOut]) { for (const k of ['t', 'tb']) if (m.uniforms[k]) m.uniforms[k].value = comp.black; comp._draw(m, rt); }
+    } catch (e) { console.warn('isit', e); } finally { for (let i = 0; i < geri.length; i += 3) { geri[i].visible = geri[i + 1]; geri[i].frustumCulled = geri[i + 2]; } renderer.setRenderTarget(null); rt.dispose(); sm.autoUpdate = au; sm.needsUpdate = true; }
   }
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), keep = new THREE.Vector3(), keepQ = new THREE.Quaternion();
   const setRay = (x, y) => { const r = canvas.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera); return ray; };
@@ -167,10 +188,10 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
     onTick(f) { ticks.add(f); return () => ticks.delete(f); }, onRestore(f) { restores.add(f); return () => restores.delete(f); },
     /** Görüş açısını değiştir (hız hissi vb.) */ setFov(f) { if (Math.abs(f - camera.fov) < .01) return; camera.fov = f; camera.updateProjectionMatrix(); u.px.value = comp.h / (2 * Math.tan(THREE.MathUtils.degToRad(f) / 2)); },
     render(dt) {
-      if (dead || lost) return; const now = performance.now(); if (dt === undefined) dt = Math.min(.1, (now - lastT) / 1000 || .016); dt = Math.max(0, dt); lastT = now; quality.frame(); if (!W || frame % 30 === 0) resize(); if (!W) return; time += dt; u.time.value = time % 3600; frame++;
+      if (dead || lost) return; const now = performance.now(); if (dt === undefined) dt = Math.min(.1, (now - lastT) / 1000 || .016); dt = Math.max(0, dt); lastT = now; quality.frame(); if (!W || !ro && frame % 30 === 0) resize(); if (!W) return; time += dt; u.time.value = time % 3600; frame++;
       for (const f of ticks) f(dt, time); rig?.(dt); keep.copy(camera.position); keepQ.copy(camera.quaternion);
       if (trauma > 0) { const s = trauma * trauma; camera.position.x += Math.sin(time * 61) * s * .16; camera.position.y += Math.sin(time * 73 + 1) * s * .16; camera.rotateZ(Math.sin(time * 53 + 2) * s * .025); trauma = Math.max(0, trauma - dt * decay); }
-      if (shadowsOn && quality.cfg.every > 1 && frame % quality.cfg.every === 0) renderer.shadowMap.needsUpdate = true;
+      if (shadowsOn) { const her = Math.max(quality.cfg.every, quality.T < 12 ? 2 : 1); renderer.shadowMap.autoUpdate = her === 1; if (her > 1 && frame % her === 0) renderer.shadowMap.needsUpdate = true; } // hızlı ekranda gölge iki karede bir yenilenir
       camera.updateMatrixWorld(); comp.render(scene, camera, dt, time); camera.position.copy(keep); camera.quaternion.copy(keepQ); for (const l of labels) l();
     },
     /** Güneş/ay ışığı + yumuşak gölge. size: gölgenin kapsadığı yarıçap (küçük = keskin). follow(v3) ile gölge alanı hedefle kayar. */
@@ -205,14 +226,14 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
     },
     /** Küçük ekran sarsıntısı. güç 0..1 */ shake(a = .4, dur = .4) { if (reduced()) return; trauma = Math.min(1, Math.max(trauma, a)); decay = trauma / Math.max(.05, dur); },
     /** Son kareyi dataURL olarak al (albüm anıları için) */ snapshot(w = 720, type = 'image/webp', q = .86) { stage.render(0); const c = document.createElement('canvas'), s = w / W; c.width = w; c.height = Math.round(H * s); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL(type, q); },
-    /** Shader'ları önceden derle (preload sonunda çağır; ilk karede takılmayı önler) */ async warm() { resize(); const tm = renderer.toneMapping; try { const mats = renderer.compile(scene, camera); // compileAsync'in aynısı; ama derleme sürerken oyundan çıkılırsa hata vermeden biter
-        await new Promise(res => { const bak = () => { if (dead) return res(); for (const m of mats) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } mats.size ? setTimeout(bak, 10) : res(); }; setTimeout(bak, 10); }); } catch {} if (dead) return; renderer.toneMapping = tm; stage.render(0); },
+    /** Shader'ları önceden derle, dokuları ve geometrileri karta yükle: sonradan görünecek (visible=false) nesneler de hazır olur. preload sonunda çağır; oyun içinde ilk kez çizilen şey takılmaz. {hepsi:false}: yalnız derle. */ async warm({ hepsi = true } = {}) { resize(); const tm = renderer.toneMapping; try { const mats = renderer.compile(scene, camera); // compileAsync'in aynısı; ama derleme sürerken oyundan çıkılırsa hata vermeden biter
+        await new Promise(res => { const bak = () => { if (dead) return res(); for (const m of mats) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } mats.size ? setTimeout(bak, 10) : res(); }; setTimeout(bak, 10); }); } catch {} if (dead) return; renderer.toneMapping = tm; if (hepsi) await isit(); if (!dead) stage.render(0); },
     dispose() {
       if (dead) return; dead = true; quality.stop(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); removeEventListener('resize', resize); ro?.disconnect(); offQ(); subs.forEach(f => f()); ticks.clear(); sizes.clear(); labels.clear(); restores.clear(); rig = null; disposeTree(scene); comp.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); purge();
     },
   };
   const onLost = e => { e.preventDefault(); lost = true; }, onBack = () => { lost = false; comp.key = ''; resize(true); for (const f of restores) f(); renderer.shadowMap.needsUpdate = true; stage.render(0); };
-  canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack); addEventListener('resize', resize); const ro = globalThis.ResizeObserver && new ResizeObserver(() => resize()); ro?.observe(root); const offQ = local.on('quality', x => quality.change(x));
+  canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack); addEventListener('resize', resize); ro = globalThis.ResizeObserver && new ResizeObserver(() => resize()); ro?.observe(root); const offQ = local.on('quality', x => quality.change(x));
   ctx.onCleanup?.(() => stage.dispose()); resize(true); return stage;
 }
 

@@ -1,5 +1,11 @@
 // Kabuk hareketi: yarıda kesilebilen yay. Konum kapalı formülden okunur, kareler WAAPI'ye örneklenir → ana iş parçacığı meşgulken de akar.
-export const calm = () => !!document.getElementById('app')?.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const RM = matchMedia('(prefers-reduced-motion:reduce)'); export const calm = () => !!document.getElementById('app')?.classList.contains('no-motion') || RM.matches;
+/** Sakin döngü: fn(t) sonraki kareye dek beklenecek süreyi (ms) döndürür, 0 = ekranın hızında. Beklerken hiç kare istenmez: sahne yavaş akarken telefon gerçekten boş kalır.
+ *  Döner: {uyan() hemen çiz, dur()} */
+export function dongu(fn) {
+  let raf = 0, tm = 0, dead = false; const step = t => { raf = 0; if (dead) return; const ara = fn(t); if (dead || ara == null) return; if (ara > 0) tm = setTimeout(() => { tm = 0; raf ||= requestAnimationFrame(step); }, ara); else raf ||= requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step); return { uyan() { if (dead) return; clearTimeout(tm); tm = 0; raf ||= requestAnimationFrame(step); }, dur() { dead = true; clearTimeout(tm); cancelAnimationFrame(raf); } };
+}
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /** spring(from, to, {v: birim/sn, w: sertlik, z: sönüm}) → {at(sn), vel(sn), dur(sn), now(), to}. z=1 taşmaz, z<1 hafif taşar. */

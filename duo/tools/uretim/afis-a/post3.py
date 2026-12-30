@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0,'/tmp/duo-uretim/art/src'); sys.dont_write_bytecode=True
 from post import *
 OUT=S+'/artA/out'; BN='web/assets/art/banner'
-def sky(w,h,c0,c1,glowc,gx=.68,gy=.55,seed=0,isl=('island','maze','stars')):
+def sky(w,h,c0,c1,glowc,gx=.68,gy=.55,seed=0,isl=('island','birds','worlds')):
     """BGR float night sky with stars, soft clouds and distant islands"""
     rng=np.random.default_rng(seed); yy,xx=np.mgrid[0:h,0:w].astype(np.float32); u,v=xx/w,yy/h; c0,c1,glowc=[np.array([int(c[i:i+2],16)/255 for i in(5,3,1)],np.float32) for c in(c0,c1,glowc)]
     t=np.clip(v*1.05,0,1)[...,None]; im=c0*(1-t)+c1*t; g=np.exp(-(((u-gx)/.34)**2+((v-gy)/.62)**2))[...,None]; im=im+glowc*g*.34
@@ -19,7 +19,7 @@ def sky(w,h,c0,c1,glowc,gx=.68,gy=.55,seed=0,isl=('island','maze','stars')):
         z=int(s*h); a=cv2.resize(a,(z,z),interpolation=cv2.INTER_AREA).astype(np.float32)/255; a[...,:3]*=a[...,3:]; a=cv2.GaussianBlur(a,(0,0),.6+.35*k); X,Y=int(x*w-z/2),int(y*h-z/2); X0,Y0=max(X,0),max(Y,0); a=a[Y0-Y:min(z,h-Y),X0-X:min(z,w-X)]; R=im[Y0:Y0+a.shape[0],X0:X0+a.shape[1]]; f=.86-.10*k; R[:]=R*(1-a[...,3:]*.9)+a[...,:3]*f+a[...,3:]*(c1*.6+glowc*.06)*.8*(1-f)
     cl=noise(5,3,5); m=np.clip((cl-.42)*2.2,0,1)*np.clip((v-.42)/.5,0,1); im=im*(1-m[...,None]*.7)+(c1*1.35+glowc*.40)*m[...,None]*.7
     return np.clip(im,0,1)
-def banner(name,q,c0='#070c26',c1='#1d1746',glowc='#5a6bd0',exposure=1.0,bloom=1.0,left=.50,isl=('island','maze','stars'),gx=.68,seed=0,sharp=.35):
+def banner(name,q,c0='#070c26',c1='#1d1746',glowc='#5a6bd0',exposure=1.0,bloom=1.0,left=.50,isl=('island','birds','worlds'),gx=.68,seed=0,sharp=.35):
     a=grade(f'{OUT}/{name}_{q}.npy',exposure=exposure,bloom=bloom); h,w=a.shape[:2]; bg=sky(w,h,c0,c1,glowc,gx=gx,seed=seed or len(name)*7,isl=isl)
     im=a[...,:3]*a[...,3:]+bg*(1-a[...,3:]); yy,xx=np.mgrid[0:h,0:w].astype(np.float32); u,v=xx/w,yy/h
     k=np.clip((.52-u)/.40,0,1); k=k*k*(3-2*k)*left; dk=np.array([int(c0[i:i+2],16)/255 for i in(5,3,1)],np.float32)*.8; im=im*(1-k[...,None])+dk*k[...,None]

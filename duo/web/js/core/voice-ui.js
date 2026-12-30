@@ -32,7 +32,7 @@ export function voiceUI(voice) {
     if (!tab.isConnected) root()?.append(tab); const s = voice.state, scr = document.body.dataset.screen; shown = s !== 'off' && !inPlay() && !['voice', 'welcome'].includes(scr) && !(scr === 'connect' && !session.online) && !document.activeElement?.matches?.('input:not([type=range]),textarea');
     if (tab.hidden === shown) tab.hidden = !shown; if (shown && scr !== avS && !document.querySelector('.sheet')) { avS = scr; free = null; sig = ''; avoid(750); } if (!shown || drag) return; const k = s + pos.s + pos.y + root().clientHeight + (scr === 'game') + session.side; if (k !== sig) { sig = k; ic.replaceChildren(icon(T[s][0], 21)); tab.setAttribute('aria-label', T[s][1]()); place(); }
   }
-  let raf = 0, la, lb; const pulse = () => { raf = requestAnimationFrame(pulse); if (!shown) return; const a = voice.enabled ? Math.min(1, voice.level * 1.8) : 0, b = voice.partnerTalking ? Math.min(1, .3 + voice.remoteLevel * 1.6) : 0; if (a !== la) me.style.setProperty('--v', (la = a).toFixed(2)); if (b !== lb) pt.style.setProperty('--v', (lb = b).toFixed(2)); }; raf = requestAnimationFrame(pulse);
+  let raf = 0, la, lb; const pulse = () => { const canli = shown && (voice.enabled || voice.partnerTalking); raf = setTimeout(pulse, canli ? 45 : 240); /* ses yokken hiç kare istenmez */ if (!shown) return; const a = voice.enabled ? Math.round(Math.min(1, voice.level * 1.8) * 20) / 20 : 0, b = voice.partnerTalking ? Math.round(Math.min(1, .3 + voice.remoteLevel * 1.6) * 20) / 20 : 0; if (a !== la) me.style.setProperty('--v', (la = a).toFixed(2)); if (b !== lb) pt.style.setProperty('--v', (lb = b).toFixed(2)); }; raf = setTimeout(pulse, 240);
 
   // dokun: sustur/aç • basılı tut: panel • sürükle: yerini değiştir
   /** Uzun basınca panel parmağın altına açılır; parmak kalkarken doğan click paneldeki bir anahtarı çevirmesin */
@@ -67,9 +67,9 @@ export function voiceUI(voice) {
   }
 
   // ---------- yan yana mısınız? ----------
-  let card; const dropCard = () => { const c = card; card = null; if (c) { clearTimeout(c.t); c.classList.add('bye'); setTimeout(() => c.remove(), 260); } };
+  let card; const dropCard = () => { const c = card; card = null; if (c) { root().style.removeProperty('--kart'); clearTimeout(c.t); c.classList.add('bye'); setTimeout(() => c.remove(), 260); } };
   function ask2(ic, title, text, yes, onYes, no, onNo, ms) {
-    dropCard(); const c = card = h('div.vx-card', { role: 'alertdialog', 'aria-label': title }, h('span.vx-ci', icon(ic, 22)), h('div.grow', h('b', title), h('p', text)), h('div.vx-cb', btn(yes, () => { dropCard(); onYes(); }, { cls: 'cyan sm' }), btn(no, () => { dropCard(); onNo?.(); }, { cls: 'ghost sm', sfx: 'back' }))); root().append(c); c.t = setTimeout(() => card === c && dropCard(), ms);
+    dropCard(); const c = card = h('div.vx-card', { role: 'alertdialog', 'aria-label': title }, h('span.vx-ci', icon(ic, 22)), h('div.grow', h('b', title), h('p', text)), h('div.vx-cb', btn(yes, () => { dropCard(); onYes(); }, { cls: 'cyan sm' }), btn(no, () => { dropCard(); onNo?.(); }, { cls: 'ghost sm', sfx: 'back' }))); root().append(c); root().style.setProperty('--kart', c.offsetHeight + 10 + 'px'); /* sonuç ekranı kart kadar aşağı iner: başlığın üstü örtülmez */ c.t = setTimeout(() => card === c && dropCard(), ms);
   }
   let yakin = 0, ipucu = null;
   /** Oyun akarken kart açılmaz (üst kenardaki puanı ve düğmeleri örter): duraklatma, sonuç ya da menü beklenir. Uğultu varsa oyun başına bir kez küçük bir not düşülür. Ada duraklamaz, orada hemen sorulur. */

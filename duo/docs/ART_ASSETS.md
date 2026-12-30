@@ -25,8 +25,6 @@ Her oyun için iki boy: `<id>.webp` (900×900, saydam, ≤140 KB) ve `<id>-s.web
 | `detective` | Yağmurda dedektif bürosu, pano, olay yeri şeridi, iki şemsiye |
 | `worlds` | Aydınlık ada ve gölge ada, kristal köprü, mor geçit |
 | `birds` | Kristal mağara, taş kalp, mavi ve pembe kâğıt kuş |
-| `stars` | Gözlemevi, büyük teleskop, kalp takımyıldızı |
-| `maze` | Yosunlu taş labirent, parlayan harf taşları, iki rünlü geçit |
 | `telepathy` | Karşılıklı iki koltuk, kalpli düşünce bulutları, altın bağ |
 | `secrets` | Dev açık günlük, dolma kalem, mühürlü zarf, üç kart |
 | `island` | Büyük ağaç, ışık zincirleri, salıncak, kulübe, küçük gözlemevi, gölet |
@@ -45,6 +43,21 @@ Her oyun için `<id>.webp` (960×320, tam kare, solunda başlık için yumuşak 
 | `hero.webp` | 1210×1018, saydam | Açılış ve bağlanma ekranı; kenarları yumuşakça silinir |
 | `icon-512.png`, `icon-192.png` | yuvarlatılmış kare, saydam köşe | Mağaza, eski Android, favicon |
 | Android uyarlanabilir simge katmanları | 432×432 (108 dp @4x) | Pakette değil: `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_{fg,bg}.png`; ön plan güvenli dairenin içindedir |
+
+## Açılış sahnesi: `assets/art/acilis/`
+
+Gün batımında iskelede oturan iki kişi, yanlarında köpekleri, karşıda adaları. Resim 1080×2250 kadrajında (12:25), uzaklığa göre katmanlıdır; yerleri `index.html` içindeki `#acilis` sahnesinde yüzde olarak yazar.
+
+| Dosya | Katman |
+|---|---|
+| `gok.webp` | gökyüzü ve güneş (üst %52) |
+| `ada.webp` | deniz, ada, ev, fener, balon (%21,5–80, saydam) |
+| `pul1–4.webp` | sudaki güneş kırıntıları; sırayla parlar |
+| `on.webp` | iskele, çift, köpek, fener (%42–100, saydam) |
+| `dizi.webp` | üstteki ampul dizisi |
+| Pakette değil: `android/app/src/main/res/drawable-nodpi/kapak.webp` | katmanların birleşmiş ilk karesi; sayfa yüklenene dek Android gösterir |
+
+Karakterler, ada yapıları ve hayvanlar oyunun kendi modelleridir (`disaaktar.mjs`, `hayvan.mjs` paketten çıkarır); saç ve tüy telleri render sırasında eklenir. Üretim: `tools/uretim/acilis/` → `gok.py`, `ada.py`, `cift.py`, `dizi.py`, sonra `paketle.py` ve `html.py`. Katman değişirse kapak da yenilenmelidir (`paketle.py` ikisini birlikte yazar).
 
 ## Avatarlar: `assets/art/avatars/`
 

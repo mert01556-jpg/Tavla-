@@ -1,6 +1,6 @@
 # Penaltı Kapışması (penalty): On İkiden
 
-Gece stadında iki kişilik penaltı düellosu. Sırayla biri şutör, öteki kaleci olur; ikisi de aynı anda oynar. Dosyalar `js/games/penalty/`, varlıklar `assets/games/penalty/` (≈0,8 MB).
+Işıklı stadda iki kişilik penaltı düellosu. Sırayla biri şutör, öteki kaleci olur; ikisi de aynı anda oynar. Dosyalar `js/games/penalty/`, varlıklar `assets/games/penalty/` (≈0,8 MB).
 
 | dosya | iş |
 |---|---|
@@ -9,6 +9,7 @@ Gece stadında iki kişilik penaltı düellosu. Sırayla biri şutör, öteki ka
 | `beyin.js` | üç zorluk için şut ve kurtarış kararı |
 | `index.js` | sahne yönetimi, dokunuş, duyuru, sonuç |
 | `saha.js` `kale.js` `top.js` `oyuncu.js` `kamera.js` | stat ve seyirci, kale + kumaş ağ + baraj + halkalar, top, futbolcular, kamera |
+| `nisan.js` | canlı nişan: şutun gideceği yol, sapma halkası, topun çevresindeki güç halkası, parmak izi (hepsi GPU'da) |
 | `defter.js` | kaleci defteri: çiftin son şutları ve uçuşları, seri rekoru |
 | `hud.js` `style.css` `ses.js` `sozler.js` `levels.js` | arayüz, ses, atışma ve spiker, kurulum seçenekleri |
 
@@ -25,18 +26,21 @@ Gece stadında iki kişilik penaltı düellosu. Sırayla biri şutör, öteki ka
 | hareket | sonuç |
 |---|---|
 | Kaleye dokun | Karakter orayı gösterir ve bakar. Kaleci bunu canlı görür: blöf |
-| Toptan kaleye kaydır | Bitiş noktası yön + yükseklik, son 170 ms'nin hızı güç, yolun kavisi falso |
+| Toptan kaleye kaydır | Bitiş noktası yön + yükseklik, son 70 ms içindeki en hızlı 140 ms'lik dilim güç, yolun kavisi falso |
+| Kaleci daha yerleşmeden kaydır | Şut sırada bekler, kaleci hazır olunca kendiliğinden çıkar |
 | Koşarken dokun | Çalım: 0,46 sn durur (atış başına bir kez) |
 | Koşarken yeniden kaydır | Yön değiştirir; isabet biraz düşer. Vuruşa 0,27 sn kala kilitlenir |
 
 Parmağın bittiği yer nişandır; hızlı savuruşta nişan parmağa yaklaşır. Direğe yakın taşan parmak biraz bağışlanır, çok taşan yine dışarı gider. Güç arttıkça top hızlanır ama şaşar; en sert vuruşta üstten gitme payı büyür (nişan yeşil → altın → kırmızı).
+
+**Canlı nişan:** Parmak oynadıkça karede bir kez `sutYap(..., () => .5)` çağrılır: çizilen yol gerçek şutla aynı fiziktir, yalnız rastgele sapması yoktur. Halkanın yarıçapı o güç ve hareketin sapma payıdır (`sacilma()`), topun çevresindeki yay güçtür. Kırmızıya girerken telefon hafifçe titrer. Önizleme yalnız şutörün telefonundadır, kaleciye gitmez.
 
 ### Kaleci
 | hareket | sonuç |
 |---|---|
 | Hazırken sürükle | Çizgide ±1 m yürür |
 | Dokun / hızlı savur | Zıplayıp dans eder / sahte dalış yapar |
-| Koşu başladıktan sonra kaydır | Uçar (tek hak). Yukarı: zıpla, aşağı: çömel |
+| Koşu başladıktan sonra kaydır | Uçar (tek hak). Yukarı: zıpla, aşağı: çömel. 28 px yeter, parmağı kaldırmak gerekmez; koşu başlarken yürüyen parmakta eşik 60 px |
 
 Top vurulmadan uçan kaleciyi şutör görür ve yönünü çevirebilir. Şutörün gövdesi vuruştan hemen önce (son 0,25 sn) vuracağı yöne döner; dikkatli kaleci oradan okur. Dalış anı, dokunuşun gerçek zamanından alınır (yavaş kare kaleciden çalmaz). Vuruştan sonra uçan kalecinin eli, parmağın yönüyle uyuştuğu ölçüde topun **görünen** gidişine yönelir; falso bu yüzden kandırır.
 
@@ -80,6 +84,7 @@ Mesajlar: `kos` (koşu başladı), `fe` (çalım), `hz` (şutör yeniden açıld
 * Yalnız `k/n` varsa (şut kilitlenmeden erken uçulmuş ve biri yeniden açılmış) kayıt geçersizdir: kaleci siler, şutör de unutur.
 * İkisi de yoksa atış nişan aşamasından başlar; şutör `hz` yollar, kaleci koşudan geri döner ve erken dalışı silinir.
 * Duraklatmada akış saati durur; dönüşte kaldığı yerden sürer.
+* Koşu 1 sn sürer (`KOSU`). Atış arası bekleme 0,7 sn; kaçan toplar 1,7, goller 2,3 sn gösterilir; giriş, sonuç ve tekrar dokununca geçer. Partner sonraki atışa geçtiyse tekrar temas anından hemen sonra biter.
 * 10 sn içinde vurmayan şutör, son 5 sn'de sayaçla uyarılır; süre dolunca zayıf bir vuruş yapılır.
 
 ## Kazanma ve kaybetme
@@ -90,6 +95,16 @@ Bütün hareketler tek başparmakla. Şut topun durduğu alt üçte birden başl
 
 ## Arayüz
 Yayın tarzı skor tablosu (oyuncu başına satır, atış noktaları, altın golde yenilenir), spiker şeridi, rol kartı (“Şut sende / Kale sende”), coşku + üç düğme, bağlamsal ipucu ve hayalet parmak (her biri birkaç kez görünür, sonra susar), hız yazısı, süre halkası, tekrar etiketi (dokununca geçer). Sıradan goller tekrar edilmez; özel vuruş, doksan, halka, kıl payı, ters köşe, kurtarış, direk ve maç topu gösterilir. Dev ekranda karşı tarafın canlı yakın çekimi: kaleci şutörün yüzünü puan tablosunun altında görür. Şutörün ipuçları üstte (top örtülmesin), kalecininkiler düğmelerin üstünde. Maç topunda kalp atışı sesi ve titreşimi. Atışma: 18 an (`sozler.js`). Söz şeridi şut beklenirken şutörün topunun üstünde durur, topu ve kaydırma yerini örtmez.
+
+## Görüntü ve akıcılık
+* **Zaman:** Kareler rAF damgasıyla (`document.timeline.currentTime`) ilerler; işlemcinin geç uyanması harekete yansımaz. Bütün hareketler zamana bağlıdır, 60/90/120 Hz'de aynı görünür. 60 Hz'lik `sonrasi()` yolu Catmull-Rom ile ara değerlenir: ağır çekimde de kırılmaz. Partnerin yürüyüşü kritik sönümlü yayla kesintisizdir.
+* **Kamera (`kamera.js`):** 7 sayının (yer, bakış, açı) kritik sönümlü yayı. `cerceve()` topu ve kaleyi ekranın sabit yüksekliklerine oturtur; şutör solda durur, kaleyi örtmez. Koşuda sokulur, vuruşta tepki verir, topu izler, sonuçta yaklaşır. Tekrar iki açıdır: önce ayak hizası, sonra kale önü.
+* **Oyuncular (`oyuncu.js`):** Poz geçişleri `gec(sure)` ile kemik kemik karışır. Yedi sevinç: diz kayması, dans, coşku, uçak, kalp, ters takla, yumruk. Hangisinin çıkacağı tohumdan gelir, iki telefonda aynıdır.
+* **Ağ (`kale.js`):** Üç yüz tek ağda, tek çizim; yay adımı en çok 1/110 sn. Top değince dalga yayılır, durulunca uyur ve hiç yükleme yapmaz.
+* **Hava (`saha.js`):** Maçın tohumundan: açık gece (iki kat olası), gün batımı, yağmur, kar. Yalnız görüntüdür, topu etkilemez.
+* **Tribün:** Koşuda birlikte tempo tutar, golde dalga geçer, büyük bayraklar sallanır; projektörler golü atanın rengine döner, panolar GOOOL yazar, özel gollerde havai fişek atılır.
+* **Isınma:** `isit()` yüklerken bütün gizli parçaları (baraj, halkalar, eldiven, nişan) ve dev ekran kartlarını bir kez çizer. Bütün maç boyunca derlenen program 0, yeni doku 0.
+* **Ölçü (karma, 390 genişlik oranı):** 54–60 çizim, ≈62 bin üçgen, köşe yüklemesi ≈0 KB/kare. Yeni parça eklerken: taraf ağlarına `parca()` ile kat, iki yüzlü saydam malzemeye `forceSinglePass: true` ver (yoksa üçgenler her karede iki kez çizilir ve malzeme her karede yenilenir), oyun sırasında doku ya da malzeme oluşturma.
 
 ## Bot
 | | tepki (sn) | yön sapması | köşe tahmini | nişan titremesi |
