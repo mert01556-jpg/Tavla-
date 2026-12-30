@@ -24,11 +24,12 @@ const ramp = (p, v, d) => { const t = ac.currentTime; if (p.cancelAndHoldAtTime)
 
 function odaSesi(sr, sec = 1.3) { // yumuşak, tizi çabuk sönen oda
   const n = sr * sec | 0, b = [new Float32Array(n), new Float32Array(n)];
-  for (const d of b) { let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = .5 * Math.exp(-t * 3.2) + .07; lp += (Math.random() * 2 - 1 - lp) * k; d[i] = lp * Math.exp(-t * 5.6) * Math.min(1, t / .006); } }
+  const a = Math.exp(-3.2 / sr), z = Math.exp(-5.6 / sr); for (const d of b) { let lp = 0, k = .5, g = 1; for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * (k + .07); d[i] = lp * g * Math.min(1, i / sr / .006); k *= a; g *= z; } } // üstel sönüm çarpa çarpa: örnek başına iki exp yerine iki çarpma
   return b;
 }
 // Oda sesi açılışta, boş bir anda hesaplanır; ilk dokunuş beklemez
-let oda = null; (globalThis.requestIdleCallback || (f => setTimeout(f, 600)))(() => { oda ||= odaSesi(48000); }, { timeout: 2500 });
+const bosta = (f, timeout = 2500) => globalThis.requestIdleCallback ? requestIdleCallback(f, { timeout }) : setTimeout(f, 600);
+let oda = null; bosta(() => { oda ||= odaSesi(48000); });
 function impulse() { const sr = ac.sampleRate, d = sr === 48000 && oda || odaSesi(sr), b = ac.createBuffer(2, d[0].length, sr); d.forEach((x, i) => b.copyToChannel(x, i)); oda = null; return b; }
 function build() {
   ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -36,7 +37,7 @@ function build() {
   const post = ac.createGain(); post.gain.value = .74; // Chrome'un kendiliğinden eklediği telafi kazancını geri al
   master = ac.createGain(); master.connect(lim).connect(post).connect(ac.destination);
   musicBus = ac.createGain(); duckNode = ac.createGain(); musicBus.connect(duckNode).connect(master); sfxBus = ac.createGain(); sfxBus.connect(master);
-  verb = ac.createConvolver(); verb.buffer = impulse(); const wet = ac.createGain(); wet.gain.value = .9; verb.connect(wet).connect(sfxBus);
+  verb = ac.createConvolver(); bosta(() => { verb.buffer = impulse(); }); /* yankının hazırlığı (~30 ms) dokunuşu bekletmesin; o ana dek yankısız çalar */ const wet = ac.createGain(); wet.gain.value = .9; verb.connect(wet).connect(sfxBus);
   duckNode.gain.value = ducked; musicBus.gain.value = curve(vol.m); sfxBus.gain.value = curve(vol.s);
   ac.onstatechange = () => { if (running()) { readyRes(ac); if (hidden()) ac.suspend(); } };
   if (running()) readyRes(ac);

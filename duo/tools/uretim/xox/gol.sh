@@ -1,0 +1,1 @@
+S=/tmp/duo-uretim; cd $S/xox; nice -n 5 $S/venv/bin/python gol.py 1080 40 >/dev/null 2>&1; convert ../doku/gol.png -quality 82 -define webp:method=6 web/assets/games/xox/gol.webp; ls -la web/assets/games/xox; echo BITTI

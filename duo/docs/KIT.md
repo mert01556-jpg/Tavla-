@@ -6,6 +6,8 @@
 | `chibi.js` | Çiftin 3B karakterleri: kıyafet, ifade, animasyon, bakış, ikili pozlar, hologram |
 | `looks.js` | Hazır kombinler, saç/aksesuar listeleri ve fiyatları (ada mağazası) |
 | `fx.js` | 2B oyunlar için havuzlu parçacık katmanı |
+| `golge.js` | `shadowRange(mesh, bas, adet)`: gölge geçişinde aynı dizin tamponunun sonundaki seyrek üçgenler çizilir; ek tampon ya da çizim çağrısı yok |
+| `../core/util.js` `sigdir` | `sigdir(enCok, enAz, adim, koy, sigar)`: yazıyı kutusuna sığdırır; basamakları tek tek değil ikiye bölerek dener (20 basamak ≤ 5 düzen hesabı) |
 
 `chibi-parts.js`, `chibi-face.js`, `chibi-anim.js` iç modüllerdir; doğrudan içe aktarma. Hepsi dosya başında da belgelidir.
 
@@ -87,7 +89,8 @@ Ayaklar `y=0`, yüz `+Z`, boy ≈ 1,45 birim; yön için `group.rotation.y`. Kü
 **Seçme:** `stage.pick(x, y, can.group)` ucuz kutu testi kullanır. **Etiket:** `stage.label(el, () => can.headTop())`.
 **Işık:** hologram dışındakiler sahne ışığına bağlıdır; `HemisphereLight(…, 1.5) + sun(2–2.6)` iyi başlangıçtır. Kontur ışığı rengi: `createChibi({rim:'#ffb27a', rimPower:.7})`. Varsayılan olarak gölge düşürür, almaz (`receiveShadow:true` ile alır).
 
-Karakter başına 1 çizim çağrısı (+1 gölge), 8–12 bin üçgen, 21 kemik.
+Karakter başına 1 çizim çağrısı (+1 gölge), ~8 bin üçgen, 21 kemik. Gölge geçişi kendiliğinden ~1 bin üçgenlik seyrek dizini kullanır.
+**Küçük görünen karakter** (ekranda ~90 pikselden kısa): `createChibi({ …, lod: 1 })` → ~4 bin üçgen, aynı kemikler ve pozlar. Seyrek dizinler `assets/shared/chibi-seyrek.bin` (üretim: `tools/uretim/chibi-seyrek.mjs`); dosya yoksa tam model çizilir.
 
 ### Görünüm ve mağaza (`looks.js`)
 `OUTFITS.boy / .girl` (10'ar kombin: `{id, name, price, look}`), `HAIR_STYLES`, `ACCESSORIES`, `HAIRS`, `SKINS`, `EYES`, `lookFor(kind, kombinId, {hairStyle, hair, skin, eyes, accessory})`.

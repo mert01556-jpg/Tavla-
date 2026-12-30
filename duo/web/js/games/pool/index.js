@@ -146,7 +146,7 @@ function olustur(ctx) {
   const dizilisSes = () => { for (let i = 0; i < 4; i++) setTimeout(() => !olu && cal('tik', { vol: .25 + i * .06, pitch: .8 }), i * 60); };
   function vurusOyna(e, once, d, hizK) {
     return new Promise(res => {
-      const v = girdi(e, once.kir), t0 = vurusOncesi(once, e), r = vurus(t0, v, { kayit: true }); for (let n = 0; n < N; n++) { const a = r.son[n], b = d.toplar[n]; if (once.tip !== 'h' && !d.kir && a && b && n && Math.hypot(a.x - b.x, a.y - b.y) > .002 && !(n === 8 || n === 9)) kiyas++; }
+      const v = girdi(e, once.kir), t0 = vurusOncesi(once, e), r = mac.son?.i === once.i ? mac.son.r : vurus(t0, v, { kayit: true }); mac.son = null; for (let n = 0; n < N; n++) { const a = r.son[n], b = d.toplar[n]; if (once.tip !== 'h' && !d.kir && a && b && n && Math.hypot(a.x - b.x, a.y - b.y) > .002 && !(n === 8 || n === 9)) kiyas++; }
       S.tek(0, e.x, e.y); niy.x = e.x; niy.y = e.y; niy.c = v.c; niy.s = v.s; niy.a = v.a; niy.b = v.b; S.halka([]); hud.kontrol(false, false); hud.ipucu(null, ''); ip = null; const tb = S.yonler(), o = r.olay.slice(), son = r.kareN - 1; hud.durum(once.kir ? 'Açılış!' : '');
       // sinema anı: siyah (ya da 9, hüner hedefi) cebe giderken yavaşla ve yaklaş
       const ana = once.tip === '8' && sekizde(once) ? 8 : once.tip === '9' ? 9 : null; let sin = null; if (ana && hizK === 1) { const p = r.pot.find(x => x.n === ana), y = !p && r.olay.find(x => x.k === 'b' && x.i === ana && !x.burun); if (p) sin = { t: p.t, x: CEPLER[p.cep].x, y: CEPLER[p.cep].y }; else if (y) sin = { t: y.t, x: y.x, y: y.y }; } if (once.tip === 'h' && hizK === 1) { const p = r.pot.filter(x => NUMARALAR[once.num].h.some(h => h[0] === x.n)).pop(); if (p) sin = { t: p.t, x: CEPLER[p.cep].x, y: CEPLER[p.cep].y }; }

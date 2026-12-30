@@ -37,6 +37,7 @@ Araba `assets/games/race/car.glb` özgün modeldir, marka taşımaz. Kaynağı `
 - **Çevre nesneleri 24 metrelik dilimlerle** girer ve çıkar; karede en çok bir dilim, yalnız değişen örnek aralığı yüklenir. Kare başına yükleme 3–4 KB'tır, bütçeyi bozma.
 - **Renkli ve renksiz örnekli ağlar ayrı malzeme kullanır** (`prop`, `propC`; gövde ve teker de öyle). Tek malzeme iki türe hizmet ederse three her karede programı yeniden arar.
 - **Isıtma:** `world.isit` ve `act.isit` her havuzu `stage.warm()` sırasında görünür yapar; oyun içinde program derlenmez. Çok yarışlı maçta bütün pistlerin gökyüzü baştan kurulur, sıradaki pistin omurgası ve ufku kart açıkken `world.hazirla` ile küçük adımlarla hazırlanır.
+- **Sıradaki pist** sonuç kartı açıkken dilim dilim kurulur (`world.hazirla`); yavaş telefonda iş bitene dek kart en çok 5 sn daha kalır (`hzr`), öteki telefon hazır haberini bekler.
 - **Zaman:** adım değişkendir (kare başına bir, uzun karede bölünür), saat yumuşatılır, bütün yumuşatmalar `yak(k, dt)` ile üsteldir. 60, 90 ve 120 Hz'de aynı sürüş çıkar; sabit kare varsayımı ekleme.
 - **Yazı az tutulur.** Küçük kazançlar (kıl payı, drift, kestirme) yazı yerine nitro halkasını parlatır (`hud.kazan()`); aynı anda tek yazı görünür. Gösterge konumları `transform` ile, yalnız değişince yazılır.
 - `view.skor()` maç içindeki yarış sayısını kabuğa verir: pes edince sonuç ekranında görünür.

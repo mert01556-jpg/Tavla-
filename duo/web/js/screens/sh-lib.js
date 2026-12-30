@@ -12,8 +12,9 @@ import { gameById } from '../games/registry.js';
 import { botPicker } from './sh-duel.js';
 import { calm } from './sh-move.js';
 import { cagir, cagirYazisi } from './sh-bildirim.js';
+import { vakitKur } from './sh-vakit.js';
 
-export const GICON = { race: 'car', tavla: 'dices', hockey: 'zap', words: 'keyboard', pisti: 'layers', pool: 'target', okey: 'grid-2x2', penalty: 'award', wheel: 'refresh-cw', four: 'circle-check', battle: 'compass', quiz: 'lightbulb', draw: 'palette', names: 'list', detective: 'search', worlds: 'moon', birds: 'wand-sparkles', telepathy: 'heart-handshake', secrets: 'notebook-pen', island: 'tree-palm' };
+export const GICON = { race: 'car', golf: 'trophy', tavla: 'dices', hockey: 'zap', words: 'keyboard', pisti: 'layers', yedili: 'flame', pool: 'target', okey: 'grid-2x2', penalty: 'award', wheel: 'refresh-cw', four: 'circle-check', battle: 'compass', quiz: 'lightbulb', draw: 'palette', names: 'list', sonkat: 'moon-star', tassur: 'arrow-down', xox: 'x', detective: 'search', worlds: 'moon', birds: 'wand-sparkles', telepathy: 'heart-handshake', secrets: 'notebook-pen', island: 'tree-palm' };
 
 // ---------- bölümler ----------
 const cache = {};
@@ -96,7 +97,7 @@ export function setupParams(id, L) { const o = { ...(store.get('setup/' + id) ||
 /** “3 el • Orta” gibi kısa özet */
 export function setupText(id, L) { const p = setupParams(id, L); return (L?.setup?.options || []).map(x => x.items.find(i => i.v === p[x.key])?.t).filter(Boolean).slice(0, 2).join(' • '); }
 /** Hiç sormadan başlat: kapışmada son ayarlar, bölümlü oyunda sıradaki bölüm, adada ziyaret */
-export async function quickPlay(id) { const g = gameById(id); if (!g) return; if (g.hub) return runtime.play(id, 1, {}, { role: session.side }); const L = await loadLevels(id); return g.vs ? launch(id, 0, setupParams(id, L)) : launch(id, nextLevel(id, L)); }
+export async function quickPlay(id, vakit = '') { const g = gameById(id); if (!g) return; if (g.hub) return runtime.play(id, 1, {}, { role: session.side }); const L = await loadLevels(id); return g.vs ? launch(id, 0, vakitKur(vakit, id, L.setup, setupParams(id, L))) : launch(id, nextLevel(id, L)); }
 
 // ---------- son oynananlar ve favoriler ----------
 runtime.on('enter', d => { if (gameById(d.game)?.kind) local.set('recent', [d.game, ...(local.get('recent') || []).filter(x => x !== d.game)].slice(0, 6)); });

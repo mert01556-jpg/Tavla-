@@ -1,5 +1,5 @@
 // Kartın ön yüzü: soru, cevap (el yazısı / ses / damga), mühürler. Duruma göre baştan kurulur; animasyonlar 'fresh' bilgisiyle bir kez oynar.
-import { h } from '../../core/util.js';
+import { h, sigdir } from '../../core/util.js';
 import { icon } from '../../core/ui.js';
 import { TYPES } from './cards.js';
 import { other } from './logic.js';
@@ -25,7 +25,7 @@ export function drawFace(el, L, i, o = {}) {
   const top = el.querySelector('.scr')?.scrollTop || 0; el.style.setProperty('--tc', T.color); el.className = 'sd-front t-' + c.type; const kids = [h('i.sd-fr'), h('div.sd-hd', seal(c.type), h('div', h('b', T.name), h('span', L.plan.slots[i] !== 'q' ? 'İkiniz için' : `${L.name(P)} için`)), h('i.sd-dep', [1, 2, 3].map(n => h('i', { class: n <= c.depth ? 'on' : '' }))))];
   if (c.type === 'y') {
     const both = a.ch != null && b.ch != null, mine = L.rec(i, L.me).ch, side = k => h('button.sd-half', { class: ['k' + k, mine === k ? 'my' : '', both ? (a.ch === k || b.ch === k ? 'hit' : 'off') : mine != null && mine !== k ? 'off' : ''].join(' '), disabled: mine != null, onclick: e => o.on?.choose?.(k, e) }, h('span', L.opts(i, c)[k]), h('i.sd-who', ['A', 'B'].filter(r => (both || r === L.me) && L.rec(i, r).ch === k).map(r => { const s = seal(r, 42); s.classList.add('r' + r); if (fresh.has('ch' + r) || fresh.has('both')) s.classList.add('in'); return s; })));
-    kids.push(h('div.sd-yy', side(0), h('em', 'ya da'), side(1))); el.replaceChildren(...kids); for (const s of el.querySelectorAll('.sd-half span')) { let k = 24; const mx = s.parentElement.clientHeight - 22; s.style.fontSize = k + 'px'; while (k > 15 && (s.offsetHeight > mx || s.scrollWidth > s.clientWidth + 1)) s.style.fontSize = --k + 'px'; } return;
+    kids.push(h('div.sd-yy', side(0), h('em', 'ya da'), side(1))); el.replaceChildren(...kids); for (const s of el.querySelectorAll('.sd-half span')) { const mx = s.parentElement.clientHeight - 22; sigdir(24, 15, 1, k => { s.style.fontSize = k + 'px'; }, () => s.offsetHeight <= mx && s.scrollWidth <= s.clientWidth + 1); } return;
   }
   body.append(h('div.sd-qb', q)); let big = 29;
   if ('dtaci'.includes(c.type) && a.ans) {
@@ -50,7 +50,8 @@ function fitBody(body, q, big) {
   const hs = [...body.querySelectorAll('.sd-hand')], over = () => body.scrollHeight > body.clientHeight + 1 || q.scrollWidth > q.clientWidth + 1, B = e => e.classList.contains('rB') ? .8 : 1; let s = big, k = 27; q.style.overflowWrap = 'normal'; // uzun sözcük ortadan bölünmesin, yazı küçülsün
   const set = () => { q.style.fontSize = s + 'px'; for (const e of hs) e.style.fontSize = k * B(e) + 'px'; }; set();
   const yz = ['500 29px SdT', q.textContent]; if (!q.dataset.f && document.fonts && !document.fonts.check(...yz)) { q.dataset.f = 1; document.fonts.load(...yz).then(() => q.isConnected && fitBody(body, q, big)); } // el yazısı geç gelirse ölçü yeniden alınır
-  for (let n = 0; n < 40 && over(); n++) { if (k > 21 && hs.length && (k > s || s <= 16)) k--; else if (s > 15) s--; else if (k > 20 && hs.length) k--; else break; set(); } q.style.overflowWrap = q.scrollWidth > q.clientWidth + 1 ? '' : 'normal'; // bir pikselden az taşma da sözcüğü böldürmesin
+  if (over()) { const bs = []; for (let n = 0; n < 40; n++) { if (k > 21 && hs.length && (k > s || s <= 16)) k--; else if (s > 15) s--; else if (k > 20 && hs.length) k--; else break; bs.push([s, k]); } let a = 0, b = bs.length - 1; while (a < b) { const m = a + b >> 1; [s, k] = bs[m]; set(); if (over()) a = m + 1; else b = m; } if (bs.length) { [s, k] = bs[a]; set(); } } // basamaklar ikiye bölünerek aranır: 20 yerine 5 düzen hesabı
+  q.style.overflowWrap = q.scrollWidth > q.clientWidth + 1 ? '' : 'normal'; // bir pikselden az taşma da sözcüğü böldürmesin
 }
 function duelView(L, i, c, fresh) {
   const w = L.winner(i), a = L.rec(i, 'A').du, b = L.rec(i, 'B').du; let mid;

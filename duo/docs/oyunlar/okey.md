@@ -101,6 +101,10 @@ Partner künyesi ve süre halkası (sol üst), partnerin ıstakası (üst), isti
 
 El sonu panelinde kaybedene bir taş kalmışsa beklediği taşlar, istifte sıradaki taş onlardan biriyse “Sıradaki taş oydu!” yazar. Okey çekince sevinç yalnız çekenin ekranında ve sessizdir (yan yana oynayanlara ele vermez). Okeye ya da sahte okeye dokununca ne işe yaradığı söylenir (ilk üç kez).
 
+El sonu paneli kendi ıstakanı örter; sağ üstündeki **Masaya bak** düğmesi paneli indirir (elin ve açılan taşlar görünür), “Sonuca dön” geri getirir.
+
+**Çizim yükü:** masa 6 saniye kıpırdamazsa `masa.js` çizmeyi bırakır (`sessiz`); okey taşının parıltısı geçerken 30 fps, sedef takımda sürekli çizilir. Taşı, kamerayı ya da ışığı değiştiren her yeni iş `sessiz = 0` demeli.
+
 İlk iki elde taşlar dağıtılırken örnek taşlarla amaç kartı açılır; ilk çekiş ve atışlarda ok nereye dokunulacağını gösterir, sonra bir daha çıkmaz.
 
 ## Atışma

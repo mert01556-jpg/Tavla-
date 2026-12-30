@@ -1,4 +1,5 @@
 // 3B masa: fon, elli iki kart, gölge/parıltı, pozlar ve yumuşak hareket. Kural bilmez; “şu kart şuraya” der.
+// Başka kart oyunları da kullanır (yedili): `ozel` ile kendi destesini, zeminini ve kart üstü çizimini verir, bkz. createMasa.
 import { THREE, createStage, loadTexture } from '../../shared/gfx3d.js';
 import { clamp, damp, ease, hash } from '../../core/util.js';
 
@@ -14,14 +15,15 @@ const ISIK = `const vec3 L=vec3(0.,8.6,-1.2); uniform vec3 havuz; float pool(vec
 const KART_V = `attribute vec4 yer,yon,ka,kb,renk; varying vec2 u; varying vec3 n,w; varying vec4 vka,vkb,vr; vec3 dn(vec3 v){ return v+2.*cross(yon.xyz,cross(yon.xyz,v)+yon.w*v); }
 void main(){ vka=ka; vkb=kb; vr=renk; vec3 p=position,nn=vec3(0.,1.,0.); if(ka.x<0.){ u=vec2(p.x*2.,p.z/.7); p=vec3(u.x*kb.y,0.,u.y*kb.y); } else { u=vec2(p.x+.5,p.z/1.4+.5); p.y+=ka.y*(p.z*p.z-.2)-ka.z*p.x*p.x; nn=normalize(vec3(2.*ka.z*p.x,1.,-2.*ka.y*p.z)); }
  w=yer.xyz+dn(p*yer.w); n=dn(nn); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-const KART_F = `uniform sampler2D yuzler,yuzM,sirtlar,sirtM; uniform float sirt,zaman; varying vec2 u; varying vec3 n,w; varying vec4 vka,vkb,vr; ${ISIK}
+const KART_F = o => `uniform sampler2D yuzler,yuzM,sirtlar,sirtM; uniform float sirt,zaman; varying vec2 u; varying vec3 n,w; varying vec4 vka,vkb,vr; ${ISIK} ${o.bas || ''}
 float rr(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return min(max(q.x,q.y),0.)+length(max(q,0.))-r; }
 void main(){ float d=rr((u-.5)*vec2(1.,1.4),vec2(.5,.7),.062), aa=fwidth(d);
  if(vka.x<0.){ vec2 q=abs(u*vkb.y)-vec2(.5*vkb.w,.7)+.06; float g=min(max(q.x,q.y),0.)+length(max(q,0.))-.06, a=1.-smoothstep(-vkb.z*.75,vkb.z,g); a*=a*vr.a; if(a<.004) discard; gl_FragColor=vec4(vr.rgb,a); return; }
  if(vkb.y>.5 && d<-.17) discard; // üstündeki kart örtüyor: yalnız kenarı boya
  float a=1.-smoothstep(-aa,aa*.2,d); if(a<.01) discard;
- vec2 c=u, hucre=vec2(mod(vka.x,13.),floor(vka.x/13.)); bool on=gl_FrontFacing; vec3 N=normalize(n)*(on?1.:-1.); vec3 col; float au;
- if(on){ vec2 t=(hucre+c)*vec2(${CW}.,${CH}.)/vec2(${AT[0]}.,${AT[1]}.); col=texture2D(yuzler,t).rgb; au=texture2D(yuzM,t).r; } else { c.x=1.-c.x; vec2 t=vec2((sirt+c.x)/5.,c.y); col=texture2D(sirtlar,t).rgb; au=texture2D(sirtM,t).r; }
+ vec2 c=u, hucre; float no=floor(vka.x+.5); hucre.y=floor((no+.5)/13.); hucre.x=no-13.*hucre.y; // yuvarlama: 13/13'ü 0,9999 hesaplayan GPU'da as yanlış göze düşmesin
+ bool on=gl_FrontFacing; vec3 N=normalize(n)*(on?1.:-1.); vec3 col; float au;
+ if(on){ vec2 t=(hucre+c)*vec2(${CW}.,${CH}.)/vec2(${AT[0]}.,${AT[1]}.); col=texture2D(yuzler,t).rgb; au=texture2D(yuzM,t).r; ${o.yuz || ''} } else { c.x=1.-c.x; vec2 t=vec2((sirt+c.x)/5.,c.y); col=texture2D(sirtlar,t).rgb; au=texture2D(sirtM,t).r; }
  vec3 l=normalize(L-w), v=normalize(cameraPosition-w), h=normalize(l+v); float nl=max(dot(N,l),0.), nh=max(dot(N,h),0.), P=pool(w.xz);
  vec3 is=vec3(1.05,1.,.93)*(.56+.47*nl); col*=is*mix(P,1.,.45); col*=1.-.3*smoothstep(-.022,0.,d);
  col+=vec3(1.,.95,.85)*pow(nh,60.)*.09;
@@ -36,13 +38,15 @@ void main(){ vec3 d=w-cameraPosition; vec2 p=(cameraPosition+d*(-cameraPosition.
 const ALAN = ['x', 'y', 'z', 'eg', 'yaw', 'rul', 's', 'bz', 'bx'];
 export const poz = (x, y, z, o = {}) => ({ x, y, z, eg: 0, yaw: 0, rul: 0, s: 1, bz: 0, bx: 0, ...o });
 
-export function createMasa(ctx, { sirt = 'lale', ortu = 'yesil' } = {}) {
-  const stage = createStage(ctx, { fov: FOV, bloom: .5, threshold: 1.02, shadows: false, near: 1, far: 60, vignette: .12 }), { scene, camera } = stage;
+/** ozel (isteğe bağlı): { yuz, sirt, fon: doku yolları, sirtNo, uniforms, doku: {ad: yol} (ek dokular), glsl: {bas, yuz} (kart yüzüne ek boya: `col`, `c`, `hucre` hazır),
+ *  parilti: gölgelendiricideki altın bantlar, salin: ışığın kıpırtısı, uyku: hiçbir şey değişmiyorken çizme } */
+export function createMasa(ctx, { sirt = 'lale', ortu = 'yesil', ozel = null } = {}) {
+  const stage = createStage(ctx, { fov: FOV, bloom: .5, threshold: 1.02, shadows: false, near: 1, far: 60, vignette: .12, ...ozel?.sahne }), { scene, camera } = stage;
   camera.position.set(...CAM); camera.lookAt(...HED); camera.updateMatrixWorld();
-  const U = { zaman: { value: 0 }, havuz: { value: new THREE.Vector3(0, -.6, 1) }, yuzler: { value: null }, yuzM: { value: null }, sirtlar: { value: null }, sirtM: { value: null }, sirt: { value: Math.max(0, SIRTLAR.indexOf(sirt)) } };
+  const U = { zaman: { value: 0 }, havuz: { value: new THREE.Vector3(0, -.6, 1) }, yuzler: { value: null }, yuzM: { value: null }, sirtlar: { value: null }, sirtM: { value: null }, sirt: { value: ozel ? ozel.sirtNo || 0 : Math.max(0, SIRTLAR.indexOf(sirt)) }, ...ozel?.uniforms }, salin = ozel?.salin ?? 1;
   const taban = new THREE.PlaneGeometry(1, 1.4, 5, 9).rotateX(-PI / 2), geo = new THREE.InstancedBufferGeometry(), EN = 104, D = {}; geo.setIndex(taban.index); geo.setAttribute('position', taban.getAttribute('position'));
   for (const a of ['yer', 'yon', 'ka', 'kb', 'renk']) { const b = new THREE.InstancedBufferAttribute(new Float32Array(EN * 4), 4); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(a, b); D[a] = b; } geo.instanceCount = 0;
-  const ag = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: KART_V, fragmentShader: KART_F, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); ag.frustumCulled = false; ag.renderOrder = 1; scene.add(ag);
+  const ag = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: KART_V, fragmentShader: KART_F(ozel?.glsl || {}), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); ag.frustumCulled = false; ag.renderOrder = 1; scene.add(ag);
   // fon: bakış eksenine dik, kameranın 24 birim önünde; dikey görüşü tam doldurur
   const fonU = { t: { value: null }, dalga: { value: new THREE.Vector4(0, 0, 0, 0) }, dalga2: { value: new THREE.Vector4(0, 0, 0, 0) }, dr: { value: new THREE.Color('#ffce7a') }, havuz: U.havuz, zaman: U.zaman };
   const FD = 24, fh = 2 * FD * Math.tan(FOV * PI / 360) * 1.03, fon = new THREE.Mesh(new THREE.PlaneGeometry(fh * 1080 / 1688, fh), new THREE.ShaderMaterial({ uniforms: fonU, vertexShader: FON_V, fragmentShader: FON_F, depthTest: false, depthWrite: false }));
@@ -65,11 +69,11 @@ export function createMasa(ctx, { sirt = 'lale', ortu = 'yesil' } = {}) {
   const koy = (c, h) => { c.tw?.bit?.(); Object.assign(c.h, h); Object.assign(c.p, h); };
   function adim(c, dt) {
     const t = c.tw; if (t) { t.t += dt * hiz; if (t.t >= 0) { if (t.ilk) { t.ilk = false; if (t.sira != null) c.sira = t.sira; } const q = clamp(t.t / t.dur), e = t.ez(q); for (const a of ALAN) c.p[a] = t.f[a] + (c.h[a] - t.f[a]) * e; if (t.yay) c.p.y += Math.sin(q * PI) * t.yay; if (t.egil) c.p.bz = c.h.bz + Math.sin(q * PI) * t.egil; if (q >= 1) t.bit(); } }
-    else for (const a of ALAN) c.p[a] = damp(c.p[a], c.h[a], c.hiz, dt);
-    c.isik = damp(c.isik, c.isikH, 9, dt); c.karart = damp(c.karart, c.karartH, 9, dt); c.parla = damp(c.parla, 0, 2.6, dt);
+    else for (let i = 0; i < ALAN.length; i++) { const a = ALAN[i], d = c.h[a] - c.p[a]; if (d !== 0) c.p[a] = d < 1e-5 && d > -1e-5 ? c.h[a] : damp(c.p[a], c.h[a], c.hiz, dt); } // yerine oturan kart yazılmaz: 52 × 10 sayı boşuna ayrılmasın
+    if (c.isik !== c.isikH) c.isik = Math.abs(c.isik - c.isikH) < 1e-4 ? c.isikH : damp(c.isik, c.isikH, 9, dt); if (c.karart !== c.karartH) c.karart = Math.abs(c.karart - c.karartH) < 1e-4 ? c.karartH : damp(c.karart, c.karartH, 9, dt); if (c.parla) c.parla = c.parla < 1e-4 ? 0 : damp(c.parla, 0, 2.6, dt);
   }
-  const sirali = kartlar.slice(), gq = new THREE.Quaternion(), kq = new THREE.Quaternion(); let nE = 0;
-  const yaz4 = (a, i, x, y, z, w) => { const b = D[a].array; i *= 4; b[i] = x; b[i + 1] = y; b[i + 2] = z; b[i + 3] = w; };
+  const sirali = kartlar.slice(), gq = new THREE.Quaternion(), kq = new THREE.Quaternion(), AL = Object.keys(D).map(a => D[a]); let nE = 0, eskiE = 0, oynadi = true, zorla = 0;
+  const fark = (a, b) => a - b > 2e-4 || b - a > 2e-4, yaz4 = (a, i, x, y, z, w) => { const b = D[a].array; i *= 4; if (!oynadi && (fark(b[i], x) || fark(b[i + 1], y) || fark(b[i + 2], z) || fark(b[i + 3], w))) oynadi = true; b[i] = x; b[i + 1] = y; b[i + 2] = z; b[i + 3] = w; };
   /** Desteye oturmuş, üstündeki kartın tam altında kalan kart mı? */
   const ortulu = (c, u) => !!u && !c.tw && !u.tw && !c.elde && !u.elde && !c.tut && !u.tut && c.p.s === u.p.s && Math.abs(c.p.eg) < .01 && Math.abs(u.p.eg) < .01 && u.p.y > c.p.y && u.p.y - c.p.y < .05 && Math.abs(c.p.x - u.p.x) < .1 && Math.abs(c.p.z - u.p.z) < .1 && Math.abs(Math.sin(c.p.yaw - u.p.yaw)) < .17 && Math.abs(Math.sin(u.p.rul)) < .01;
   function ciz(c, T, ust) {
@@ -84,16 +88,19 @@ export function createMasa(ctx, { sirt = 'lale', ortu = 'yesil' } = {}) {
   }
 
   // ---------- kamera, ışık, dalga ----------
-  let hiz = 1, itis = 0, itisH = 0, dal = [{ t: 9, g: 0 }, { t: 9, g: 0 }], hv = { x: 0, z: -.6, g: 1 }, hvH = { x: 0, z: -.6, g: 1 }, saat = 0; const zam = new Set();
+  let hiz = 1, itis = 0, itisH = 0, dal = [{ t: 9, g: 0 }, { t: 9, g: 0 }], hv = { x: 0, z: -.6, g: 1 }, hvH = { x: 0, z: -.6, g: 1 }, saat = 0, sarT = 0; const zam = new Set();
   const bak = new THREE.Vector3(...HED), kon = new THREE.Vector3(...CAM);
   function kare(dt) {
-    saat += dt; U.zaman.value = saat % 600; for (const z of [...zam]) { z.t -= dt * hiz; if (z.t <= 0) { zam.delete(z); z.f(); } }
-    for (const c of kartlar) adim(c, dt);
+    saat += dt; U.zaman.value = saat % 600; for (const z of zam) { z.t -= dt * hiz; if (z.t <= 0) { zam.delete(z); z.f(); } }
+    for (let i = 0; i < 52; i++) adim(kartlar[i], dt);
     for (let i = 1; i < 52; i++) { const c = sirali[i]; let j = i - 1; while (j >= 0 && sirali[j].sira > c.sira) { sirali[j + 1] = sirali[j]; j--; } sirali[j + 1] = c; }
-    nE = 0; for (let i = 0; i < 52; i++) ciz(sirali[i], saat, sirali[i + 1]); geo.instanceCount = nE; for (const a in D) { D[a].clearUpdateRanges(); D[a].addUpdateRange(0, nE * 4); D[a].needsUpdate = true; }
+    nE = 0; for (let i = 0; i < 52; i++) ciz(sirali[i], saat, sirali[i + 1]); if (nE !== eskiE) oynadi = true; eskiE = nE;
     itis = damp(itis, itisH, itisH > itis ? 14 : 5, dt); camera.position.copy(kon).lerp(t2.set(MERKEZ.x, 0, MERKEZ.z), itis * .16); camera.lookAt(bak);
-    for (const a of ['x', 'z', 'g']) hv[a] = damp(hv[a], hvH[a], 2.6, dt); U.havuz.value.set(hv.x + Math.sin(saat * .55) * .22, hv.z + Math.sin(saat * .4 + 1) * .14, hv.g);
-    dal.forEach((d, i) => { d.t += dt; const v = i ? fonU.dalga2.value : fonU.dalga.value; v.set(d.x || 0, d.z || 0, d.t * 7.5, d.g * Math.max(0, 1 - d.t / .85)); }); stage.render(dt);
+    const p = U.havuz.value, px = p.x, pz = p.y, pg = p.z; hv.x = damp(hv.x, hvH.x, 2.6, dt); hv.z = damp(hv.z, hvH.z, 2.6, dt); hv.g = damp(hv.g, hvH.g, 2.6, dt); p.set(hv.x + Math.sin(saat * .55) * .22 * salin, hv.z + Math.sin(saat * .4 + 1) * .14 * salin, hv.g);
+    let dg = false; for (let i = 0; i < 2; i++) { const d = dal[i], v = i ? fonU.dalga2.value : fonU.dalga.value; d.t += dt; const g = d.g * Math.max(0, 1 - d.t / .85); if (g > 0 || v.w > 0) dg = true; v.set(d.x || 0, d.z || 0, d.t * 7.5, g); }
+    const ek = api.ekKare?.(dt); // ek katman (yedili: tebeşir) her karede bir kez; kıpırdadıysa true döner
+    if (ozel?.uyku) { sarT -= dt; zorla += dt; if (!oynadi && !dg && !ek && sarT < 0 && itis < .002 && zorla < .5 && Math.abs(p.x - px) + Math.abs(p.y - pz) + Math.abs(p.z - pg) < 4e-4) { api.bos++; return; } zorla = 0; }
+    if (oynadi || !ozel?.uyku) { geo.instanceCount = nE; for (let i = 0; i < AL.length; i++) { const b = AL[i]; b.clearUpdateRanges(); b.addUpdateRange(0, nE * 4); b.needsUpdate = true; } } oynadi = false; stage.render(dt);
   }
   // ---------- ekran ↔ dünya ----------
   /** Ekrandaki (px,py) noktasından kameraya `u` uzaklığında dünya noktası */
@@ -109,7 +116,12 @@ export function createMasa(ctx, { sirt = 'lale', ortu = 'yesil' } = {}) {
 
   const api = {
     stage, kartlar, EGIM, git, koy, kare, nokta, uzak, yariEn, ekran, masada, poz,
+    /** Uyku açıkken çizilmeden geçen kare sayısı */ bos: 0,
     async preload() {
+      if (ozel) {
+        const ek = Object.keys(ozel.doku || {}), siyah = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); siyah.needsUpdate = true; const [a, c, e, ...l] = await Promise.all([loadTexture(ozel.yuz, { flipY: false, aniso: 8 }), loadTexture(ozel.sirt, { flipY: false, aniso: 8 }), loadTexture(ozel.fon), ...ek.map(k => loadTexture(ozel.doku[k], { flipY: false, aniso: 4 }))]);
+        U.yuzler.value = a; U.yuzM.value = U.sirtM.value = siyah; U.sirtlar.value = c; fonU.t.value = e; ek.forEach((k, i) => { U[k].value = l[i]; }); await stage.warm(); return;
+      }
       const [a, b, c, d, e] = await Promise.all([loadTexture(V + 'deste.webp', { flipY: false, aniso: 8 }), loadTexture(V + 'deste-altin.webp', { flipY: false, srgb: false }), loadTexture(V + 'sirt.webp', { flipY: false, aniso: 8 }), loadTexture(V + 'sirt-altin.webp', { flipY: false, srgb: false }), loadTexture(V + `masa-${ORTULER.includes(ortu) ? ortu : 'yesil'}.webp`)]);
       U.yuzler.value = a; U.yuzM.value = b; U.sirtlar.value = c; U.sirtM.value = d; fonU.t.value = e; await stage.warm();
     },
@@ -119,7 +131,7 @@ export function createMasa(ctx, { sirt = 'lale', ortu = 'yesil' } = {}) {
     vurus(g) { itis = Math.min(1.4, itis + g); },
     /** Örtüde halka dalga */ dalga(x, z, g = 1, renk = '#ffce7a') { const d = dal.shift(); Object.assign(d, { x, z, g, t: 0 }); dal.push(d); fonU.dr.value.set(renk); },
     /** Işık havuzu: sıra kimdeyse ona doğru kayar */ isik(x, z, g = 1) { hvH = { x, z, g }; },
-    sar(g, s) { stage.shake(g, s); }, dispose() { zam.clear(); taban.dispose(); stage.dispose(); },
+    sar(g, s) { sarT = (s || .4) + .4; stage.shake(g, s); }, /** Bir sonraki kareyi mutlaka çiz */ uyan() { zorla = 9; }, dispose() { zam.clear(); taban.dispose(); stage.dispose(); },
   };
   return api;
 }

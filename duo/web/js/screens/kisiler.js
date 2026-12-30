@@ -77,7 +77,7 @@ export async function mount(el, params, app) {
       acik && h('span.ks-ac', 'Açık'), ibtn('sliders-horizontal', () => kisiSheet(e.id, ciz), { aria: `${kisiAdi(e)}: ayrıntılar` }));
   };
   let tm; const ciz = () => list.replaceChildren(...defterler.liste.map(kart)), sonra = () => { tm ||= setTimeout(() => { tm = 0; ciz(); }, 120); };
-  sc.append(h('p.dim.ks-a', 'Her kişinin defteri ayrıdır. Sohbetiniz, anılarınız, puanlarınız ve adanız yalnız o kişiyle ortaktır, başkasına gitmez.'), list, btn('Kişi ekle', kisiEkle, { cls: 'primary block', ic: 'plus' }), h('p.ks-n', icon('bell', 18), 'Telefonun aynı anda bir kişiyle bağlanır. Başka defterdeki biri DUO’yu açınca sana haber veririz.'));
+  sc.append(h('p.dim.ks-a', 'Her kişinin defteri ayrıdır. Sohbetiniz, anılarınız, puanlarınız ve adanız yalnız o kişiyle ortaktır, başkasına gitmez.'), list, btn('Kişi ekle', kisiEkle, { cls: 'primary block', ic: 'plus' }), h('p.ks-n', icon('bell', 18), 'Telefonun aynı anda bir kişiyle bağlanır. Başka defterdeki biri DUO’yu açınca ya da seni oyuna çağırınca haberin olur.'));
   el.append(sc, h('div.topbar.ks-top', ibtn('chevron-left', () => app.back(), { aria: 'Geri', sfx: 'back' }), h('h2', 'Kişiler'))); ciz();
   stop.push(session.on('status', sonra), session.on('partner', sonra), session.on('defter', sonra), session.on('blob', sonra), defterler.on('liste', sonra), zil.on('degisti', sonra), () => clearTimeout(tm)); return () => stop.forEach(f => f());
 }

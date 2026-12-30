@@ -1,0 +1,4 @@
+import { createRequire } from 'module'; const req = createRequire('/tmp/duo-uretim/npm/node_modules/x.js');
+const { NodeIO } = await import(req.resolve('@gltf-transform/core')); const { ALL_EXTENSIONS } = await import(req.resolve('@gltf-transform/extensions')); const F = await import(req.resolve('@gltf-transform/functions')); const { MeshoptEncoder, MeshoptDecoder } = await import(req.resolve('meshoptimizer'));
+await MeshoptEncoder.ready; await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const d = await io.read(process.argv[2]); await d.transform(F.weld(), F.dedup(), F.prune({ keepAttributes: true }), F.quantize({ quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 8 }), F.meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeTexcoord: 14 })); await io.write(process.argv[3], d);

@@ -1,0 +1,9 @@
+// Kuralları tarayıcısız sınar: iki sahte telefon, 3 kip, yüzlerce maç; günlükten kurulan durumlar eşit mi, maç bitiyor mu, eşitlik/devir dağılımı.  node mac-sina.mjs [maç]
+globalThis.document ??= { baseURI: 'http://x/' }; const { Mac, kur, coz } = await import('../mac.js'); const { sahne, park, isle, toplamVurus } = await import('../kural.js'); const { Zeka } = await import('../zeka.js');
+const N = +process.argv[2] || 20; let say = { devir: 0, altin: 0, delik: 0, mac: 0, olay: 0, fark: 0 };
+for (const duzen of ['sira', 'birden', 'tek']) for (let m = 0; m < N; m++) {
+  const d = {}, dn = new Set(); let t = 0; const shared = { get: k => d[k], set(k, v) { d[k] = JSON.parse(JSON.stringify(v)); for (const f of dn) f(k); }, on: (_, f) => (dn.add(f), () => dn.delete(f)) }, ctx = r => ({ role: r, params: { delik: [3, 6, 9][m % 3], duzen, dunya: 'karisik' }, seed: 'm' + m, shared, time: () => t, onCleanup() {} });
+  const M = [new Mac(ctx('A')), new Mac(ctx('B'))]; M.forEach(x => x.basla()); let g = 0;
+  while (M[0].D.evre !== 'bitti' && g++ < 400) { t = Math.max(t, M[0].D.at) + 2.5; if (M[0].D.evre === 'arasi') { M[0].sonraki(); continue; } for (const x of M) if (x.benimSira) { const z = new Zeka(x, { zor: ['kolay', 'orta', 'zor'][(m + x.ben) % 3], rnd: Math.random }); while (!z.adim(50)); const v = z.sonuc(t); const e = x.vur(v, v.z); if (e?.k === 'v') { const onceki = isle; say.olay++; } } }
+  if (JSON.stringify(M[0].D) !== JSON.stringify(M[1].D)) say.fark++; const D = M[0].D; if (D.evre !== 'bitti') console.log('BİTMEDİ', duzen, m, D.evre, D.no, D.i); say.mac++; say.delik += D.delikler.length; say.devir += D.kart.filter(k => k.w == null).length; say.altin += D.kart.filter(k => k.altin).length; if (m < 3) console.log(duzen, D.delikler.length, 'delik', D.puan.join('–'), 'olay', D.i, 'sn', Math.round(t), D.kart.map(k => k.altin ? `altın ${k.v}` : k.v.join(':')).join('  '));
+} console.log(say);

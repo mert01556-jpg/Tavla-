@@ -179,13 +179,13 @@ class Voice extends Emitter {
   // ---------- yan yana mısınız? ----------
   /** İki belirti: (1) iki telefonda aynı frekansta kilitlenen uğultu, (2) mikrofonumun partnerin gönderdiği sesi sürekli aynı biçimde duyması */
   _echo(a, r) {
-    if (!this.enabled || !this.partnerOn || this.users) { this._ev = null; return; } const t = this._lt, E = this._ev ||= { t: 0, m: [], r: [], h: 0, c: 0, chk: t };
+    if (!this.enabled || !this.partnerOn || this.users) { this._ev = null; return; } const t = this._lt, E = this._ev ||= { t: 0, m: new Float64Array(140), r: new Float64Array(140), n: 0, h: 0, c: 0, a: .1, b: .1, chk: t };
     const peak = w => { let k = 0, s = 0; for (let i = 6; i < 128; i++) { s += w[i]; if (w[i] > w[k]) k = i; } return w[k] > 205 && w[k] - s / 122 > 75 && a > .12 && r > .12 ? k : -1; }, p1 = peak(this.wave), p2 = peak(this.remoteWave);
     if (p1 > 0 && Math.abs(p1 - p2) <= 1) { E.h ||= t; if (t - E.h > 1600) { E.h = 0; this._soft = t + 6000; this._out(); return this._near('howl'); } } else if (E.h && t - (E.hl || 0) > 250) E.h = 0; if (p1 > 0 && Math.abs(p1 - p2) <= 1) E.hl = t;
     // Yan yanayken iki mikrofon da ikinizi duyar: benim duyduğum her şey 0,1–1 sn sonra partnerden de gelir. Ses düzeyleri değil biçimi (log) kıyaslanır.
     // Uzaktayken kötü yankı önleme bunu taklit edemesin: kendi hoparlörümün sızıntısı ters yönde gecikir, partnerinki belirgin kısık döner (kazanç koşulu).
-    E.a = Math.max(E.a || 0, a); E.b = Math.max(E.b || 0, r); if (t - E.t < 50) return; E.t = t; const lg = x => Math.log(Math.max(x, .015) / .015); E.m.push(lg(E.a)); E.r.push(lg(E.b)); E.a = E.b = 0;
-    if (E.m.length > 140) { E.m.shift(); E.r.shift(); } if (E.m.length < 100 || t - E.chk < 1000) return; E.chk = t; const M = E.m, R = E.r, n = M.length; let best = 0, gain = 0, lag = 0;
+    E.a = Math.max(E.a || 0, a); E.b = Math.max(E.b || 0, r); if (t - E.t < 50) return; E.t = t; const lg = x => Math.log(Math.max(x, .015) / .015); if (E.n > 139) { E.m.copyWithin(0, 1); E.r.copyWithin(0, 1); E.n = 139; } E.m[E.n] = lg(E.a); E.r[E.n++] = lg(E.b); E.a = E.b = 0;
+    if (E.n < 100 || t - E.chk < 1000) return; E.chk = t; const M = E.m, R = E.r, n = E.n; let best = 0, gain = 0, lag = 0;
     for (let L = 2; L <= 20; L++) {
       const k = n - L; let x = 0, y = 0, xx = 0, yy = 0, xy = 0, g = 0, gn = 0; for (let i = 0; i < k; i++) { const u = M[i], w = R[i + L]; x += u; y += w; xx += u * u; yy += w * w; xy += u * w; if (u > 1.9) { g += w - u; gn++; } }
       const va = xx / k - (x / k) ** 2, vb = yy / k - (y / k) ** 2; if (va < .2 || vb < .2 || gn < 12) continue; const c = (xy / k - x * y / k / k) / Math.sqrt(va * vb); if (c > best) { best = c; gain = g / gn; lag = L; }

@@ -65,24 +65,25 @@ export class Cizgi {
 }
 
 // ---------- kova ----------
-let sisA = null; // yeniden kullanılan ara tampon
-/** İkili maskeyi (0/1) iki piksel genişlet. Dört pikseli bir arada işler; genişlik 4'ün katı (PW = 800). r = 4 için iki kez uygulanır. */
-function sis(m, w, h, r) {
-  const q = new Uint8Array(w * h), M = new Uint32Array(m.buffer), Q = new Uint32Array(q.buffer), n = w >> 2; if (sisA?.length !== M.length) sisA = new Uint32Array(M.length); const o = sisA;
-  for (let y = 0, i = 0; y < h; y++) { let p = 0, v = M[i]; for (let x = 0; x < n; x++, i++) { const s = x + 1 < n ? M[i + 1] : 0; o[i] = v | v << 8 | v << 16 | v >>> 8 | v >>> 16 | p >>> 24 | p >>> 16 | s << 24 | s << 16; p = v; v = s; } }
-  for (let y = 0, i = 0; y < h; y++) { const a = y > 0 ? n : 0, b = y > 1 ? 2 * n : a, c = y < h - 1 ? n : 0, d = y < h - 2 ? 2 * n : c; for (let x = 0; x < n; x++, i++) Q[i] = o[i] | o[i - a] | o[i - b] | o[i + c] | o[i + d]; }
-  return r > 2 ? sis(q, w, h, r - 2) : q;
+let bel = null; // yeniden kullanılan ara tamponlar: her dökmede 3,5 MB çöp doğmasın
+const tampon = () => bel ||= Array.from({ length: 5 }, () => new Uint8Array(PW * PH));
+/** İkili maskeyi (0/1) iki piksel genişlet: m → q, ara: o; yalnız y0..y1 satırları doğrudur. Dört pikseli bir arada işler; genişlik 4'ün katı (PW = 800). */
+function sis(m, q, o, h, y0 = 0, y1 = h - 1) {
+  const n = PW >> 2, M = new Uint32Array(m.buffer), Q = new Uint32Array(q.buffer), O = new Uint32Array(o.buffer), a0 = Math.max(0, y0 - 2), a1 = Math.min(h - 1, y1 + 2);
+  for (let y = a0, i = a0 * n; y <= a1; y++) { let p = 0, v = M[i]; for (let x = 1; x < n; x++, i++) { const s = M[i + 1]; O[i] = (v | s | p) === 0 ? 0 : v | v << 8 | v << 16 | v >>> 8 | v >>> 16 | p >>> 24 | p >>> 16 | s << 24 | s << 16; p = v; v = s; } O[i++] = v | v << 8 | v << 16 | v >>> 8 | v >>> 16 | p >>> 24 | p >>> 16; }
+  for (let y = y0, i = y0 * n; y <= y1; y++) { const a = y > 0 ? n : 0, b = y > 1 ? 2 * n : a, c = y < h - 1 ? n : 0, d = y < h - 2 ? 2 * n : c; for (let x = 0; x < n; x++, i++) Q[i] = O[i] | O[i - a] | O[i - b] | O[i + c] | O[i + d]; }
 }
 export function kovaDok(g, px, py, renk) {
-  const w = PW, h = PH, X = lim(Math.round(px * OLC), 0, w - 1), Y = lim(Math.round(py * OLC), 0, h - 1), im = g.getImageData(0, 0, w, h), d = im.data, u = new Uint32Array(d.buffer), i0 = (Y * w + X) * 4, sr = d[i0], sg = d[i0 + 1], sb = d[i0 + 2], sa = d[i0 + 3], bos = sa < 90, [r, gg, b] = rgb(renk), engel = new Uint8Array(w * h), us = u[Y * w + X];
-  for (let i = 0, k = 0; i < engel.length; i++, k += 4) if (u[i] !== us) engel[i] = bos ? d[k + 3] >= 90 : d[k + 3] < 90 || Math.abs(d[k] - sr) + Math.abs(d[k + 1] - sg) + Math.abs(d[k + 2] - sb) > 84;
+  const w = PW, h = PH, N = w * h, X = lim(Math.round(px * OLC), 0, w - 1), Y = lim(Math.round(py * OLC), 0, h - 1), im = g.getImageData(0, 0, w, h), d = im.data, u = new Uint32Array(d.buffer), us = u[Y * w + X], sr = us & 255, sg = us >>> 8 & 255, sb = us >>> 16 & 255, [r, gg, b] = rgb(renk), [engel, sisli, ara, dol, gen] = tampon();
+  if (us >>> 24 < 90) for (let i = 0; i < N; i++) engel[i] = u[i] >>> 24 >= 90 ? 1 : 0; else for (let i = 0; i < N; i++) { const v = u[i]; engel[i] = v === us ? 0 : v >>> 24 < 90 || Math.abs((v & 255) - sr) + Math.abs((v >>> 8 & 255) - sg) + Math.abs((v >>> 16 & 255) - sb) > 84 ? 1 : 0; }
   // küçük boşluklardan sızmasın: engeli iki piksel kalınlaştır; tohum engelin içinde kalırsa olduğu gibi doldur
-  let e = sis(engel, w, h, 2), pay = 4; if (e[Y * w + X]) { e = engel; pay = 2; }
-  const dol = new Uint8Array(w * h), yig = [X, Y]; let say = 0;
-  while (yig.length) { const y = yig.pop(); let x = yig.pop(); const t = y * w; if (dol[t + x] || e[t + x]) continue; while (x > 0 && !e[t + x - 1] && !dol[t + x - 1]) x--; let ust = false, alt = false; for (; x < w && !e[t + x] && !dol[t + x]; x++) { dol[t + x] = 1; say++; if (y > 0) { const v = !e[t - w + x] && !dol[t - w + x]; if (v && !ust) yig.push(x, y - 1); ust = v; } if (y < h - 1) { const v = !e[t + w + x] && !dol[t + w + x]; if (v && !alt) yig.push(x, y + 1); alt = v; } } }
-  if (say < 3) return false; const gen = sis(dol, w, h, pay), tam = (255 << 24 | b << 16 | gg << 8 | r) >>> 0;
-  for (let i = 0; i < gen.length; i++) if (gen[i]) { if (dol[i] || !engel[i]) u[i] = tam; else { const k = i * 4, a = d[k + 3] / 255; if (a < 1) { d[k] = d[k] * a + r * (1 - a); d[k + 1] = d[k + 1] * a + gg * (1 - a); d[k + 2] = d[k + 2] * a + b * (1 - a); d[k + 3] = 255; } } }
-  g.putImageData(im, 0, 0); return true;
+  let e = sisli, pay = 4; sis(engel, sisli, ara, h); if (e[Y * w + X]) { e = engel; pay = 2; }
+  // dolan piksel e içinde de işaretlenir (2): sorgu tek diziden; engel sonda ayrıca okunduğu için o durumda kopya kullanılır
+  if (e === engel) { ara.set(engel); e = ara; } dol.fill(0); const yig = [X, Y]; let say = 0, ya = Y, yb = Y, xa = X, xb = X;
+  while (yig.length) { const y = yig.pop(); let x = yig.pop(); const t = y * w; if (e[t + x]) continue; while (x > 0 && !e[t + x - 1]) x--; let ust = false, alt = false; const x0 = x, yu = y > 0, yd = y < h - 1; for (let q = t + x; x < w && !e[q]; x++, q++) { if (yu) { const v = !e[q - w]; if (v && !ust) yig.push(x, y - 1); ust = v; } if (yd) { const v = !e[q + w]; if (v && !alt) yig.push(x, y + 1); alt = v; } } e.fill(2, t + x0, t + x); dol.fill(1, t + x0, t + x); say += x - x0; if (y < ya) ya = y; if (y > yb) yb = y; if (x0 < xa) xa = x0; if (x - 1 > xb) xb = x - 1; }
+  if (say < 3) return false; ya = Math.max(0, ya - pay); yb = Math.min(h - 1, yb + pay); xa = Math.max(0, xa - pay); xb = Math.min(w - 1, xb + pay); if (pay > 2) { sis(dol, sisli, ara, h, Math.max(0, ya - 2), Math.min(h - 1, yb + 2)); sis(sisli, gen, ara, h, ya, yb); } else sis(dol, gen, ara, h, ya, yb); const tam = (255 << 24 | b << 16 | gg << 8 | r) >>> 0;
+  for (let y = ya; y <= yb; y++) for (let i = y * w + xa, s = y * w + xb; i <= s; i++) if (gen[i]) { if (dol[i] || !engel[i]) u[i] = tam; else { const k = i * 4, a = d[k + 3] / 255; if (a < 1) { d[k] = d[k] * a + r * (1 - a); d[k + 1] = d[k + 1] * a + gg * (1 - a); d[k + 2] = d[k + 2] * a + b * (1 - a); d[k + 3] = 255; } } }
+  g.putImageData(im, 0, 0, xa, ya, xb - xa + 1, yb - ya + 1); return true;
 }
 
 /** İşlem dizisinden görünen işlemler: geri alınanlar ve silinmeden öncekiler ayıklanır */
@@ -120,7 +121,7 @@ export class Tekrar {
 // ---------- kâğıtlar ----------
 const kagitBel = new Map();
 /** Oyundan çıkarken büyük tuvalleri bırak (kâğıt başına 2,8 MB) */
-export function bellekBirak() { for (const c of kagitBel.values()) c.width = c.height = 0; kagitBel.clear(); desen.clear(); sisA = null; }
+export function bellekBirak() { for (const c of kagitBel.values()) c.width = c.height = 0; kagitBel.clear(); desen.clear(); bel = null; }
 export function kagitCiz(tema, w = PW, h = PH) {
   const key = tema + w; let c = kagitBel.get(key); if (c) return c; c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), R = tohum(tema.length * 31 + 5), zem = KAGIT.find(k => k.v === tema)?.z || '#fdf8ec', k = w / PW; g.fillStyle = zem; g.fillRect(0, 0, w, h);
   if (tema === 'kareli') { g.strokeStyle = 'rgba(88,140,230,.23)'; g.lineWidth = 1.2 * k; for (let i = 40 * k; i < w; i += 40 * k) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); } for (let i = 40 * k; i < h; i += 40 * k) { g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.strokeStyle = 'rgba(240,90,120,.4)'; g.beginPath(); g.moveTo(82 * k, 0); g.lineTo(82 * k, h); g.stroke(); }
@@ -132,4 +133,8 @@ export function kagitCiz(tema, w = PW, h = PH) {
   const v = g.createRadialGradient(w / 2, h * .45, h * .3, w / 2, h / 2, h * .78); v.addColorStop(0, 'rgba(255,255,255,.05)'); v.addColorStop(1, koyu ? 'rgba(0,0,20,.35)' : 'rgba(120,80,60,.12)'); g.fillStyle = v; g.fillRect(0, 0, w, h); kagitBel.set(key, c); return c;
 }
 /** Çizimin tamamını kâğıdıyla tek tuvale bas */
-export function resim(ops, kagit, w = PW) { const h = Math.round(w * H / W), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), [t, tg] = tuvalYap(true); for (const o of ops) opCiz(tg, o, kagit); g.drawImage(kagitCiz(kagit), 0, 0, w, h); g.drawImage(t, 0, 0, w, h); t.width = t.height = 0; return c; }
+/** Bitmiş resim. Kâğıtlı tuval hemen döner, çizgiler 6 ms'lik dilimlerle dolar; c.bitti: Promise (hepsi çizilince) */
+export function resim(ops, kagit, w = PW) {
+  const h = Math.round(w * H / W), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(kagitCiz(kagit), 0, 0, w, h); const [t, tg] = tuvalYap(true);
+  c.bitti = (async () => { let s = performance.now(); for (const o of ops) { if (performance.now() - s > 6) { await new Promise(r => setTimeout(r, 4)); s = performance.now(); } opCiz(tg, o, kagit); } g.drawImage(t, 0, 0, w, h); t.width = t.height = 0; return c; })(); return c;
+}

@@ -23,6 +23,7 @@ Ekrandan çağırmak için: `cagir({ game, level, params })` (`sh-bildirim.js`).
 3. Bildirime dokunan doğru defterde açılır, "geliyorum" haberi gider, bağlantı kurulunca oyun iki telefonda birden başlar.
 4. Geri alma, "Şimdi değil", süre dolması ve bağlantı kurulması bildirimi ve saklananı kaldırır. Geç kalan davet "kaçan çağrı" olur.
 5. Uygulama öndeyken servis bağlantısını kapatır, iletileri sayfa karşılar. Aynı haber iki kez çıkmaz (son 80 kimlik hatırlanır).
+6. Açık olmayan bir defterdeki kişiden gelen davet, uygulama öndeyken de gerçek davet kartıdır (“Şimdi değil” / “Kabul et”): kabul edince o deftere geçilir ve oyun açılır. Oyun ortasında kart açılmaz, küçük bir haber düşer, kart oyundan sonra gelir. Çağırana yalnız “bildirim gitti” denir; başka biriyle olduğun söylenmez.
 
 ## Biçim
 

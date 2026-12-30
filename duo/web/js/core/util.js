@@ -70,3 +70,5 @@ export function ek(ad, tur) {
   const s = { in: (sesli ? 'n' : '') + dar + 'n', i: (sesli ? 'y' : '') + dar, e: (sesli ? 'y' : '') + ae, le: (sesli ? 'y' : '') + 'l' + ae, de: (sert ? 't' : 'd') + ae, den: (sert ? 't' : 'd') + ae + 'n' }[tur];
   return ad + '’' + s;
 }
+/** Yazıyı kutusuna sığdır: enÇok'tan enAz'a inen basamaklardan ilk sığanı ikiye bölerek bulur (20 basamak ≤ 5 düzen hesabı). koy(px) yazar, sigar() ölçer; döner: px */
+export function sigdir(enCok, enAz, adim, koy, sigar) { koy(enCok); if (enCok <= enAz || sigar()) return enCok; let a = 1, b = Math.ceil((enCok - enAz) / adim - 1e-6); const n = b, px = i => i >= n ? enAz : enCok - i * adim; let son = 0; while (a < b) { const m = a + b >> 1; koy(px(son = m)); if (sigar()) b = m; else a = m + 1; } if (son !== a) koy(px(a)); return px(a); }

@@ -74,3 +74,7 @@
 .oky-ts{width:38px;height:53px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(180deg,#fff6,transparent 40%),var(--y);box-shadow:0 5px 0 var(--a),0 9px 12px -3px #000,inset 0 0 0 1px rgba(255,255,255,.35);margin-bottom:4px}.oky-ts b{font:800 27px/1 var(--display);color:var(--n);font-style:normal}
 .oky-cu{width:100%;max-width:84px;height:40px;border-radius:11px;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#fff3,transparent 70%),var(--k);box-shadow:inset 0 0 0 2px rgba(255,210,122,.5);color:transparent}.oky-sr button.on .oky-cu{color:#fff}
 @media(prefers-reduced-motion:reduce){.ok-ok.on,.ok-dg.bit.on,.ok-ht.bt.on{animation:none}}
+/* El sonu paneli ıstakayı örter: “Masaya bak” paneli indirir, el ve açılan taşlar görünür */
+.ok-bak{position:absolute;right:12px;top:-50px;display:flex;align-items:center;gap:6px;height:44px;padding:0 14px 0 11px;border-radius:22px;font:700 14.5px/1 var(--ui);color:#ffe9b8;background:rgba(36,17,12,.92);box-shadow:inset 0 0 0 1.5px rgba(255,214,150,.4),0 8px 20px -8px #000}.ok-son:not(.on) .ok-bak{visibility:hidden}.ok-son.on.kis{transform:translateY(100%)}.ok-son.kis .ok-bak{top:calc(-52px - var(--sb))}
+.yatay .ok-bak{right:calc(var(--yp) + 10px);top:-47px;height:42px}
+.yatay .ok-am{width:min(400px,calc(100% - 2*var(--yp) - 330px))}

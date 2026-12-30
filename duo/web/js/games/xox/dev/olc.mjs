@@ -1,0 +1,5 @@
+// XOX ölçümü: node web/js/games/xox/dev/olc.mjs [el]
+import * as M from '../motor.js';
+const N = +process.argv[2] || 1500; const mac = (z, bas = 0) => { const s = M.yeni(bas); while (!s.bitti) M.uygula(s, { c: M.sec(s, z[s.sira]) }); return s; };
+for (const z of [['kolay', 'kolay'], ['orta', 'orta'], ['zor', 'zor'], ['zor', 'orta'], ['orta', 'kolay'], ['zor', 'kolay']]) { let w = 0, d = 0, n = 0, g = 0, t = 0, ilk = 0; const L = []; for (let i = 0; i < N; i++) { const b = i & 1, s = mac(z, b); if (s.kazanan < 0) d++; else { w += s.kazanan === 0; ilk += s.kazanan === b; } n += s.n; L.push(s.n); g += s.n > M.GECE; } L.sort((a, b) => a - b); console.log(z.join('-').padEnd(14), `soldaki %${(100 * w / (N - d)).toFixed(1)}  başlayan %${(100 * ilk / (N - d)).toFixed(1)}  berabere %${(100 * d / N).toFixed(1)}  hamle ${(n / N).toFixed(1)} [${L[N * .1 | 0]}–${L[N * .9 | 0]}]  gece yarısını gören %${(100 * g / N).toFixed(0)}`); }
+{ const s = M.yeni(0); for (const c of [0, 4, 8, 2, 6, 3, 1]) M.uygula(s, { c }); const t0 = performance.now(); for (let i = 0; i < 20; i++) M.sec(s, 'zor'); console.log('zor hamle hesabı', ((performance.now() - t0) / 20).toFixed(1), 'ms'); }

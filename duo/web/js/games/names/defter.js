@@ -32,9 +32,9 @@ export function createDefter(ctx, S, { at, fx, ipucu }) {
     const kapali = sonH - g < 120; if (!kapali) { const kb = sonH - g; if (Math.abs(kb - (local.get('klavyeY') || 0)) > 6 && document.activeElement === giris) local.set('klavyeY', kb); }
     const kb = clamp(local.get('klavyeY') || sonH * .41, sonH * .3, sonH * .56), st = parseFloat(getComputedStyle(ust).getPropertyValue('--stpx')) || 0, is = (kapali ? sonH - kb : g) - 8, bas = ust.offsetTop, y0 = bas + 166, bos = is - y0 - 62; void st;
     const tek = bos / N >= 35, sr = tek ? N : Math.ceil(N / 2), rh = clamp(Math.floor(bos / sr), 30, tek ? 54 : 58); const k = `${W}/${sonH}/${rh}/${tek}`; el.classList.toggle('kapali', kapali); if (k === yerlesim.k) return; yerlesim.k = k;
-    el.classList.toggle('cift', !tek); el.style.setProperty('--rh', rh + 'px'); el.style.setProperty('--y0', y0 + 'px'); el.style.setProperty('--sh', sr * rh + 'px'); root.style.setProperty('--tamH', sonH + 'px'); sat.forEach((_, i) => sigdir(i));
+    el.classList.toggle('cift', !tek); el.style.setProperty('--rh', rh + 'px'); el.style.setProperty('--y0', y0 + 'px'); el.style.setProperty('--sh', sr * rh + 'px'); root.style.setProperty('--tamH', sonH + 'px'); const gn = sat.map(s => s.c.clientWidth || 120); sat.forEach((_, i) => sigdir(i, gn[i]));
   }
-  const sigdir = i => { const s = sat[i].c, w = s.clientWidth || 120, m = parseFloat(el.style.getPropertyValue('--rh')) || 44, x = y[i] || ''; s.style.fontSize = clamp(Math.min(m * .66, w / Math.max(1, x.length) / .4), 13, 29).toFixed(1) + 'px'; };
+  const sigdir = (i, w = sat[i].c.clientWidth || 120) => { const s = sat[i].c, m = parseFloat(el.style.getPropertyValue('--rh')) || 44, x = y[i] || ''; s.style.fontSize = clamp(Math.min(m * .66, w / Math.max(1, x.length) / .4), 13, 29).toFixed(1) + 'px'; };
   ctx.listen(window, 'resize', () => { yerlesim(); }); if (window.visualViewport) ctx.listen(visualViewport, 'resize', () => yerlesim());
 
   // ---------- yazma ----------

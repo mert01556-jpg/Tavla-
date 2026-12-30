@@ -2,18 +2,27 @@
 import { rng, clamp } from '../../../core/util.js';
 import { RENK } from './index.js';
 const sm = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+// Parmak izi piksel piksel hesaplanır (aday başına ~15 bin piksel): tuval hemen döner, satırlar kare aralarında 5 ms'lik dilimlerle dolar; oyun hiç durmaz.
+const kuyruk = []; let calisir = false;
+const dilim = () => { const t = performance.now(); while (kuyruk.length && performance.now() - t < 5) if (kuyruk[0]()) kuyruk.shift(); if (kuyruk.length) setTimeout(dilim, 4); else calisir = false; };
+const siraya = f => { kuyruk.push(f); if (!calisir) { calisir = true; setTimeout(dilim, 0); } };
 /** u: 0 sıkı sarmal 1 çift sarmal 2 sol kıvrım 3 sağ kıvrım 4 kemer · l: 0 çapraz yara 1 sol üçgen 2 sağ üçgen 3 adacık 4 yatay kesik */
 export function parmak(u, l, tohum, W, H, { yari, eg = 0, kirli = 0 } = {}) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), D = g.createImageData(W, H), d = D.data, r = rng(tohum), K = 34, ph = r() * 6, ofx = (r() - .5) * .12, n = Array.from({ length: 24 }, () => [r() * 2 - 1, r() * 2.4 - 1.2, .15 + r() * .3, (r() - .5) * 1.5]), ink = '#1c2440', cs = Math.cos(eg), sn = Math.sin(eg), cy = -.34, leke = Array.from({ length: kirli * 3 }, () => [r() * 1.6 - .8, r() * 2 - 1, .1 + r() * .16]);
-  const ray = (x, y, dx) => { const vx = dx * .62, vy = .78, L = Math.hypot(vx, vy), t = Math.max(0, (x * vx + y * vy) / L / L); return Math.hypot(x - vx * t, y - vy * t); };
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    let X = (i / W * 2 - 1) * 1.04, Y = (j / H * 2 - 1) * 1.22; if (yari) { const a = X * cs - Y * sn; Y = X * sn + Y * cs; X = a; } const x = X - ofx, y = Y - cy, m = 1 - sm(.82, 1, Math.hypot(X / .98, Y / 1.18)); if (m <= .01) continue; let q;
-    if (u === 0) q = Math.hypot(x * 1.15, y * .95); else if (u === 1) q = Math.sqrt(Math.hypot(x - .2, y + .1) * Math.hypot(x + .2, y - .14) + .003) * 1.05; else if (u === 2) q = ray(x, y, -1); else if (u === 3) q = ray(x, y, 1); else q = y + .5 - .46 * Math.exp(-x * x * 5) * sm(1.2, -.6, y);
-    const alt = Y * 1 + .16 * X * X + .25, k = sm(.12, .62, Y - .1 * Math.abs(X)); q = q * (1 - k) + (alt + (u === 4 ? 0 : .1)) * k; let w = 0; for (const [a, b, s, v] of n) { const e = Math.exp(-((X - a) ** 2 + (Y - b) ** 2) / s / s); w += e * v; }
-    let v = sm(-.25, .5, Math.sin(q * K + ph + w)); const lx = X, ly = Y;
-    if (l === 0) { const t = Math.abs((lx + .02) * .72 - (ly - .62) * .7); if (t < .045 && Math.abs(lx) < .5) v = 0; } else if (l === 1 || l === 2) { const tx = lx + (l === 1 ? .42 : -.42), ty = ly - .62, a = Math.max(Math.abs(tx) * .87 + ty * .5, -ty); v = a < .055 ? 0 : a < .27 ? sm(-.1, .4, Math.sin(a * 62)) : v; } else if (l === 3) { if (Math.hypot(lx, (ly - .62) * 1.1) < .34) v = sm(.15, .5, Math.sin(lx * 34) * Math.sin(ly * 34) + .1); } else if (l === 4) { if (Math.abs(ly - .62 - Math.sin(lx * 9) * .015) < .05 && Math.abs(lx) < .56) v = 0; }
-    let a = v * m * (.8 + .2 * Math.sin(X * 3 + Y * 5 + ph)); for (const [p, s, z] of leke) a *= 1 - .75 * Math.exp(-((X - p) ** 2 + (Y - s) ** 2) / z / z); if (kirli) a *= .72 + .28 * r(); if (yari === 'ust') a *= 1 - sm(-.02, .16, Y); if (yari === 'alt') a *= sm(.02, .2, Y); const o = (j * W + i) * 4; d[o] = 28; d[o + 1] = 34; d[o + 2] = 66; d[o + 3] = a * 255;
-  } g.putImageData(D, 0, 0); void ink; return c;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), D = g.createImageData(W, H), d = D.data, r = rng(tohum), K = 34, ph = r() * 6, ofx = (r() - .5) * .12, n = Array.from({ length: 24 }, () => [r() * 2 - 1, r() * 2.4 - 1.2, .15 + r() * .3, (r() - .5) * 1.5]), cs = Math.cos(eg), sn = Math.sin(eg), cy = -.34, leke = Array.from({ length: kirli * 3 }, () => [r() * 1.6 - .8, r() * 2 - 1, .1 + r() * .16]);
+  const boy = (x, y) => Math.sqrt(x * x + y * y), rx = u === 2 ? -.62 : .62, rL = rx * rx + .78 * .78, ray = (x, y) => { const t = Math.max(0, (x * rx + y * .78) / rL); return boy(x - rx * t, y - .78 * t); };
+  // yumuşak dalgalanma ve lekeler yavaş değişir: 4 piksellik ızgarada hesaplanır, arası doğrusal
+  const A = 4, gw = Math.ceil(W / A) + 1, dal = [new Float64Array(gw), new Float64Array(gw)], lek = [new Float64Array(gw), new Float64Array(gw)], izgara = (o, q, jj) => { const Yb = (jj * A / H * 2 - 1) * 1.22; for (let k = 0; k < gw; k++) { let X = (k * A / W * 2 - 1) * 1.04, Y = Yb, w = 0, z = 1; if (yari) { const a = X * cs - Y * sn; Y = X * sn + Y * cs; X = a; } for (let m = 0; m < 24; m++) { const e = n[m], a = X - e[0], b = Y - e[1]; w += Math.exp(-(a * a + b * b) / e[2] / e[2]) * e[3]; } for (let m = 0; m < leke.length; m++) { const e = leke[m], a = X - e[0], b = Y - e[1]; z *= 1 - .75 * Math.exp(-(a * a + b * b) / e[2] / e[2]); } o[k] = w; q[k] = z; } };
+  let j = 0; const satir = () => {
+    if (j % A === 0) { if (!j) izgara(dal[1], lek[1], 0); [dal[0], dal[1]] = [dal[1], dal[0]]; [lek[0], lek[1]] = [lek[1], lek[0]]; izgara(dal[1], lek[1], j / A + 1); } const fy = j % A / A, w0 = dal[0], w1 = dal[1], z0 = lek[0], z1 = lek[1], Yb = (j / H * 2 - 1) * 1.22;
+    for (let i = 0; i < W; i++) {
+      let X = (i / W * 2 - 1) * 1.04, Y = Yb; if (yari) { const a = X * cs - Y * sn; Y = X * sn + Y * cs; X = a; } const x = X - ofx, y = Y - cy, m = 1 - sm(.82, 1, boy(X / .98, Y / 1.18)); if (m <= .01) continue; let q;
+      if (u === 0) q = boy(x * 1.15, y * .95); else if (u === 1) q = Math.sqrt(boy(x - .2, y + .1) * boy(x + .2, y - .14) + .003) * 1.05; else if (u === 2 || u === 3) q = ray(x, y); else q = y + .5 - .46 * Math.exp(-x * x * 5) * sm(1.2, -.6, y);
+      const alt = Y * 1 + .16 * X * X + .25, k = sm(.12, .62, Y - .1 * Math.abs(X)); q = q * (1 - k) + (alt + (u === 4 ? 0 : .1)) * k; const gx = i >> 2, fx = (i & 3) / A, wa = w0[gx] + (w0[gx + 1] - w0[gx]) * fx, wb = w1[gx] + (w1[gx + 1] - w1[gx]) * fx;
+      let v = sm(-.25, .5, Math.sin(q * K + ph + wa + (wb - wa) * fy)); const lx = X, ly = Y;
+      if (l === 0) { const t = Math.abs((lx + .02) * .72 - (ly - .62) * .7); if (t < .045 && Math.abs(lx) < .5) v = 0; } else if (l === 1 || l === 2) { const tx = lx + (l === 1 ? .42 : -.42), ty = ly - .62, a = Math.max(Math.abs(tx) * .87 + ty * .5, -ty); v = a < .055 ? 0 : a < .27 ? sm(-.1, .4, Math.sin(a * 62)) : v; } else if (l === 3) { if (boy(lx, (ly - .62) * 1.1) < .34) v = sm(.15, .5, Math.sin(lx * 34) * Math.sin(ly * 34) + .1); } else if (l === 4) { if (Math.abs(ly - .62 - Math.sin(lx * 9) * .015) < .05 && Math.abs(lx) < .56) v = 0; }
+      let a = v * m * (.8 + .2 * Math.sin(X * 3 + Y * 5 + ph)); if (kirli) { const za = z0[gx] + (z0[gx + 1] - z0[gx]) * fx, zb = z1[gx] + (z1[gx + 1] - z1[gx]) * fx; a *= (za + (zb - za) * fy) * (.72 + .28 * r()); } if (yari === 'ust') a *= 1 - sm(-.02, .16, Y); if (yari === 'alt') a *= sm(.02, .2, Y); const o = (j * W + i) * 4; d[o] = 28; d[o + 1] = 34; d[o + 2] = 66; d[o + 3] = a * 255;
+    } if (++j < H) return false; g.putImageData(D, 0, 0); c.animate?.([{ opacity: 0 }, {}], { duration: 220, easing: 'ease-out' }); return true;
+  }; siraya(satir); return c;
 }
 /** 30 işaret: 6 şekil × 5 iç işaret; birbirine bilerek benzer */
 export function sembol(k, s) {

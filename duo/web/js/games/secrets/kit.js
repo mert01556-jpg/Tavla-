@@ -1,5 +1,5 @@
 // Görünüm parçaları: yaylı kart fiziği, kart yüzü, parçacıklar, ses kısayolları, sesli not çalar/kaydedici.
-import { h, clamp, damp } from '../../core/util.js';
+import { h, clamp, damp, sigdir } from '../../core/util.js';
 import { icon, toast } from '../../core/ui.js';
 import { audio } from '../../core/audio.js';
 import { voice } from '../../core/voice.js';
@@ -14,7 +14,7 @@ export const play = (n, { vol = 1, pitch = 1 } = {}) => { if (!audio.ctx || audi
 export const mmss = s => { s = Math.max(0, Math.round(s)); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 
 /** Metni kutusuna sığana kadar küçült */
-export function fit(el, max, min, box = el.parentElement) { let s = max; el.style.fontSize = s + 'px'; for (let k = 0; k < 24 && s > min && (box.scrollHeight > box.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1); k++) el.style.fontSize = (s = Math.max(min, s - 1)) + 'px'; return s; }
+export function fit(el, max, min, box = el.parentElement) { return sigdir(max, min, 1, s => { el.style.fontSize = s + 'px'; }, () => box.scrollHeight <= box.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1); }
 
 // ---------- yaylı kart ----------
 const KEYS = ['x', 'y', 's', 'rz', 'ry', 'rx'];

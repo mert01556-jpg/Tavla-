@@ -93,6 +93,7 @@ Yeniden açılan telefon her şeyi bu kayıttan kurar ve son ateşinde doğar.
 - **Katmanlar:** gökyüzü iki boyut için ayrı küçük hedefe 8 karede bir çizilir (`S.skyTick`), ekrana tek dörtgenle basılır (gündüz ışık huzmeleri, gece ay). Üç sıra uzak tepe (`ridgeQuad`) kayadan sonra, en uzak derinlikte çizilir. Gündüz kelebek, gece ateşböceği.
 - **Tehlike:** beni yakan havuzun üstünde alev/buhar perdesi (`fringeMat`), dikenlerde nabız. Partnerin havuzu sakin görünür.
 - **Karakterler:** boyları 1 kare, dolu renkli, rol renginde parlak dış çizgili. Yankı ve ikiz hologram kalır.
+- **Üçgen bütçesi:** her bölüm karede ≤ ~110 bin. Arazi görünmeyen arka yüzleri kurmaz, gölge geçişi seyrek dizinle çizilir (`assets/games/worlds/kit-seyrek.bin`, üretim `tools/uretim/worlds/seyrek.mjs`), karakterler `lod: 1` kullanır. Ölçüm: `node tools/olc.mjs worlds:bolum1 --bolum 40`.
 - **Derleme:** ışın, dikit, dalga `S.prime()` ile `warm` öncesi kurulur. Duran nesnelerin malzemesi `shadowSide: BackSide` kullanır: three, ortak gölge malzemesinde yüz değişimini izlemediği için sıraya göre oyunun ortasında derliyordu.
 
 ## Hareket ve akıcılık

@@ -26,7 +26,7 @@ void main(){ vec3 N=normalize(n), L=normalize(vec3(-.28,.62,.74)), H=normalize(L
  float parl=(pow(nh,70.)*.34+pow(nh,14.)*.07)*(1.-mur*.78); r+=vec3(1.,.94,.82)*parl*(1.-oy*.92)*P; r+=pr*vec3(1.,.97,.9)*mix(.30,.10,mur)*P;
  r=min(r,vec3(.97,.955,.93)); if(sed>0.){ float b=sin(p.x*5.+p.z*3.6+N.x*7.+N.y*5.+zaman*.35+sin(p.z*4.)*1.3); vec3 ir=.5+.5*cos(b*2.2+vec3(0.,2.1,4.2)); r+=(ir-.5)*.10*sed*kat*(1.-oy); }
  vec2 q=abs(vec2(p.x,p.z))-vec2(.5,.7)+.13; float d=min(max(q.x,q.y),0.)+length(max(q,0.))-.13;
- if(a.w>.001){ float bn=fract(zaman*.33)*4.2-1.1, x=p.x+p.z*.45; float par=exp(-pow((x-bn)*3.2,2.)); vec3 al=vec3(1.,.70,.24); r=mix(r,vec3(1.05,.62,.16),smoothstep(-.10,-.075,d)*(1.-smoothstep(-.045,-.02,d))*yz*a.w*.9); r+=al*(par*.55*yz+.03)*a.w; }
+ if(a.w>.001){ float bn=fract(zaman*.2)*7.-1.6, x=p.x+p.z*.45; float par=exp(-pow((x-bn)*3.2,2.)); vec3 al=vec3(1.,.70,.24); r=mix(r,vec3(1.05,.62,.16),smoothstep(-.10,-.075,d)*(1.-smoothstep(-.045,-.02,d))*yz*a.w*.9); r+=al*(par*.55*yz+.03)*a.w; }
  r+=vec3(1.,.72,.28)*a.y*(smoothstep(-.15,-.0,d)*.92+.05)*(1.-oy); r=mix(r,r*vec3(.40,.43,.60),a.z); gl_FragColor=vec4(r,1.); }`;
 const GOL_V = `attribute vec4 iB; attribute vec4 iR; varying vec2 u; varying vec4 b,r; void main(){ u=position.xz; b=iB; r=iR; gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }`;
 const GOL_F = `varying vec2 u; varying vec4 b,r; void main(){ vec2 q=abs(u*b.xy)-vec2(.5,.5*b.w)+.1; float d=min(max(q.x,q.y),0.)+length(max(q,0.))-.1; float a=1.-smoothstep(-b.z*.8,b.z,d); a*=a; a*=r.a; if(a<.004) discard; gl_FragColor=vec4(r.rgb,a); }`;
@@ -43,7 +43,7 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
   const stage = createStage(ctx, { fov: 60, bloom: .5, threshold: 1.04, shadows: false, near: 1, far: 60, vignette: .16, contrast: .04 }), { scene, camera } = stage, tk = TAKIMLAR[taslar] || TAKIMLAR.kemik;
   let K = KADRAJ[ctx.yatay ? 1 : 0], dik2 = 2 * Math.atan(K.yari / K.oran), tv = K.yari / K.oran;
   camera.position.set(...KAM); camera.lookAt(...HED); camera.updateMatrixWorld(); const sabitQ = camera.quaternion.clone(), kon = new THREE.Vector3(...KAM);
-  let olcum, tamW = 1, tamH = 1, kayX = 0, eskiW = 0, eskiH = 0, eskiK = null; // fonun ekrandaki tam boyu: üste yaslı, eni ekranı doldurur
+  let sessiz = 0, olcum, tamW = 1, tamH = 1, kayX = 0, eskiW = 0, eskiH = 0, eskiK = null; // fonun ekrandaki tam boyu: üste yaslı, eni ekranı doldurur
   function kadraj() { const W = stage.width, H = stage.height; if (!W) return; K = KADRAJ[ctx.yatay ? 1 : 0]; if (W === eskiW && H === eskiH && K === eskiK) return; eskiW = W; eskiH = H; eskiK = K; dik2 = 2 * Math.atan(K.yari / K.oran); tv = K.yari / K.oran; tamW = Math.max(W, H * K.oran); tamH = tamW / K.oran; kayX = (tamW - W) / 2; camera.fov = dik2 * 180 / PI; camera.aspect = K.oran; camera.setViewOffset(tamW, tamH, kayX, 0, W, H); camera.updateProjectionMatrix(); fonKur(); }
   const C = c => new THREE.Color(c), U = { zaman: { value: 0 }, havuz: { value: new THREE.Vector3(0, -3, 1) } }, tU = { ...U, yuz: { value: null }, cYuz: { value: C(tk.yuz) }, cArka: { value: C(tk.arka) }, cOyma: { value: C(tk.oyma) }, mur: { value: tk.mur }, sed: { value: tk.sed } };
   const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), qx = new THREE.Quaternion(), qy = new THREE.Quaternion(), qz = new THREE.Quaternion(), qk = new THREE.Quaternion(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), M4 = new THREE.Matrix4(), S3 = new THREE.Vector3();
@@ -62,10 +62,10 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
   }
   const resim = (k, r) => { const m = new THREE.Mesh(istGeo(), new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: k }, g: { value: C('#000') } }, vertexShader: FON_V, fragmentShader: RES_F, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, depthTest: false })); m.quaternion.copy(sabitQ); m.renderOrder = r; m.frustumCulled = false; scene.add(m); return m; }, ist = resim(1, -6), isto = resim(.82, -8);
 
-  stage.onResize((W, H) => { kadraj(); olcum?.(W, H); });
+  stage.onResize((W, H) => { kadraj(); olcum?.(W, H); sessiz = 0; });
 
   // ---------- taşlar ----------
-  const N = 106, geo = new RoundedBoxGeometry(1, KAL, BOY, 3, .085), aA = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); geo.setAttribute('iA', aA); aA.setUsage(THREE.DynamicDrawUsage);
+  const N = 106, geo = new RoundedBoxGeometry(1, KAL, BOY, 2, .085), aA = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); geo.setAttribute('iA', aA); aA.setUsage(THREE.DynamicDrawUsage);
   const im = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: tU, vertexShader: TAS_V, fragmentShader: TAS_F }), N); im.frustumCulled = false; im.renderOrder = 5; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
   const gg = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), aB = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aR = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); gg.setAttribute('iB', aB); gg.setAttribute('iR', aR); aB.setUsage(THREE.DynamicDrawUsage); aR.setUsage(THREE.DynamicDrawUsage);
   const gm = new THREE.InstancedMesh(gg, new THREE.ShaderMaterial({ vertexShader: GOL_V, fragmentShader: GOL_F, transparent: true, depthWrite: false }), N); gm.frustumCulled = false; gm.renderOrder = 2; gm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(gm);
@@ -102,15 +102,16 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
   }
 
   // ---------- kamera, ışık ----------
-  let birik = 0, sarsS = 0, itis = 0, itisH = 0, saat = 0, dal = { t: 9, g: 0, x: 0, z: 0 }; const hv = { x: 0, z: -3, g: 1 }, hvH = { x: 0, z: -3, g: 1 }, zam = new Set(), odak = new THREE.Vector3(0, 0, -2.4);
+  let birik = 0, sal = 1, sarsS = 0, itis = 0, itisH = 0, saat = 0, dal = { t: 9, g: 0, x: 0, z: 0 }; const hv = { x: 0, z: -3, g: 1 }, hvH = { x: 0, z: -3, g: 1 }, zam = new Set(), odak = new THREE.Vector3(0, 0, -2.4);
   function kare(dt) {
     saat += dt; birik += dt; U.zaman.value = saat % 600; for (const z of zam) { z.t -= dt * hiz; if (z.t <= 0) { zam.delete(z); z.f(); } }
-    let oynadi = false; for (const c of taslarD) { adim(c, dt); if (!degisti(c)) continue; ciz(c, saat); oynadi = true; } if (oynadi) im.instanceMatrix.needsUpdate = gm.instanceMatrix.needsUpdate = aA.needsUpdate = aB.needsUpdate = aR.needsUpdate = true;
+    let oynadi = false, oky = false; for (const c of taslarD) { adim(c, dt); if (c.oky > .01) oky = true; if (!degisti(c)) continue; ciz(c, saat); oynadi = true; } if (oynadi) im.instanceMatrix.needsUpdate = gm.instanceMatrix.needsUpdate = aA.needsUpdate = aB.needsUpdate = aR.needsUpdate = true;
     itis = damp(itis, itisH, itisH > itis ? 12 : 4, dt); camera.position.copy(kon).lerp(odak, itis * .12);
-    const lk = Math.abs(hv.x - hvH.x) + Math.abs(hv.z - hvH.z) + Math.abs(hv.g - hvH.g) > .02; hv.x = damp(hv.x, hvH.x, 2.4, dt); hv.z = damp(hv.z, hvH.z, 2.4, dt); hv.g = damp(hv.g, hvH.g, 2.4, dt); sarsS -= dt; U.havuz.value.set(hv.x + Math.sin(saat * .5) * .3, hv.z + Math.sin(saat * .37 + 1) * .2, hv.g);
+    const lk = Math.abs(hv.x - hvH.x) + Math.abs(hv.z - hvH.z) + Math.abs(hv.g - hvH.g) > .02; hv.x = damp(hv.x, hvH.x, 2.4, dt); hv.z = damp(hv.z, hvH.z, 2.4, dt); hv.g = damp(hv.g, hvH.g, 2.4, dt); sarsS -= dt; U.havuz.value.set(hv.x + Math.sin(saat * .5) * .3 * sal, hv.z + Math.sin(saat * .37 + 1) * .2 * sal, hv.g);
     dal.t += dt; fonU.dalga.value.set(dal.x, dal.z, dal.t * 13, dal.g * Math.max(0, 1 - dal.t / .8));
-    // Hiçbir şey kıpırdamıyorken yalnız lambanın salınımı ve okeyin parıltısı kalır: saniyede 30 kare yeter, telefon ısınmaz. Kıpırtı başlayınca ekranın kendi hızı
-    if (!oynadi && !lk && itis < .002 && dal.t > .8 && sarsS <= 0 && birik < .031) return; stage.render(birik); birik = 0;
+    // Masa durulunca lambanın salınımı yavaşça söner, sonra kare hiç çizilmez (telefon düşünürken ısınmaz); yalnız okeyin üstünden 5 saniyede bir ışık geçerken saniyede 30 kare. Kıpırtı başlayınca ekranın kendi hızı
+    if (oynadi || lk || itis > .002 || dal.t < .8 || sarsS > 0) sessiz = 0; else sessiz += dt; sal = damp(sal, sessiz > 2.5 ? 0 : 1, 1.6, dt); const parilti = oky && saat % 5 < 2.6 || tk.sed > .5;
+    if (sessiz && (birik < .031 || sessiz > 6 && !parilti)) return; stage.render(Math.min(birik, .1)); birik = 0;
   }
   // ---------- ekran ↔ dünya ----------
   /** Ekrandaki (px,py) noktasından, görüş ekseni boyunca `u` uzaklıkta dünya noktası */
@@ -121,12 +122,12 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
   /** Masa noktası → css px (sarsıntıdan bağımsız) */
   function ekran(x, y, z) { t2.set(x, y, z).sub(kon).applyQuaternion(qz.copy(sabitQ).invert()); const u = -t2.z; return { x: (t2.x / u / K.yari + 1) / 2 * tamW - kayX, y: (1 - t2.y / u / tv) / 2 * tamH, k: tamW / (2 * K.yari) / u }; }
   /** Istakayı ekrana oturt. R: {x, y, w, h, u (taş eni px), sira} */
-  function istaka(kim, R) { const m = kim === 'ben' ? ist : isto, u = uzak(R.u) + .9, q = nokta(R.x + R.w / 2, R.y + R.h / 2, u), k = tamW / (2 * K.yari) / u, g = fonU.golg.value; istKur(m.geometry, R.w / R.u, R.sira); m.position.set(q.x, q.y, q.z); m.scale.set(R.w / k, R.h / k, 1); if (kim === 'ben') g.x = 1 - R.y / tamH; else { g.y = (R.x + R.w / 2 + kayX) / tamW; g.z = R.w / 2 / tamW; g.w = (R.y + R.h) / tamH; } }
+  function istaka(kim, R) { sessiz = 0; const m = kim === 'ben' ? ist : isto, u = uzak(R.u) + .9, q = nokta(R.x + R.w / 2, R.y + R.h / 2, u), k = tamW / (2 * K.yari) / u, g = fonU.golg.value; istKur(m.geometry, R.w / R.u, R.sira); m.position.set(q.x, q.y, q.z); m.scale.set(R.w / k, R.h / k, 1); if (kim === 'ben') g.x = 1 - R.y / tamH; else { g.y = (R.x + R.w / 2 + kayX) / tamW; g.z = R.w / 2 / tamW; g.w = (R.y + R.h) / tamH; } }
 
   return {
     stage, tas: taslarD, git, koy, kare, nokta, uzak, ekran, masada, istaka, poz, takim: tk,
     onOlcu(f) { olcum = f; if (stage.width) { kadraj(); f(stage.width, stage.height); } },
-    /** Ekran döndü: tuval, kadraj, fon (gerekirse yüklenir) */ async don() { stage.resize(); kadraj(); await fonYukle(); },
+    /** Ekran döndü: tuval, kadraj, fon (gerekirse yüklenir) */ async don() { stage.resize(); kadraj(); await fonYukle(); sessiz = 0; },
     async preload() {
       const [y, a, b] = await Promise.all([loadTexture(V + 'yuz.webp', { flipY: false, srgb: false, aniso: 8 }), loadTexture(V + `istaka-${ctx.role.toLowerCase()}.webp`, { aniso: 8 }), loadTexture(V + `istaka-${ctx.partnerRole.toLowerCase()}.webp`, { aniso: 8 }), fonYukle()]);
       tU.yuz.value = y; ist.material.uniforms.t.value = a; isto.material.uniforms.t.value = b; await stage.warm();
@@ -135,8 +136,8 @@ export function createMasa(ctx, { taslar = 'kemik', cuha = 'yesil' } = {}) {
     yaklas(g) { itisH = g; }, vurus(g) { itis = Math.min(1.6, itis + g); },
     dalga(x, z, g = 1, renk = '#ffce7a') { dal = { x, z, g, t: 0 }; fonU.dr.value.set(renk); },
     isik(x, z, g = 1) { hvH.x = x; hvH.z = z; hvH.g = g; },
-    /** Istakanın kenar ışığı: sıra kimdeyse parlar */ kenar(kim, g) { (kim === 'ben' ? ist : isto).material.uniforms.g.value.setScalar(g); },
+    /** Istakanın kenar ışığı: sıra kimdeyse parlar */ kenar(kim, g) { sessiz = 0; (kim === 'ben' ? ist : isto).material.uniforms.g.value.setScalar(g); },
     /** Elde olmayan taşı görünmez yap */ sakla(c) { koy(c, poz(0, -20, 0)); },
-    sar(g, s) { sarsS = s + .1; stage.shake(g, s); }, get saat() { return saat; }, dispose() { dokular.kapali = true; zam.clear(); stage.dispose(); },
+    sar(g, s) { sessiz = 0; sarsS = s + .1; stage.shake(g, s); }, get saat() { return saat; }, dispose() { dokular.kapali = true; zam.clear(); stage.dispose(); },
   };
 }

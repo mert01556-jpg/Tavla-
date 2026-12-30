@@ -13,11 +13,16 @@ Her oyun için iki boy: `<id>.webp` (900×900, saydam, ≤140 KB) ve `<id>-s.web
 | `hockey` | Karlı adada neon hokey masası, skor tabelası, iki kardan adam |
 | `words` | Harf taşlarından kapı ve köprü, küçük gölet, dizili kelimeler |
 | `pisti` | Kırmızı perdeli yeşil masa, iskambilden kule |
+| `yedili` | Tebeşir halkasında pis pis sırıtan pembe 7, uçuşan ceza kartları, gazozlar |
+| `golf` | Yel değirmeninden öne açılan yeşil parkur, kalpli bayrak, iki top, sakura ve kardan adam (oyunun kendi eşyalarıyla: `tools/uretim/golf/afis.py`) |
+| `sonkat` | Petrol yeşili asansör kulesi, pirinç katlanır kapı, kırmızı neon, dev sigortalar, yanan ampuller |
 | `pool` | Ahşap salonda yeşil çuhalı masa, asma lambalar, 8 numaralı neon |
 | `okey` | Çini zeminde okey masası, ıstakalar, çaydanlık, ışık dizisi |
 | `penalty` | Işıklı küçük stadyum, tribün, kale, falsolu top |
 | `wheel` | Ampullü büyük çark, harf kutuları, basamaklı sahne |
 | `four` | Mavi dörtle tahtası, düşen taş, iki yanda taş yığınları |
+| `tassur` | Limon ağaçları arasında dev taş tahtası, tepeden inen 6, alttan düşen 4, limonatalar |
+| `xox` | Ay ışığında göl, suyun üstünde ışıkla çizilmiş üç taş tahtası, iskele ve fener |
 | `battle` | Deniz feneri, fırtına bulutu, iki filo, şelaleyle dökülen deniz |
 | `quiz` | Neon kemer, soru işaretli kristal, karşılıklı iki kürsü |
 | `draw` | Şövalede kedi resmi, dev kalemler, palet |

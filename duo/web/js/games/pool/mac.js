@@ -23,7 +23,7 @@ export class Mac {
   /** v: {c,s,g,a,b,x,y,cep}. Vuruşu burada hesapla, sonucu birlikte yaz */
   vur(v) {
     const D = this.D; if (!this.benimSira) return null; const e = { k: 'v', p: this.ben, c: Math.round(v.c * 1e7), s: Math.round(v.s * 1e7), g: Math.max(1, Math.min(1000, Math.round(v.g * 1000))), a: Math.round(v.a * 100), b: Math.round(v.b * 100), x: v.x, y: v.y, cep: v.cep ?? null };
-    const r = vurus(vurusOncesi(D, e), girdi(e, D.kir)); e.f = paketle(r.son); e.o = ozet(r); e.su = Math.round(r.sure * 100) / 100; this.yaz(e); return e;
+    const r = vurus(vurusOncesi(D, e), girdi(e, D.kir), { kayit: true }); this.son = { i: D.i, r }; e.f = paketle(r.son); e.o = ozet(r); e.su = Math.round(r.sure * 100) / 100; this.yaz(e); return e;
   }
   sureDoldu() { if (this.benimSira) this.yaz({ k: 's', p: this.ben }); }
   /** Kurucu: sonraki el */

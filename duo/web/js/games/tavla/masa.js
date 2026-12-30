@@ -23,14 +23,14 @@ function cay(renk) {
     [new THREE.SphereGeometry(.1, 14, 8), kasik, yer(-.42, .17, .52, 0, .7, .1).scale(new THREE.Vector3(1.7, .3, 1))], [new THREE.CylinderGeometry(.018, .026, .95, 8), kasik, yer(.02, .25, .74, 0, .28, Math.PI / 2 - .12)],
     [new THREE.BoxGeometry(.17, .13, .17), beyaz, yer(.58, .19, -.2, 0, .5, .12)], [new THREE.BoxGeometry(.17, .13, .17), beyaz, yer(.6, .2, .04, 0, -.3, .12)]]);
   const a = new THREE.Mesh(govde, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .2, envMapIntensity: 1.1 })); a.castShadow = a.receiveShadow = true;
-  const cam = birlestir([[torna(egri(BEL, 18)), C('#ffffff')], [new THREE.TorusGeometry(.43, .02, 8, 40).rotateX(Math.PI / 2).translate(0, 1.46, 0), C('#ffffff')], [torna([[0, .07], [.28, .07], [.31, .1], [.29, .13]]), C('#ffffff')]]), b = new THREE.Mesh(cam, new THREE.MeshStandardMaterial({ transparent: true, opacity: .3, roughness: .04, metalness: 0, envMapIntensity: 3, depthWrite: false, side: THREE.DoubleSide })); b.renderOrder = 6;
+  const cam = birlestir([[torna(egri(BEL, 18)), C('#ffffff')], [new THREE.TorusGeometry(.43, .02, 8, 40).rotateX(Math.PI / 2).translate(0, 1.46, 0), C('#ffffff')], [torna([[0, .07], [.28, .07], [.31, .1], [.29, .13]]), C('#ffffff')]]), b = new THREE.Mesh(cam, new THREE.MeshStandardMaterial({ transparent: true, opacity: .3, roughness: .04, metalness: 0, envMapIntensity: 3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })); b.renderOrder = 6;
   g.add(a, b); return g;
 }
 /** Gaz lambası: pirinç hazne, fitil, şişe, alev */
 function lamba() {
   const g = new THREE.Group(), pr = C('#c98a3a'), ko = C('#6b431c'), govde = birlestir([[torna(egri([[.02, .0], [.62, .0], [.64, .08], [.5, .16], [.56, .3], [.6, .46], [.5, .62], [.3, .7], [.27, .82], [.34, .86], [.34, .94], [.12, .97], [0, .97]], 40), 44), p => p.y < .1 || (p.y > .8 && p.y < .9) ? ko : pr], [new THREE.CylinderGeometry(.03, .03, .34, 8), pr, yer(.42, .84, 0, 0, 0, Math.PI / 2)], [new THREE.CylinderGeometry(.09, .09, .04, 14), pr, yer(.6, .84, 0, 0, 0, Math.PI / 2)]]);
   const a = new THREE.Mesh(govde, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .85, envMapIntensity: 1.6 })); a.castShadow = true;
-  const b = new THREE.Mesh(torna(egri([[.24, .92], [.36, 1.15], [.38, 1.32], [.26, 1.62], [.2, 1.95], [.22, 2.1]], 20), 36), new THREE.MeshStandardMaterial({ color: '#fff1da', transparent: true, opacity: .2, roughness: .05, envMapIntensity: 2.6, depthWrite: false, side: THREE.DoubleSide, emissive: '#ff9a3c', emissiveIntensity: .5 })); b.renderOrder = 6;
+  const b = new THREE.Mesh(torna(egri([[.24, .92], [.36, 1.15], [.38, 1.32], [.26, 1.62], [.2, 1.95], [.22, 2.1]], 20), 36), new THREE.MeshStandardMaterial({ color: '#fff1da', transparent: true, opacity: .2, roughness: .05, envMapIntensity: 2.6, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, emissive: '#ff9a3c', emissiveIntensity: .5 })); b.renderOrder = 6;
   const alev = new THREE.Mesh(torna(egri([[0, 1.0], [.09, 1.07], [.1, 1.16], [.04, 1.34], [0, 1.44]], 12), 14), new THREE.MeshBasicMaterial({ color: C('#ffd28a').multiplyScalar(2.6) })), hale = glowSprite({ color: '#ffb45e', size: 2.7, opacity: .62, intensity: 1.25 }); hale.position.y = 1.25; hale.renderOrder = 7;
   g.add(a, b, alev, hale); g.userData = { alev, hale }; return g;
 }

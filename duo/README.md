@@ -1,6 +1,6 @@
 # DUO: Kalpten Kalbe
 
-İki telefonda, iki kişi için oyun koleksiyonu. 20 oyun: 14 kapışma (tavla, okey, pişti, bilardo, masa hokeyi, yarış…), 3 takım oyunu (dedektif, boyutlar arası, ışık kuşları…) ve 3 çift köşesi (telepati, sırlar defteri, ortak ada). Bütün görsel, ses ve sözlük paketin içindedir; internet yalnız iki telefonu buluşturmak için gerekir.
+İki telefonda, iki kişi için oyun koleksiyonu. Kapışmalar (Son Kat, tavla, okey, pişti, pis yedili, bilardo, mini golf, masa hokeyi, yarış…), takım oyunları (dedektif, boyutlar arası, ışık kuşları…) ve çift köşesi (telepati, sırlar defteri, ortak ada). Bütün görsel, ses ve sözlük paketin içindedir; internet yalnız iki telefonu buluşturmak için gerekir.
 
 ## Klasörler
 

@@ -1,5 +1,5 @@
 // Soru kartı, seçenekler ve alt çubuk. Kuralları bilmez: dokunuşu `cb` ile bildirir, sonucu dışarıdan alır.
-import { h, clamp, fmt } from '../../core/util.js';
+import { h, clamp, fmt, sigdir as sigdirU } from '../../core/util.js';
 import { avatar, icon } from '../../core/ui.js';
 import { ikon, JOK } from './ikon.js';
 import { KAT, BICIM } from './soru/banka.js';
@@ -17,7 +17,7 @@ export function createKart(ctx, root, cb) {
   const sonra = (ms, f) => { const t = setTimeout(f, ms); bekleyen.push(t); };
 
   /* ---------- metin sığdırma ---------- */
-  function sigdir(el, en, az, kap) { let f = en; el.style.fontSize = f + 'px'; const H = () => kap ? kap() : el.parentNode.clientHeight; while (f > az && (el.scrollHeight > H() + 1 || el.scrollWidth > el.clientWidth + 1)) el.style.fontSize = (f -= 1) + 'px'; }
+  const sigdir = (el, en, az, kap) => { const H = kap || (() => el.parentNode.clientHeight); sigdirU(en, az, 1, f => { el.style.fontSize = f + 'px'; }, () => el.scrollHeight <= H() + 1 && el.scrollWidth <= el.clientWidth + 1); };
   const sigdirSec = () => { for (const b of op) if (b) { const t = b.querySelector('.qz-yz'); if (t) sigdir(t, +b.dataset.fs || 18, 14, () => b.clientHeight - 8); } };
 
   /* ---------- kurulum ---------- */

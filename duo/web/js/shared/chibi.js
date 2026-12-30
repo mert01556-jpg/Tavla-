@@ -9,25 +9,34 @@
    her karede can.update(dt);   can.setOutfit({...}) kıyafet değiştir;  can.dispose()
    pair(a, b, 'hold'|'hug'|'sit', {pos, yaw, seat})  iki kişilik poz.   portraits([...görünümler]) → mağaza küçük resimleri (dataURL)
 
-   Karakter başına tek çizim çağrısı (tek birleşik skinned mesh, tek malzeme, tek yüz dokusu), 21 kemik, < 12 bin üçgen. */
+   Karakter başına tek çizim çağrısı (tek birleşik skinned mesh, tek malzeme, tek yüz dokusu), 21 kemik, < 12 bin üçgen; gölgesi ≈ 1200 üçgen.
+   Ekranda küçük görünen karakter (boyu 150 pikselden kısa): createChibi({ ..., lod: 1 }) → üçgenin yarısından azı, aynı görünüş. */
 import * as THREE from 'three';
 import { mergeOutfit, resolveLook } from './chibi-parts.js';
 import { faceTextures, EYES, MOUTHS, FACE } from './chibi-face.js';
 import { CH, POSES, N as NP } from './chibi-anim.js';
 import { damp, clamp } from '../core/util.js';
+import { shadowRange } from './golge.js';
 
 const base = new URL('../../assets/shared/', import.meta.url).href, packs = {}, waiting = {};
 async function fetchPack(kind) {
   const r = await fetch(`${base}chibi-${kind}.bin`); if (!r.ok) throw new Error('chibi-' + kind + ' yüklenemedi');
-  const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), u = new Uint8Array(b, 4 + n); let o = 0; const parts = {};
+  const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), u = new Uint8Array(b, 4 + n); let o = 0; const parts = {}, sira = [];
   for (const [part, zone, nv, nf] of head.parts) { // delta + bayt düzlemlerinden geri aç
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ao = u.subarray(o + nv * 8, o + nv * 9), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), ix = new Uint16Array(nf * 3);
     for (let k = 0; k < 3; k++) { let a = 0; const l = o + k * nv, h = o + (3 + k) * nv; for (let i = 0; i < nv; i++) { a = (a + u[l + i] + (u[h + i] << 8)) & 65535; pos[i * 3 + k] = a / 65535 * head.size + head.lo[k]; } }
     let x = 0, y = 0; for (let i = 0; i < nv; i++) { x = (x + u[o + 6 * nv + i]) & 255; y = (y + u[o + 7 * nv + i]) & 255; let a = x / 127.5 - 1, c = y / 127.5 - 1, z = 1 - Math.abs(a) - Math.abs(c); if (z < 0) { const t = a; a = (1 - Math.abs(c)) * (t >= 0 ? 1 : -1); c = (1 - Math.abs(t)) * (c >= 0 ? 1 : -1); } const m = Math.hypot(a, c, z) || 1; nor[i * 3] = a / m; nor[i * 3 + 1] = c / m; nor[i * 3 + 2] = z / m; }
     for (let k = 0; k < 4; k++) for (let i = 0; i < nv; i++) { si[i * 4 + k] = u[o + (9 + k) * nv + i]; sw[i * 4 + k] = u[o + (13 + k) * nv + i]; }
-    o += nv * 17; let a = 0; const ni = nf * 3; for (let i = 0; i < ni; i++) ix[i] = a = (a + u[o + i] + (u[o + ni + i] << 8)) & 65535; o += ni * 2; (parts[part] ||= []).push({ zone, nv, pos, nor, ao, si, sw, ix });
-  } return packs[kind] = { kind, bones: head.bones, parts };
+    o += nv * 17; let a = 0; const ni = nf * 3; for (let i = 0; i < ni; i++) ix[i] = a = (a + u[o + i] + (u[o + ni + i] << 8)) & 65535; o += ni * 2; const g = { zone, nv, pos, nor, ao, si, sw, ix }; (parts[part] ||= []).push(g); sira.push(g);
+  }
+  const sy = (await (seyrek ||= seyrekler()))[kind]; if (sy) sira.forEach((g, i) => Object.assign(g, sy[i]));
+  return packs[kind] = { kind, bones: head.bones, parts };
 }
+/** Aynı köşelerin seyrek üçgen dizinleri (tools/uretim/chibi-seyrek.mjs): ix1 orta, ix2 kaba (yalnız gölge). Dosya yoksa tam ağ kullanılır */
+let seyrek; const seyrekler = async () => { try {
+  const r = await fetch(base + 'chibi-seyrek.bin'); if (!r.ok) throw 0; const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), u = new Uint8Array(b, 4 + n), out = {}; let o = 0;
+  const al = n => { const d = new Uint16Array(n); let a = 0; for (let i = 0; i < n; i++) d[i] = a = (a + u[o + i] + (u[o + n + i] << 8)) & 65535; o += n * 2; return d; }; for (const [k, l] of head) out[k] = l.map(([a, c]) => ({ ix1: al(a), ix2: al(c) })); return out;
+} catch { return {}; } };
 /** Karakter verisini yükle (bir kez). kinds: ['boy','girl'] */
 export const loadChibi = (kinds = ['boy', 'girl']) => Promise.all([].concat(kinds).map(k => packs[k] || (waiting[k] ||= fetchPack(k).catch(e => { delete waiting[k]; throw e; }))));
 
@@ -106,6 +115,7 @@ function holoMaterial(U, tone) {
 const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), e = new THREE.Euler(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qR = new THREE.Quaternion(), m4 = new THREE.Matrix4(), pole = new THREE.Vector3(), J = new THREE.Vector3();
 const EMO = { // göz, ağız, iris, allık, iris boyu
   neutral: ['open', 'smile', 0, .55, 1], happy: ['happy', 'grin', 0, .85, 1], laugh: ['happy', 'laugh', 0, .95, 1], surprised: ['wide', 'o', 0, .6, .80], love: ['love', 'grin', 1, 1.15, 1.04], sad: ['sad', 'frown', 0, .45, .98], wink: ['wink', 'grin', 0, .85, 1], think: ['open', 'flat', 0, .5, 1], calm: ['closed', 'smile', 0, .7, 1] };
+const GOZ = new Map(EYES.map((n, i) => [n, i])), AGIZ = new Map(MOUTHS.map((n, i) => [n, i])), KAPALI = new Set(['happy', 'wink', 'closed']), KONUS = ['small', 'o', 'grin', 'small', 'smile'];
 /** İki kemikli IK: kök→hedef, kutup yönü pole; J'ye dirsek/diz konumunu yazar, hedefi erişime göre kısaltır */
 function ik(root, target, l1, l2, pole) { const d = v2.copy(target).sub(root); let L = d.length(); const mx = (l1 + l2) * .9985, mn = Math.abs(l1 - l2) + .02; if (L < 1e-5) { d.set(0, -1, 0); L = 1e-5; } d.divideScalar(L); L = clamp(L, mn, mx); const a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)); v3.copy(pole).addScaledVector(d, -pole.dot(d)); if (v3.lengthSq() < 1e-6) v3.set(0, 0, 1).addScaledVector(d, -d.z); v3.normalize(); J.copy(root).addScaledVector(d, a).addScaledVector(v3, h); return target.copy(root).addScaledVector(d, L); }
 
@@ -115,7 +125,7 @@ export function createChibi(opts = {}) {
   let look = resolveLook(kind, opts), mesh, pre, mat, bones, B = {}, faceTx, dead = false, holo = opts.holo || null;
   const st = { t: 0, cur: null, prev: null, mix: 1, fade: .2, look: null, lx: 0, ly: 0, hx: 0, hy: 0, emo: 'neutral', blink: 2 + Math.random() * 2, bl: 0, talk: false, gl: 0, gx: 0, gy: 0, gt: 1.5, sway: [0, 0, 0, 0, 0, 0], reachL: null, reachR: null, rL: 0, rR: 0 };
   const P = new Float32Array(NP), PA = new Float32Array(NP), PB = new Float32Array(NP), lastPos = new THREE.Vector3(), vel = new THREE.Vector3(), rl = new THREE.Vector3(), rr = new THREE.Vector3(); let first = true;
-  const rest = {}; const api = {
+  const rest = {}; let yan = null; const api = {
     group, kind, get look() { return look; }, get anim() { return st.cur?.name; }, get material() { return mat; }, uniforms: U, ready: null, headHeight: 1.12, height: 1.45,
     /** Kombini değiştir (verilmeyen alanlar korunur). {top, bottom, shoes, accessory, hair, hairStyle, skin, eyes, holo} */
     setOutfit(o) { if ('holo' in o) holo = o.holo; look = resolveLook(kind, { ...look, ...o }); if (packs[kind]) build(); return api; },
@@ -130,41 +140,49 @@ export function createChibi(opts = {}) {
     /** Baş üstü noktası (etiket/balon için) */ headTop(out = new THREE.Vector3()) { return (B.head || group).getWorldPosition(out).add(v.set(0, B.head ? .60 : 1.5, 0).multiplyScalar(group.scale.y)); },
     update, dispose() { dead = true; group.removeFromParent(); mesh?.geometry.dispose(); mat?.dispose(); pre?.material.dispose(); mesh?.skeleton.dispose(); faceTx = null; },
   };
-  function face() { const m = EMO[st.emo], c = U.uCell.value; const bl = st.bl > 0 && !['happy', 'wink', 'closed'].includes(m[0]); c.x = EYES.indexOf(bl ? (st.bl > .035 && st.bl < .12 ? 'closed' : 'half') : m[0]); c.y = MOUTHS.indexOf(st.talk ? (['small', 'o', 'grin', 'small', 'smile'][Math.floor(st.t * 9 + Math.sin(st.t * 5) * 2) % 5 | 0] || 'small') : m[1]); c.z = m[2]; st.bk = m[3]; st.is = m[4]; }
+  function face() { const m = EMO[st.emo], c = U.uCell.value, bl = st.bl > 0 && !KAPALI.has(m[0]); c.x = GOZ.get(bl ? (st.bl > .035 && st.bl < .12 ? 'closed' : 'half') : m[0]) ?? -1; c.y = AGIZ.get(st.talk ? KONUS[Math.floor(st.t * 9 + Math.sin(st.t * 5) * 2) % 5 | 0] || 'small' : m[1]) ?? -1; c.z = m[2]; st.bk = m[3]; st.is = m[4]; }
   function build() {
-    const pack = packs[kind], g = mergeOutfit(pack, look); const tx = faceTextures(kind, look); U.uFace.value = tx.face; U.uIris.value = tx.iris; faceTx = tx;
-    if (!bones) { bones = pack.bones.map(([n, p, pos]) => { const b = new THREE.Bone(); b.name = n; b.userData.r = new THREE.Vector3(...pos); B[n] = b; return b; }); pack.bones.forEach(([n, p, pos], i) => { const b = bones[i]; if (p < 0) { group.add(b); b.position.copy(b.userData.r); } else { bones[p].add(b); b.position.copy(b.userData.r).sub(bones[p].userData.r); } }); const D = (a, b) => ({ d: B[b].userData.r.clone().sub(B[a].userData.r).normalize(), l: B[b].userData.r.distanceTo(B[a].userData.r) }); for (const s of 'LR') { rest['a' + s] = D('arm' + s, 'fore' + s); rest['f' + s] = D('fore' + s, 'hand' + s); rest['t' + s] = D('thigh' + s, 'shin' + s); rest['s' + s] = D('shin' + s, 'foot' + s); } }
+    const pack = packs[kind], g = mergeOutfit(pack, look, opts.lod || 0); const tx = faceTextures(kind, look); U.uFace.value = tx.face; U.uIris.value = tx.iris; faceTx = tx;
+    if (!bones) { bones = pack.bones.map(([n, p, pos]) => { const b = new THREE.Bone(); b.name = n; b.userData.r = new THREE.Vector3(...pos); B[n] = b; return b; }); pack.bones.forEach(([n, p, pos], i) => { const b = bones[i]; if (p < 0) { group.add(b); b.position.copy(b.userData.r); } else { bones[p].add(b); b.position.copy(b.userData.r).sub(bones[p].userData.r); } }); const D = (a, b) => ({ d: B[b].userData.r.clone().sub(B[a].userData.r).normalize(), l: B[b].userData.r.distanceTo(B[a].userData.r) }); for (const s of 'LR') { rest['a' + s] = D('arm' + s, 'fore' + s); rest['f' + s] = D('fore' + s, 'hand' + s); rest['t' + s] = D('thigh' + s, 'shin' + s); rest['s' + s] = D('shin' + s, 'foot' + s); }
+      yan = ['L', 'R'].map((s, i) => ({ m: i ? -1 : 1, kol: i ? CH.rx : CH.lx, bacak: i ? CH.fr : CH.fl, arm: B['arm' + s], fore: B['fore' + s], hand: B['hand' + s], thigh: B['thigh' + s], shin: B['shin' + s], foot: B['foot' + s], f: B['foot' + s].userData.r, ra: rest['a' + s], rf: rest['f' + s], rt: rest['t' + s], rs: rest['s' + s], c: i ? rr : rl })); }
     const old = mesh, oldM = mat; mat = holo ? holoMaterial(U, holo) : solidMaterial(U); if (opts.receiveShadow && !holo) mat.name = 'chibi';
-    mesh = new THREE.SkinnedMesh(g, mat); const inv = bones.map(b => new THREE.Matrix4().makeTranslation(-b.userData.r.x, -b.userData.r.y, -b.userData.r.z)); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); mesh.castShadow = !holo && opts.castShadow !== false; mesh.receiveShadow = !!opts.receiveShadow && !holo; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .75, 0), 1.15); mesh.raycast = hit; mesh.renderOrder = holo ? 8 : 0;
+    mesh = new THREE.SkinnedMesh(g, mat); const inv = bones.map(b => new THREE.Matrix4().makeTranslation(-b.userData.r.x, -b.userData.r.y, -b.userData.r.z)); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); mesh.castShadow = !holo && opts.castShadow !== false; mesh.receiveShadow = !!opts.receiveShadow && !holo; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .75, 0), 1.15); mesh.raycast = hit; mesh.renderOrder = holo ? 8 : 0; if (g.userData.golge) shadowRange(mesh, ...g.userData.golge);
     if (pre) { pre.removeFromParent(); pre.material.dispose(); pre = null; } if (holo) { pre = new THREE.SkinnedMesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); pre.bind(mesh.skeleton, new THREE.Matrix4()); pre.boundingSphere = mesh.boundingSphere; pre.renderOrder = 7; pre.raycast = () => {}; group.add(pre); }
     group.add(mesh); if (old) { old.removeFromParent(); old.geometry.dispose(); old.skeleton.dispose(); oldM.dispose(); } face(); update(0);
   }
   const inv = new THREE.Matrix4(), lr = new THREE.Ray(), bx = new THREE.Box3(new THREE.Vector3(-.3, 0, -.28), new THREE.Vector3(.3, 1.48, .3));
   function hit(rc, out) { inv.copy(group.matrixWorld).invert(); lr.copy(rc.ray).applyMatrix4(inv); const p = lr.intersectBox(bx, v); if (p) { p.applyMatrix4(group.matrixWorld); const d = rc.ray.origin.distanceTo(p); if (d >= rc.near && d <= rc.far) out.push({ distance: d, point: p.clone(), object: this }); } }
 
-  function limb(up, lo, end, ra, rb, root, tgt, pol, parentQ) { // üst, alt, uç kemik
+  function limb(up, lo, ra, rb, root, tgt, pol, parentQ) { // üst, alt kemik
     ik(root, tgt, ra.l, rb.l, pol); v.copy(J).sub(root).normalize(); q.setFromUnitVectors(ra.d, v); v.copy(tgt).sub(J).normalize(); q2.setFromUnitVectors(rb.d, v); if (parentQ) up.quaternion.copy(parentQ).invert().multiply(q); else up.quaternion.copy(q); lo.quaternion.copy(q).invert().multiply(q2); return q2; }
+  // Kare işi bölük bölük durur: motor her bölüğü ayrı derler, ara sayılar bellekte çöp bırakmaz
   function update(dt) {
     if (!bones || dead) return; dt = Math.min(Math.max(dt, 0), .1); st.t += dt; U.uTime.value = st.t % 1000; const c = st.cur || (st.cur = { name: 'idle', d: POSES.idle, o: {}, t: 0, ph: 0 });
-    // — poz —
+    poz(dt, c); bakis(dt); govde(); kollar(dt); bacaklar(); sac(dt); first = false;
+  }
+  function poz(dt, c) { // — poz —
     c.t += dt * (c.d.cycle ? 1 : c.o.speed || 1); if (c.d.cycle) c.ph += dt * c.d.cycle(c.o); POSES.base(PB, st.t); c.d.fn(PB, c.d.cycle ? c.ph : c.t, c.o, st.t, kind); st.mix = st.fade > 0 ? Math.min(1, st.mix + dt / st.fade) : 1; const k = st.mix * st.mix * (3 - 2 * st.mix); for (let i = 0; i < NP; i++) P[i] = PA[i] + (PB[i] - PA[i]) * k; if (first) P.set(PB);
     if (c.d.loop === false && c.t >= c.d.dur && !c.done) { c.done = true; c.o.onEnd?.(); if (st.cur === c && !c.o.hold) api.play(c.o.next || (st.prev?.d.loop !== false && st.prev?.name) || 'idle', { ...(st.prev?.o || {}), fade: .25 }); }
-    // — bakış —
+  }
+  function bakis(dt) { // — bakış —
     let tx = 0, ty = 0; if (st.look) { const t = typeof st.look === 'function' ? st.look() : st.look; if (t) { t.isVector3 ? v.copy(t) : t.getWorldPosition(v); group.worldToLocal(v); v.y -= 1.08; const yaw = Math.atan2(v.x, v.z), d = Math.hypot(v.x, v.z); tx = Math.abs(yaw) > 2.3 ? 0 : clamp(yaw, -1.05, 1.05); ty = clamp(Math.atan2(v.y, d), -.55, .6); } } else { st.gt -= dt; if (st.gt < 0) { st.gt = 1.2 + Math.random() * 3; const z = Math.random() < .45; st.gx = z ? 0 : (Math.random() - .5) * .5; st.gy = z ? 0 : (Math.random() - .4) * .22; } }
     st.hx = damp(st.hx, tx * .72 + (st.look ? 0 : st.gx * .3), 6, dt); st.hy = damp(st.hy, ty * .7, 6, dt); const ex = clamp((st.look ? tx - st.hx : st.gx) * .05, -.0135, .0135), ey = clamp((st.look ? ty - st.hy : st.gy) * .05, -.010, .010); st.lx = damp(st.lx, ex + P[CH.ex] * .012, 16, dt); st.ly = damp(st.ly, ey + P[CH.ey] * .010, 16, dt); U.uLook.value.set(st.lx, st.ly, 0, 0);
     if (st.emoT > 0 && (st.emoT -= dt) <= 0) { st.emo = 'neutral'; face(); } st.blink -= dt; if (st.blink < 0) { st.bl = .001; st.blink = Math.random() < .15 ? .28 : 2 + Math.random() * 3.4; } if (st.bl > 0) { st.bl += dt; if (st.bl > .16) st.bl = 0; face(); } else if (st.talk) face(); U.uBlush.value = damp(U.uBlush.value, st.bk ?? .55, 5, dt); U.uIS.value = damp(U.uIS.value, st.is ?? 1, 12, dt);
-    // — gövde —
+  }
+  function govde() { // — gövde —
     const r = B.hips.userData.r, sq = P[CH.sq]; B.hips.position.set(r.x + P[CH.x], r.y + P[CH.y], r.z + P[CH.z]); B.hips.quaternion.setFromEuler(e.set(P[CH.hx], P[CH.hy], P[CH.hz], 'YXZ')); B.spine.quaternion.setFromEuler(e.set(P[CH.sx], P[CH.sy], P[CH.sz], 'YXZ')); B.chest.quaternion.setFromEuler(e.set(P[CH.cx], P[CH.cy], P[CH.cz], 'YXZ')); B.neck.quaternion.setFromEuler(e.set(P[CH.nx] * .35 - st.hy * .3, P[CH.ny] * .35 + st.hx * .3, P[CH.nz] * .35, 'YXZ')); B.head.quaternion.setFromEuler(e.set(P[CH.nx] * .65 - st.hy * .7, P[CH.ny] * .65 + st.hx * .7, P[CH.nz] * .65, 'YXZ')); B.chest.scale.setScalar(1 + P[CH.br]); B.neck.scale.setScalar(1 / (1 + P[CH.br])); group.children.length && (B.hips.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)));
-    // — kollar (göğüs uzayında) —
+  }
+  function kollar(dt) { // — kollar (göğüs uzayında) —
     st.rL = damp(st.rL, st.reachL ? 1 : 0, 9, dt); st.rR = damp(st.rR, st.reachR ? 1 : 0, 9, dt); let chestInv = null; if (st.rL > .01 || st.rR > .01) { B.chest.updateWorldMatrix(true, false); chestInv = m4.copy(B.chest.matrixWorld).invert(); }
-    for (const s of 'LR') { const L = s === 'L', o = L ? CH.lx : CH.rx, S = tmpS.copy(B['arm' + s].position); tmpT.set(S.x + P[o], S.y + P[o + 1], S.z + P[o + 2]); pole.set(P[o + 3], P[o + 4], P[o + 5]); const w = L ? st.rL : st.rR, cache = L ? rl : rr, rt = L ? st.reachL : st.reachR; if (w > .01) { if (rt) cache.copy(typeof rt === 'function' ? rt() : rt); tmpT.lerp(v.copy(cache).applyMatrix4(chestInv), w); }
-      const lq = limb(B['arm' + s], B['fore' + s], null, rest['a' + s], rest['f' + s], S, tmpT, pole, null); B['hand' + s].quaternion.setFromEuler(e.set(P[o + 6], P[o + 7], P[o + 8])); }
-    // — bacaklar (grup uzayında) —
-    for (const s of 'LR') { const L = s === 'L', o = L ? CH.fl : CH.fr, hipq = B.hips.quaternion, S = tmpS.copy(B['thigh' + s].position).multiply(B.hips.scale).applyQuaternion(hipq).add(B.hips.position); const f = B['foot' + s].userData.r; tmpT.set(f.x + P[o], f.y + P[o + 1], f.z + P[o + 2]); pole.set((L ? 1 : -1) * P[o + 5], P[o + 6], 1); const lq = limb(B['thigh' + s], B['shin' + s], null, rest['t' + s], rest['s' + s], S, tmpT, pole, hipq); B['foot' + s].quaternion.copy(lq).invert().multiply(qR.setFromEuler(e.set(P[o + 3], P[o + 4], 0, 'YXZ'))); }
-    // — saç salınımı —
+    for (let i = 0; i < 2; i++) { const y = yan[i], o = y.kol, S = tmpS.copy(y.arm.position); tmpT.set(S.x + P[o], S.y + P[o + 1], S.z + P[o + 2]); pole.set(P[o + 3], P[o + 4], P[o + 5]); const w = i ? st.rR : st.rL, rt = i ? st.reachR : st.reachL; if (w > .01) { if (rt) y.c.copy(typeof rt === 'function' ? rt() : rt); tmpT.lerp(v.copy(y.c).applyMatrix4(chestInv), w); }
+      limb(y.arm, y.fore, y.ra, y.rf, S, tmpT, pole, null); y.hand.quaternion.setFromEuler(e.set(P[o + 6], P[o + 7], P[o + 8])); }
+  }
+  function bacaklar() { // — bacaklar (grup uzayında) —
+    for (let i = 0; i < 2; i++) { const y = yan[i], o = y.bacak, hipq = B.hips.quaternion, S = tmpS.copy(y.thigh.position).multiply(B.hips.scale).applyQuaternion(hipq).add(B.hips.position), f = y.f; tmpT.set(f.x + P[o], f.y + P[o + 1], f.z + P[o + 2]); pole.set(y.m * P[o + 5], P[o + 6], 1); const lq = limb(y.thigh, y.shin, y.rt, y.rs, S, tmpT, pole, hipq); y.foot.quaternion.copy(lq).invert().multiply(qR.setFromEuler(e.set(P[o + 3], P[o + 4], 0, 'YXZ'))); }
+  }
+  function sac(dt) { // — saç salınımı —
     group.getWorldPosition(v); if (first) lastPos.copy(v); const kd = dt > 0 ? 1 / dt : 0; v2.copy(v).sub(lastPos).multiplyScalar(kd); lastPos.copy(v); if (v2.lengthSq() > 60) v2.set(0, 0, 0); vel.lerp(v2, 1 - Math.exp(-10 * dt)); group.getWorldQuaternion(qR); v.copy(vel).applyQuaternion(qR.invert()); const s = st.sway, bob = (P[CH.y] - (st.py || 0)) * kd; st.py = P[CH.y]; const wind = Math.sin(st.t * 1.3) * .025 + Math.sin(st.t * 2.9 + 1) * .012, gx = clamp(v.z * .22 - bob * .10 - P[CH.nx] * .6 - P[CH.hx] * .7 - P[CH.sx], -.7, .8) + wind, gz = clamp(-v.x * .2 - P[CH.nz] * .8 - P[CH.hz] - st.hx * .12, -.6, .6) + wind * .7;
     for (let a = 0, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n; a < n; a++) { s[1] += ((gx - s[0]) * 70 - s[1] * 7) * h; s[0] += s[1] * h; s[3] += ((gz - s[2]) * 70 - s[3] * 7) * h; s[2] += s[3] * h; } B.hair1.quaternion.setFromEuler(e.set(clamp(s[0], -.12, .9) * .55, 0, s[2] * .5)); B.hair2.quaternion.setFromEuler(e.set(clamp(s[0], -.2, .9) * .7, 0, s[2] * .7)); B.lockL.quaternion.setFromEuler(e.set(clamp(s[0], -.3, .8) * .7, 0, Math.max(-.05, s[2]) * .8)); B.lockR.quaternion.setFromEuler(e.set(clamp(s[0], -.3, .8) * .7, 0, Math.min(.05, s[2]) * .8));
-    first = false;
   }
   const tmpS = new THREE.Vector3(), tmpT = new THREE.Vector3();
   api.ready = packs[kind] ? (build(), Promise.resolve(api)) : loadChibi([kind]).then(() => { if (!dead) build(); return api; }); api.setEmotion(opts.emotion || 'neutral'); api.play(opts.anim || 'idle', { fade: 0 }); return api;

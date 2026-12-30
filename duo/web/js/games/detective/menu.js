@@ -18,18 +18,23 @@ export function render(el, api, chapters, CASES) {
   const rk = h('button.dm-r', { onclick: () => rutbeler() }), tab = h('div.dm-t', { role: 'tablist' }), cizgi = h('i.dm-c'), pag = h('div.dm-p'); wrap.append(rk, tab, pag); let sec = -1;
   const S = chapters.map((c, i) => h('section.dm-s.scroll', { style: { '--cc': c.color } })); pag.append(...S);
   const T_ = chapters.map((c, i) => h('button', { role: 'tab', 'aria-label': c.title, style: { '--cc': c.color }, onclick: () => { audio.sfx('page', { vol: .6 }); haptic.tap(); git(i, true); } })); tab.append(cizgi, ...T_);
-  const isaret = i => { if (i === sec) return; sec = i; T_.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i); }); cizgi.style.setProperty('--i', i); cizgi.style.setProperty('--cc', chapters[i].color); };
+  const isaret = i => { if (i === sec) return; sec = i; bolum(i); T_.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i); }); cizgi.style.setProperty('--i', i); cizgi.style.setProperty('--cc', chapters[i].color); };
   const git = (i, yumusak) => { isaret(i); pag.scrollTo({ left: i * pag.clientWidth, behavior: yumusak ? 'smooth' : 'instant' }); };
-  let st; pag.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(pag.scrollLeft / (pag.clientWidth || 1)); if (i !== sec && chapters[i]) isaret(i); }, 60); }, { passive: true });
+  let st; pag.addEventListener('scroll', () => { const f = pag.scrollLeft / (pag.clientWidth || 1); for (const i of [Math.floor(f), Math.ceil(f)]) if (eski[i]) bolum(i); clearTimeout(st); st = setTimeout(() => { const i = Math.round(pag.scrollLeft / (pag.clientWidth || 1)); if (i !== sec && chapters[i]) isaret(i); }, 60); }, { passive: true });
   function ciz() {
     const Y = api.totalStars, r = rutbe(Y), son = sirada(), izler = CASES.filter(c => c.iz && kapandi(c.n)).length; rk.replaceChildren(h('span.dm-b', icon('shield', 26), h('i', r.i + 1)), h('span.dm-rm', h('small', 'Rütbeniz'), h('b', r.ad), h('span.dm-ro', h('i', { style: { width: r.oran * 100 + '%' } })), h('em', r.sonra ? `${r.sonra} için ${r.ust - Y} yıldız` : 'En tepedesiniz')), h('span.dm-iz', { role: 'button', onclick: e => { e.stopPropagation(); izAc(); } }, h('span.dm-dg', h('u')), h('small', `${izler} iz`)));
     T_.forEach((b, i) => { const kap = chapters[i].levels.filter((_, j) => kapandi(i * 10 + j + 1)).length, kl = chapters[i].needStars > Y && !globalThis.__unlock; b.replaceChildren(h('b', kl ? icon('lock', 16) : i + 1), h('small', `${kap}/10`)); });
-    chapters.forEach((c, i) => {
+    eski.fill(1); bolum(sec < 0 ? (son - 1) / 10 | 0 : sec); sira();
+  }
+  // Yalnız bakılan bölüm hemen çizilir; öbürleri boş anlarda birer birer (elli kartı tek işte kurmak açılışı takıyordu)
+  const eski = chapters.map(() => 1), bosta = globalThis.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 700 }) : f => setTimeout(f, 50); let kuyruk = 0;
+  function sira() { if (!kuyruk) kuyruk = bosta(() => { kuyruk = 0; if (dead) return; const n = eski.map((v, i) => v ? Math.abs(i - Math.max(0, sec)) : 99), i = n.indexOf(Math.min(...n)); if (!eski[i]) return; bolum(i); sira(); }); }
+  function bolum(i) {
+      if (!eski[i]) return; eski[i] = 0; const c = chapters[i], Y = api.totalStars, son = sirada(), kay = S[i].scrollTop;
       const kl = c.needStars > Y && !globalThis.__unlock; S[i].replaceChildren(h('div.dm-h', h('h3', c.title), h('p', c.sub)), kl ? h('p.dm-kl', icon('lock', 16), `Bu bölüm ${c.needStars} yıldızla açılır. ${c.needStars - Y} yıldız daha toplayın.`) : '', ...CASES.slice(i * 10, i * 10 + 10).map(k => {
         const ac = api.unlocked(k.n), y = api.stars(k.n), kv = kayit(k.n); return h('button.dm-k', { class: [ac ? '' : 'kl', y ? 'ok' : '', k.n === son && ac ? 'son' : ''].join(' '), dataset: { n: k.n }, 'aria-label': `Dosya ${k.n}: ${k.title}${ac ? '' : ', kilitli'}`, onclick: e => dokun(k, ac, e.currentTarget) },
           h('span.dm-g', k.sahne ? kucuk(k.sahne, `scenes/${k.sahne}.webp`) : '', ac ? '' : h('span.dm-lk', icon('lock', 20))), h('span.dm-m', h('small', `Dosya No ${k.n}`), h('b', k.title), h('i', k.tag), kv && ac ? h('span.dm-dv', h('i', { style: { width: kv.p / kv.n * 100 + '%' } })) : ''), h('span.dm-y', y ? stars(y, 3, 17) : kv && ac ? h('em', 'Sürüyor') : ac ? icon('chevron-right', 22) : ''), y ? h('span.dm-ka', 'Kapandı') : '');
-      }));
-    });
+      })); if (kay) S[i].scrollTop = kay;
   }
   function dokun(k, ac, node) {
     haptic.tap(); if (!ac) { audio.sfx('bad', { vol: .5 }); node.classList.remove('no'); void node.offsetWidth; node.classList.add('no'); const g = chapters[(k.n - 1) / 10 | 0].needStars, Y = api.totalStars; toast(g > Y ? `Bu bölüm için ${g - Y} yıldız daha gerekiyor` : `Önce ${k.n - 1}. dosyayı kapatın`, { ic: 'lock' }); return; } audio.sfx('page');
@@ -45,7 +50,7 @@ export function render(el, api, chapters, CASES) {
   function rutbeler() { audio.sfx('tap'); const Y = api.totalStars, r = rutbe(Y); sheet(s => { s.classList.add('dm-sh'); s.append(h('h2', 'Rütbeler'), h('div.dm-rl.scroll', RUTBE.map(([y, a], i) => h('div', { class: i < r.i ? 'ok' : i === r.i ? 'on' : '' }, icon(i <= r.i ? 'badge-check' : 'shield', 22), h('b', a), h('span', fmt(y), yildiz(15)))))); }); }
   function izAc() { audio.sfx('page'); const L = CASES.filter(c => c.iz && kapandi(c.n)); sheet(s => { s.classList.add('dm-sh'); s.append(h('h2', 'Terzi’nin izleri'), L.length ? h('div.dm-il.scroll', L.map(c => h('div', h('span.dm-dg', h('u')), h('p', h('small', `Dosya ${c.n}: ${c.title}`), c.iz)))) : h('p.dm-sr', 'Henüz iz yok. Kapattığınız her dosyanın dibinde küçük bir şey kalır. İyi bakın.')); }); }
   ciz(); const ilk = () => { if (dead || !pag.clientWidth) return; const n = sirada(), i = (n - 1) / 10 | 0; git(i); const k = S[i].querySelector(`[data-n="${n}"]`); if (k && (n - 1) % 10 > 2) S[i].scrollTop = Math.max(0, k.offsetTop - S[i].clientHeight * .35); }; requestAnimationFrame(ilk); yuk?.then(() => requestAnimationFrame(ilk));
-  let tm; off.push(store.on('change', () => { tm ||= setTimeout(() => { tm = 0; if (!dead) { const y = S.map(s => s.scrollTop); ciz(); S.forEach((s, i) => { s.scrollTop = y[i]; }); } }, 250); }), api.session?.on?.('status', () => !dead && ciz()));
+  let tm; off.push(store.on('change', () => { tm ||= setTimeout(() => { tm = 0; if (!dead) ciz(); }, 250); }), api.session?.on?.('status', () => !dead && ciz()));
   const ro = new ResizeObserver(() => { if (sec >= 0) pag.scrollLeft = sec * pag.clientWidth; }); ro.observe(pag);
   return () => { dead = true; clearTimeout(tm); clearTimeout(st); ro.disconnect(); off.forEach(f => f?.()); wrap.remove(); };
 }

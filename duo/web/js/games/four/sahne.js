@@ -54,7 +54,7 @@ export function createSahne(ctx, { tema = 'bahce' } = {}) {
 
   // ───────── cam tahta ─────────
   const sek = yuvar(7.24, 6.24, .16); for (let c = 0; c < 7; c++) for (let r = 0; r < 6; r++) { const p = new THREE.Path(); p.absarc(HX(c), r - 2.5, .425, 0, Math.PI * 2, true); sek.holes.push(p); }
-  const cg = new THREE.ExtrudeGeometry(sek, { depth: .10, bevelEnabled: true, bevelThickness: .045, bevelSize: .035, bevelOffset: -.035, bevelSegments: 3, curveSegments: 26 }); cg.translate(0, B0 + 3, .20);
+  const cg = new THREE.ExtrudeGeometry(sek, { depth: .10, bevelEnabled: true, bevelThickness: .045, bevelSize: .035, bevelOffset: -.035, bevelSegments: 2, curveSegments: 20 }); cg.translate(0, B0 + 3, .20);
   const cam = new THREE.Mesh(cg, new THREE.ShaderMaterial({ uniforms: pick('uSu', 'uAl', 'uL', 'uC0', 'uC1', 'uK', 'uSira', 'uSol', 'uT', 'uEg', 'uB', 'uKaz'), vertexShader: G.CAM_V, fragmentShader: G.CAM_F, transparent: true, depthWrite: false })); cam.renderOrder = 5; ic.add(cam);
   const arka = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 6.3), new THREE.ShaderMaterial({ uniforms: pick('uL', 'uC0', 'uC1', 'uSira', 'uSol', 'uHed', 'uT', 'uB', 'uGoz', 'uSat'), vertexShader: G.ARKA_V, fragmentShader: G.ARKA_F, transparent: true, depthWrite: false })); arka.geometry.translate(0, B0 + 3, 0); arka.position.z = -.22; arka.renderOrder = 1; ic.add(arka);
   const buzD = new Float32Array(7), buzH = new Float32Array(7), buzM = new THREE.Mesh(new THREE.PlaneGeometry(7, 6.5), new THREE.ShaderMaterial({ uniforms: { uD: { value: buzD }, uB: U.uB, uT: U.uT }, vertexShader: G.BUZ_V, fragmentShader: G.BUZ_F, transparent: true, depthWrite: false })); buzM.geometry.translate(0, B0 + 3.2, .37); buzM.renderOrder = 7; buzM.visible = false; ic.add(buzM);

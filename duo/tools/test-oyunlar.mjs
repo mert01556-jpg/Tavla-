@@ -1,10 +1,11 @@
 // Bütün oyunlar, her türüyle, iki telefonda: başlar → (kopma + yeniden açılma) → otomatik oyuncularla doğal sonuca oynanır → iki telefonun sonucu ve ortak kaydı
 // karşılaştırılır → rövanş / tekrar → çıkış → hata ve bulunamayan dosya denetimi.
-// Kullanım:  node tools/test-oyunlar.mjs [oyun[:tür],…] [--resim klasör] [--sure sn] [--kopmasiz] [--liste] [--dar] [--yatay] [--hafif] [--rapor dosya]
+// Kullanım:  node tools/test-oyunlar.mjs [oyun[:tür] …] [--resim klasör] [--sure sn] [--kopmasiz] [--liste] [--dar] [--yatay] [--hafif] [--rapor dosya]
 //   --dar 360×640 ekran.  --yatay: Android gibi ekran döner, yan oyunlar yan oynanır (yoksa hepsi dik).  --hafif: otomatik oynarken WebGL çizimi atlanır (ekran kartsız makinede çok daha hızlı); açılış, görüntü alma, sonuç ve rövanş gerçekten çizilir.
-//   ör.  node tools/test-oyunlar.mjs pisti:hileli,okey --resim /tmp/r      Hepsi uzun sürer; oyun oyun bölerek çalıştır.
-import fs from 'fs'; import os from 'os'; import { open, waitPhase, shot } from './duo.mjs';
-const arg = process.argv.slice(2), bay = k => arg.includes(k), deg = (k, d) => { const i = arg.indexOf(k); return i < 0 ? d : arg[i + 1]; }, sec = arg[0] && !arg[0].startsWith('--') ? arg[0].split(',') : null, dir = deg('--resim'), sleep = ms => new Promise(r => setTimeout(r, ms));
+//   Birden çok oyun boşlukla ya da virgülle verilir. Açılış sınırı makinenin yüküne göre uzar.
+//   ör.  node tools/test-oyunlar.mjs pisti:hileli okey --resim /tmp/r      Hepsi uzun sürer; oyun oyun bölerek çalıştır.
+import fs from 'fs'; import os from 'os'; import { pathToFileURL } from 'url'; import { open, waitPhase, shot } from './duo.mjs';
+const arg = process.argv.slice(2), bay = k => arg.includes(k), deg = (k, d) => { const i = arg.indexOf(k); return i < 0 ? d : arg[i + 1]; }, sec = arg.filter((a, i) => !a.startsWith('--') && !['--resim', '--sure', '--rapor'].includes(arg[i - 1])).flatMap(a => a.split(',')).filter(Boolean), dir = deg('--resim'), sleep = ms => new Promise(r => setTimeout(r, ms));
 /** oyun → tür → {l: bölüm, p: kurallar, h: saat çarpanı (yalnız sıra tabanlı oyunlarda), a: autoplay ek değerleri, t: en çok gerçek saniye} */
 export const TURLER = {
   race: { tuzakli: { p: { zorluk: 'orta', tur: 1, silah: 'var' }, t: 420 }, sade: { p: { zorluk: 'zor', tur: 1, silah: 'yok' }, t: 420 } },
@@ -12,6 +13,8 @@ export const TURLER = {
   hockey: { kutup: { p: { hedef: 5, tur: 1, guc: 'acik', sahne: 'kutup' }, t: 600 }, sehir: { p: { hedef: 5, tur: 1, guc: 'kapali', sahne: 'sehir' }, t: 600 }, lav: { p: { hedef: 5, tur: 1, guc: 'acik', sahne: 'lav' }, t: 600 }, uzay: { p: { hedef: 5, tur: 1, guc: 'acik', sahne: 'uzay' }, t: 600 } },
   words: { hizli: { p: { mod: 'hizli', boy: 'kisa', sure: 120, surpriz: 'acik' }, h: 4 }, tahta: { p: { mod: 'tahta', boy: 'kisa', sure: 60, surpriz: 'acik' }, h: 4, t: 600 } },
   pisti: { klasik: { p: { hedef: 1, tarz: 'klasik', yardim: 'acik' }, h: 4 }, hileli: { p: { hedef: 1, tarz: 'hileli', yardim: 'acik' }, h: 4 }, kahve: { p: { hedef: 1, tarz: 'kahve', yardim: 'kapali' }, h: 4 } },
+  yedili: { hizli: { p: { tarz: 'hizli', uzun: 1 }, h: 3 }, mac: { p: { tarz: 'mac', uzun: 1 }, h: 4 }, cezali: { p: { tarz: 'cezali', uzun: 1, cek: 'bulana', pas: 'iki' }, h: 4 }, mahalle: { p: { tarz: 'hizli', uzun: 2, yedi: 2, yig: 'kapali', as: 'renk', pas: 'on', tek: 'kapali' }, h: 3 } },
+  sonkat: { kisa: { p: { gece: 'kisa' }, h: 3, t: 600 }, tam: { p: { gece: 'tam', basamak: 'sert' }, h: 4, t: 900 }, sigorta: { p: { gece: 'tek', oyun: 'sigorta' }, h: 3, t: 500 }, papaz: { p: { gece: 'tek', oyun: 'papaz' }, h: 3 }, cek: { p: { gece: 'tek', oyun: 'cek' }, h: 3 }, bavul: { p: { gece: 'tek', oyun: 'bavul' }, h: 3 }, masa: { p: { gece: 'tek', oyun: 'bavul', bicim: 'masa', konuk: 6, basamak: 4 }, h: 3 }, davul: { p: { gece: 'tek', oyun: 'davul' }, h: 1, t: 400 }, cam: { p: { gece: 'tek', oyun: 'cam' }, h: 1, t: 400 } },
   pool: { sekiz: { p: { tip: '8', tur: 1, nisan: 'normal', muz: 'acik' }, h: 3, t: 600 }, dokuz: { p: { tip: '9', tur: 1, nisan: 'uzun', muz: 'kapali' }, h: 3, t: 600 }, huner: { p: { tip: 'h', tur: 1, nisan: 'usta', muz: 'acik' }, h: 3 } },
   okey: { tek: { p: { hedef: 1, kat: 'kapali', yardim: 'acik', sure: 30 }, h: 4 }, katlamali: { p: { hedef: 6, kat: 'acik', yardim: 'kapali', sure: 20 }, h: 5, t: 700 } },
   penalty: { klasik: { p: { mod: 'klasik', atis: 3, guc: 'acik' }, h: 2 }, kose: { p: { mod: 'kose', atis: 3, guc: 'kapali' }, h: 2 }, frikik: { p: { mod: 'frikik', atis: 3, guc: 'acik' }, h: 2 }, karma: { p: { mod: 'karma', atis: 3, guc: 'acik' }, h: 2 } },
@@ -21,6 +24,9 @@ export const TURLER = {
   quiz: { duello: { p: { uzunluk: 'kisa', kat: 'duello', seviye: 'karma', joker: 'acik' }, h: 3 }, karisik: { p: { uzunluk: 'kisa', kat: 'karisik', seviye: 'kolay', joker: 'kapali' }, h: 3 } },
   draw: { tuzakli: { p: { tur: 2, seviye: 'karma', sure: 60, sabotaj: 'acik' }, h: 4 }, sade: { p: { tur: 2, seviye: 'zor', sure: 60, sabotaj: 'kapali' }, h: 4 } },
   names: { hizli: { p: { tur: 3, hiz: 'hizli', surpriz: 'acik' }, h: 4 } },
+  tassur: { klasik: { p: { boy: 'klasik', tur: 1 }, h: 3 }, hizli: { p: { boy: 'hizli', tur: 1 }, h: 3 }, aksam: { p: { boy: 'hizli', tur: 2, tema: 'aksam' }, h: 4, t: 600 } },
+  xox: { sakin: { p: { tur: 1, tempo: 'sakin' }, h: 2 }, hizli: { p: { tur: 3, tempo: 'hizli' }, h: 3 }, uzun: { p: { tur: 5, tempo: 'sakin' }, h: 4 } },
+  golf: { sira: { p: { delik: 3, duzen: 'sira' }, h: 3 }, birden: { p: { delik: 3, duzen: 'birden', dunya: 'fener' }, h: 3 }, tek: { p: { delik: 3, duzen: 'tek', dunya: 'cati' }, h: 3 }, dokuz: { p: { delik: 9, duzen: 'sira', saka: 'kapali' }, h: 5, t: 700 } },
   detective: { dosya1: { l: 1, h: 2, t: 500 }, dosya50: { l: 50, h: 2, t: 500 } },
   worlds: { bolum1: { l: 1, t: 500 }, bolum2: { l: 2, t: 500 } },
   birds: { bolum1: { l: 1, t: 500 }, kapisma: { p: { mode: 'vs', tur: 1, bag: 'bagli' }, t: 500, vs: true }, sonsuz: { p: { mode: 'sonsuz' }, t: 600 } },
@@ -28,7 +34,8 @@ export const TURLER = {
   secrets: { bolum1: { l: 1, h: 3 }, bolum8: { l: 8, h: 3 } },
   island: { ada: { hub: true, t: 120 } },
 };
-if (bay('--liste')) { for (const g in TURLER) console.log(g.padEnd(11), Object.keys(TURLER[g]).join(' ')); process.exit(0); }
+const dogrudan = import.meta.url === pathToFileURL(process.argv[1] || '').href; // olc.mjs yalnız TURLER'i alır
+if (dogrudan && bay('--liste')) { for (const g in TURLER) console.log(g.padEnd(11), Object.keys(TURLER[g]).join(' ')); process.exit(0); }
 const rapor = []; let kotu = 0;
 const sirali = v => Array.isArray(v) ? v.map(sirali) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sirali(v[k])])) : v, ayni = (a, b) => JSON.stringify(sirali(a)) === JSON.stringify(sirali(b));
 
@@ -41,7 +48,7 @@ async function oyna(id, tur, X) {
   try {
     let l = X.l || 0; if (X.ad) { const m = await import('../web/js/games/telepathy/levels.js'); l = m.flat.findIndex(x => x.mode === X.ad || x.id === X.ad || x.free === X.ad) + 1; if (!l) throw Error('tür bulunamadı: ' + X.ad); }
     P = await D.pair(id, l, 'unlock&ses&params=' + encodeURIComponent(JSON.stringify(X.p || {}))); const [A, B] = P; if (X.hub) { await waitPhase(A, 'play', 240000); await B.evaluate(g => __duo.app.go('home', { game: g }, { root: true }), id); await B.locator(`section.hm-w.on[data-game="${id}"] .hm-play`).tap({ force: true }); } // ada: davet yok, herkes menüden kendi girer
-    if (!ok(await both('play', X.hub ? 240000 : 100000), 'iki telefonda başladı')) { console.log('    ', JSON.stringify(await Promise.all(P.map(p => ev(p, () => ({ ph: __duo.runtime.phase, oyun: __duo.runtime.cur?.game, yuk: __duo.runtime.cur?.loaded, cevrim: __duo.session.online, ekran: __duo.app.cur?.name })))))); await cek('acilmadi'); return; }
+    if (!ok(await both('play', X.hub ? 240000 : 100000 * Math.min(3, Math.max(1, os.loadavg()[0] / 8))), 'iki telefonda başladı')) { console.log('    ', JSON.stringify(await Promise.all(P.map(p => ev(p, () => ({ ph: __duo.runtime.phase, oyun: __duo.runtime.cur?.game, yuk: __duo.runtime.cur?.loaded, cevrim: __duo.session.online, ekran: __duo.app.cur?.name })))))); await cek('acilmadi'); return; }
     if (X.hub) return void await ada(D, P, ok, cek);
     const yanMi = async v => (await Promise.all(P.map(p => p.waitForFunction(v => (innerWidth > innerHeight) === v && document.documentElement.classList.contains('yatay') === v && !document.querySelector('.yn:not(.bye)'), v, { timeout: 15000 }).then(() => 1, () => 0)))).every(Boolean), yan = bay('--yatay') && await ev(A, () => __duo.runtime.cur?.meta.yon === 'yatay'); if (yan) ok(await yanMi(true), 'iki telefon yan döndü');
     if (!bay('--kopmasiz') && tur === Object.keys(TURLER[id])[0]) { // tek taraflı kısa kopma ve kurucunun uygulamayı kapatıp açması
@@ -79,5 +86,5 @@ async function ada(D, P, ok, cek) { const [A, B] = P, gor = v => Promise.all(P.m
   await B.evaluate(() => __duo.runtime.leave()); ok(await A.waitForFunction(() => !__duo.runtime.cur?.here && __duo.runtime.phase === 'play', null, { timeout: 15000 }).then(() => 1, () => 0), 'partner çıkınca öteki adada kalıyor'); await sleep(1500); await B.evaluate(() => __duo.runtime.play('island', 1)); ok(await gor(true), 'yeniden girince buluşuyorlar'); await sleep(2500);
   for (const p of P) await p.evaluate(() => __duo.runtime.leave()); await sleep(1500); ok((await Promise.all(P.map(p => p.evaluate(() => __duo.runtime.phase === 'idle' && !document.querySelector('.game[data-game]'))))).every(Boolean), 'çıkış: iki telefon menüde'); }
 
-for (const s of sec || Object.keys(TURLER)) { const [id, t] = s.split(':'); if (!TURLER[id]) { console.log('bilinmeyen oyun:', id); kotu++; continue; } for (const tur in TURLER[id]) if (!t || t === tur) await oyna(id, tur, TURLER[id][tur]); }
-console.log(`\n${rapor.filter(r => r.tamam).length}/${rapor.length} tür tamam${kotu ? `, ${kotu} sorun: ` + rapor.filter(r => !r.tamam).map(r => r.ad).join(', ') : ''}`); process.exit(kotu ? 1 : 0);
+if (dogrudan) { for (const s of sec.length ? sec : Object.keys(TURLER)) { const [id, t] = s.split(':'); if (!TURLER[id]) { console.log('bilinmeyen oyun:', id); kotu++; continue; } for (const tur in TURLER[id]) if (!t || t === tur) await oyna(id, tur, TURLER[id][tur]); }
+console.log(`\n${rapor.filter(r => r.tamam).length}/${rapor.length} tür tamam${kotu ? `, ${kotu} sorun: ` + rapor.filter(r => !r.tamam).map(r => r.ad).join(', ') : ''}`); process.exit(kotu ? 1 : 0); }

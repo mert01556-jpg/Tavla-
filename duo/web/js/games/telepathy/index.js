@@ -1,6 +1,6 @@
 // Telepati Testi: iki telefonda eşzamanlı tahmin oyunu.
 // Ortak sözlük: plan (A) · st {i,ph,t} (A) · r<i> tur sonucu (A) · p<i>A / p<i>B seçimler · bk / bA / bB / bet iddia (iddia.js) · n<i>A / n<i>B "devam" · hA / hB ipucu · finA / finB rapor okundu
-import { h, uid, hash, clamp, rng, trUpper, fmt, ek } from '../../core/util.js';
+import { h, uid, hash, clamp, rng, trUpper, fmt, ek, sigdir } from '../../core/util.js';
 import { icon, avatar } from '../../core/ui.js';
 import { byId, fill, iconUrl, CATS } from './bank.js';
 import { easeAfter, buildPlan, wipeSeen, markSeen, complete, judge, tally, starsFor, titleFor, mult, KIND, MODS } from './plan.js';
@@ -29,7 +29,7 @@ export default {
     const resize = () => { const w = root.clientWidth, H = root.clientHeight; if (!w) return; dust.size(w, H); fx.size(w, H); pulse.size(beatRow.clientWidth, beatRow.clientHeight); if (plan) fit(); };
     const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(beatRow);
     const pos = (el, dx = .5, dy = .5) => { const a = el.getBoundingClientRect(), b = root.getBoundingClientRect(); return [a.left - b.left + a.width * dx, a.top - b.top + a.height * dy]; };
-    const fit = () => { let s = grid.classList.contains('two') ? 32 : 26; const box = qbox.clientHeight - chip.offsetHeight - 6; do qt.style.fontSize = s + 'px'; while (qt.scrollHeight > box && --s > 16); let t = grid.classList.contains('two') ? 29 : grid.classList.contains('who') ? 23 : 17; const L = [...grid.querySelectorAll('.tp-l')]; do for (const e of L) e.style.fontSize = t + 'px'; while (L.some(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) && (t -= .5) > 13.5); };
+    const fit = () => { const box = qbox.clientHeight - chip.offsetHeight - 6; sigdir(grid.classList.contains('two') ? 32 : 26, 17, 1, s => { qt.style.fontSize = s + 'px'; }, () => qt.scrollHeight <= box); const t = grid.classList.contains('two') ? 29 : grid.classList.contains('who') ? 23 : 17; const L = [...grid.querySelectorAll('.tp-l')]; sigdir(t, 14, .5, t => { for (const e of L) e.style.fontSize = t + 'px'; }, () => !L.some(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)); };
     const img = n => { const i = new Image(); i.src = iconUrl(n); return i; }, warmUp = i => { if (i <= warm || !plan?.r[i]) return; warm = i; const q = q$(i); for (const o of q.o) img(o[0]); if (q.ic) img(q.ic); };
     const sf = (n, o) => ctx.audio.sfx(n, o), tone = o => ctx.audio.tone?.(o);
     // ---------- zaman ----------
@@ -84,7 +84,7 @@ export default {
     }
     /** Avatar rozetleri: bu oyunda kaç cevabı bildi */
     const bilRoz = () => { const b = bilgi(plan, res); for (const r of ['A', 'B']) { const el = head.querySelector('.' + r.toLowerCase()); let u = el.querySelector('u'); if (!b[r][0]) { u?.remove(); continue; } if (!u) el.append(u = h('u')); if (u.textContent !== '' + b[r][0]) { u.textContent = b[r][0]; u.classList.remove('pop'); void u.offsetWidth; u.classList.add('pop'); } } };
-    const fitHead = () => { for (const [e, m] of [[l1, 15.5], [l2, 14.5]]) { let s = m; e.style.fontSize = s + 'px'; while (e.scrollWidth > e.clientWidth && (s -= .5) >= 11.5) e.style.fontSize = s + 'px'; } };
+    const fitHead = () => { for (const [e, m] of [[l1, 15.5], [l2, 14.5]]) { const y = e.textContent; if (e._y === y && e._w === innerWidth) continue; e._y = y; e._w = innerWidth; sigdir(m, 11.5, .5, s => { e.style.fontSize = s + 'px'; }, () => e.scrollWidth <= e.clientWidth); if (!e.clientWidth) e._y = null; } };
     // ---------- alt satırlar ----------
     function progress(anim) {
       if (vs) { const p = puan(plan, res), t = p.A + p.B; for (const r of ['A', 'B']) { if (anim && duel[r].textContent !== '' + p[r]) { duel[r].classList.remove('pop'); void duel[r].offsetWidth; duel[r].classList.add('pop'); } duel[r].textContent = p[r]; } duel.bar.style.width = (t ? 10 + 80 * p.A / t : 50) + '%'; const b = S.get('bet'); duel.ad.textContent = b ? 'İddia: ' + S.get('bk').c[b.i].ad : ''; }

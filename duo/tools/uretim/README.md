@@ -21,8 +21,10 @@ Betikler Blender'ı Python paketi olarak kullanır (`pip install bpy`), ayrıca 
 | `dedektif` | 32 olay yeri, 160 eşya, 56 kişi: `sahne.py` + `sc1–sc6.py` sahneler, `esya*.py` eşyalar, `cast.py` + `person.py` kişiler, `manifest.py` oyunun okuduğu liste |
 | `ada`, `island` | Rüya Adamız: arazi, ağaç, ekin, yapı, mobilya, hayvan modelleri ve paketleyici |
 | `kit3d` | Ortak küçük insan modelleri (`chibi-*.bin`) |
+| `chibi-seyrek.mjs`, `worlds/seyrek.mjs` | Hazır modellerden seyrek üçgen dizinleri: gölge ve uzak görünüş (`web/assets/shared/chibi-seyrek.bin`, `web/assets/games/worlds/kit-seyrek.bin`). Yalnız üretimde meshoptimizer (MIT) ister: `npm i meshoptimizer`, sonra `NODE_MODULES=<klasör> node tools/uretim/chibi-seyrek.mjs`. Model değişirse yeniden çalıştır |
 | `tavla` | Tahta takımları, sesler ve kendi kendine oynayarak öğrenen tavla ağının eğiticisi (`td.c`, paketleme `paket.py`, ölçüm `t*.mjs`) |
-| `battle`, `birds`, `draw`, `four`, `hockey`, `life`, `names`, `okey`, `penalty`, `pisti`, `pool`, `quiz`, `race`, `secrets`, `telepathy`, `wheel`, `words`, `worlds` | O oyunun masa, sahne, model, doku ve sesleri |
+| `battle`, `birds`, `draw`, `four`, `hockey`, `life`, `names`, `okey`, `penalty`, `pisti`, `pool`, `quiz`, `race`, `secrets`, `tassur`, `telepathy`, `wheel`, `words`, `worlds`, `xox` | O oyunun masa, sahne, model, doku ve sesleri |
+| `sonkat` | Pervane Oteli: `kit.py` (parça kiti, ışık haritası pişirme), oda başına bir betik (`asansor`, `cati`, `kasa`, `camasir`, `lobi`), eldiven `el.py`, dokular `doku.py`, gece manzarası `gece.py`, müzik `muzik.py` + `rend.c`, efektler `ses.py`; Davul Zurna ve Cam Koridor: `balo.py`, `kuyu.py`, `doku-hareket.py`, `ses-hareket.py`; Papaz Kaçtı, Birini Çek ve Saatli Bavul: `salon.py`, `tiyatro.py`, `emanet.py`, kukla eldivenler `el2.py`, `bavul.py`, kartlar ve portre `kartlar.mjs`, düğme resimleri `simge.py`, bordo kadife `bordo.py`, sesler `ses-kart.py`; menü adası `afis.py`; model küçültme `kucult.mjs`. Hızlı önizleme: `python cati.py hizli` |
 | `audio` | Ortak ses efektleri ve müzik döngüleri |
 | `sozluk` | Türkçe sözlük (aşağıda) |
 

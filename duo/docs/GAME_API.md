@@ -108,6 +108,7 @@ await shot(A, '/…/a.png'); /* … */ await D.close();
 |---|---|
 | `node tools/denetle.mjs [--ayrinti]` | Tarayıcısız denetim (birkaç saniye): modüller ve dışa verilen adlar, her varlık yolu birebir, bütün oyunların görsel/anlatım/müziği, JSON, dış adres, Chromium 113, başvurusuz dosyalar. **Her değişiklikten sonra çalıştır.** |
 | `node tools/test-oyunlar.mjs <oyun[:tür]> [--resim klasör]` | Oyunu iki telefonda doğal sonucuna kadar oynatır; kopma, yeniden açılma, sonuç eşitliği, rövanş, çıkış. Türler: `--liste` |
+| `node tools/olc.mjs <oyun[:tür],…> [--sure sn] [--profil] [--kaynak klasör]` | Akıcılık ölçümü: kare başına iş, uzun işler, çöp, çizim çağrısı, üçgen, oyun sırasında derlenen program. `--kaynak` ile eski sürüm aynı koşulda ölçülür |
 | `node tools/test-yatay.mjs [oyun] [1,2,3]` | Yan ekran kabuğu: dönüş, tercih, kopma, uygulamanın kapanması, davet; örtüsüz yarım kare arar |
 | `node tools/test-kullanici.mjs [klasör]` | İlk açılıştan başlayan gerçek kullanıcı yolu, gerçek eşleşme sunucusuyla |
 | `node tools/test-defter.mjs [resim klasörü]` | Kişiye özel defterler: üç telefon, yabancı, yeni telefon, yedek ve 2.0 kaydı; hiçbir kişinin verisi öbürüne geçmemeli |
@@ -169,6 +170,10 @@ Bitiş ölçütü: `node tools/denetle.mjs` temiz · `node tools/test-oyunlar.mj
 * 3B: `preload()` sonunda `await stage.warm()`. Gölgelendiriciler, dokular, geometriler, gölge halleri ve son işlem yükleme ekranının arkasında karta gider; **sahneye önceden eklenmiş ama `visible=false` duran nesneler de** ısınır. Bu yüzden oyunda sonradan görünecek her şeyi (patlama, iz, kupa) preload'da kur, gizle, havuzdan kullan; oyun içinde `new Material` / `createTrail` / yeni ışık = o an derleme ve takılma. Işık ekleyip çıkarma, şiddetini 0 yap.
 * Kalite merdiveni (`stage.quality`) ekranın kendi hızını ölçer; önce çözünürlük ve efekt iner, kare hızı kısılmaz. Kendi kare atlama kodunu yazma. Parçacık sayısı için `stage.quality.detail`.
 * Kare döngüsünde nesne/dizi/`Vector3` üretme, `getBoundingClientRect/offsetWidth` okuma (ölçüyü `onResize`’da sakla), `textContent`’i yalnız değer değişince yaz.
+* **Saydam ve çift yüzlü three gereci** (`transparent: true, side: DoubleSide`; Standard/Basic/Physical…) her karede iki kez çizilir ve iki kez program aratır: `forceSinglePass: true` ekle (ShaderMaterial'de zaten açıktır).
+* 50 ms'yi aşabilecek hesabı (doku üretimi, yapay zekâ, desen) dilimle: 5–7 ms çalış, `setTimeout`/`MessageChannel` ile bırak (örnek: detective/lab/cizim.js `parmak`, pool/zeka.js `nefes`). Aynı hesabı iki kez yapma (pool: vuruşu yapanın kaydı çizimde yeniden kullanılır).
+* Masa oyununda sahne durunca çizme: değişiklik yoksa `stage.render` çağrılmaz (örnek: tavla `kirli`, okey `sessiz`).
+* Ölç: `node tools/olc.mjs <oyun[:tür]> --sure 60` (kare başı iş, çöp, çizim, üçgen, derleme; `derleme` 0 olmalı), en ağır işlevler için `--profil`.
 * CSS: yalnız `transform` ve `opacity` canlandır (HTML ögesinde; svg’nin iç parçasında bu ikisi de ana işi çalıştırır). `box-shadow`, `filter`, `width/top`, `offset-path` canlandırma; oyun üstünde `backdrop-filter` kullanma.
 * Hareket yokken kare isteme: sıra tabanlı oyunda bir şey değişince çiz; sürekli ama sakin süs için `js/screens/sh-move.js` → `dongu(fn)` (fn bekleme süresini ms döndürür, 0 = ekran hızı).
 * Resimler ekrana girmeden `await img.decode()`.

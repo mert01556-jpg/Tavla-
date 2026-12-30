@@ -1,5 +1,5 @@
 // Ortak defter okuyucusu: parmakla kıvrılıp dönen sayfalar, zaman kapsülleri, sesli notlar.
-import { h, clamp, uid, dayKey } from '../../core/util.js';
+import { h, clamp, uid, dayKey, sigdir } from '../../core/util.js';
 import { icon, btn, ibtn, ov, confirmBox, toast } from '../../core/ui.js';
 import { audio } from '../../core/audio.js';
 import { haptic } from '../../core/native.js';
@@ -25,7 +25,7 @@ export function openBook(api, start, onClose) {
     const p = x.p, T = TYPES[p.ty] || TYPES.d, nm = r => r === 'A' ? p.nA : p.nB, ans = (a, r) => !a ? null : a.m === 't' ? hand(a.x, r) : a.m === 'v' ? voiceBtn(a, r) : h('div.sd-rub', { class: 'r' + r }, p.ty === 'c' ? 'Yapıldı' : 'Anlatıldı');
     el.style.setProperty('--tc', T.color); const body = h('div.bd', h('p.q', p.q), p.two ? ['A', 'B'].filter(r => p.two[r]).map(r => h('div.tw', h('small', nm(r)), hand(p.two[r], r))) : p.win ? h('p.q.w', p.win === 'D' ? 'Berabere bitti!' : `${nm(p.win)} kazandı!`) : [h('small', nm(p.who)), ans(p.an, p.who), p.fq && h('p.fq', h('b', nm(p.who === 'A' ? 'B' : 'A') + ': '), p.fq), ans(p.fa, p.who)]);
     el.replaceChildren(h('div.hd', seal(p.ty, 42), h('b', T.name), h('span', dateTR(p.day))), body, h('div.ft', p.h > 0 ? seal('h' + Math.max(1, Math.min(3, Math.round(p.h))), 58) : null, h('small', no)));
-    let s = 27; const hs = [...body.querySelectorAll('.sd-hand')], set = () => hs.forEach(e => e.style.fontSize = s * (e.classList.contains('rB') ? .8 : 1) + 'px'); set(); while (s > 21 && body.scrollHeight > body.clientHeight + 1) { s--; set(); } body.classList.toggle('scr', body.scrollHeight > body.clientHeight + 1);
+    let s = 27; const hs = [...body.querySelectorAll('.sd-hand')], set = () => hs.forEach(e => e.style.fontSize = s * (e.classList.contains('rB') ? .8 : 1) + 'px'); sigdir(27, 21, 1, v => { s = v; set(); }, () => body.scrollHeight <= body.clientHeight + 1); body.classList.toggle('scr', body.scrollHeight > body.clientHeight + 1);
   }
   function drawBar() { const x = L[cur]; num.textContent = `${cur + 1}/${L.length}`; trash.hidden = x?.t !== 'pg'; bar.replaceChildren(ibtn('chevron-left', () => go(-1), { aria: 'Önceki sayfa', sfx: 'page' }), x?.t === 'cap' ? btn('Yeni kapsül', newCap, { cls: 'sd-b red grow', ic: 'plus' }) : x?.t === 'pg' ? scrub() : btn(L.length > 2 ? 'Son sayfaya git' : 'Kapsüllere bak', () => jump(L.length > 2 ? L.length - 1 : 1), { cls: 'sd-b red grow', ic: 'arrow-right' }), ibtn('chevron-right', () => go(1), { aria: 'Sonraki sayfa', sfx: 'page' })); bar.firstChild.disabled = cur <= 0; bar.lastChild.disabled = cur >= L.length - 1; bar.firstChild.style.opacity = cur <= 0 ? .35 : ''; bar.lastChild.style.opacity = cur >= L.length - 1 ? .35 : ''; }
   async function tear() { const x = L[cur]; if (busy || x?.t !== 'pg') return; if (await confirmBox('Bu sayfa koparılsın mı?', 'İkinizin defterinden de silinir ve geri gelmez.', { yes: 'Kopar', danger: true })) { removePage(x.p); audio.sfx('page'); haptic.tap(); } }
