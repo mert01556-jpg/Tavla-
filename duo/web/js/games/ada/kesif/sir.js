@@ -14,7 +14,7 @@ export function sirci(X) {
   X.al.man = m => MAN[m.i] && cal(m.i, 1);
 
   // ───────── mağara kristalleri ─────────
-  const kri = KRI.map(([x, z, r, f], i) => { const o = yerlesim.ekle({ id: 'ks-kri' + i, tur: 'kristal', x, z, k: .82, r: i * 1.3, renk: r }); etkilesim.ekle({ id: 'kristal' + i, x, z, r: 1.4, ad: 'Uyandır', ikon: 'kristal', kosul: () => ben.durum === 'gez' && !ben.esya && kri[i].t <= 0 && !sirVar('magara'), yap: () => { ctx.send('ks', { t: 'kri', i }); yak(i); } }); return { x, z, r, f, y: arazi.yer(x, z), t: 0, sn: null }; });
+  const kri = KRI.map(([x, z, r, f], i) => { const o = yerlesim.ekle({ id: 'ks-kri' + i, tur: 'kristal', x, z, k: .82, r: i * 1.3, renk: r }); etkilesim.ekle({ id: 'kristal' + i, x, z, r: 1.4, ad: 'Uyandır', ikon: 'kristal', kosul: () => ben.durum === 'gez' && !ben.esya && kri[i].t <= 0 && !sirVar('magara'), yap: () => { ctx.send('ks', { t: 'kri', i }); yak(i); } }); return { o, x, z, r, f, y: arazi.yer(x, z), t: 0, sn: null }; }); let kg = null;
   function yak(i) { const k = kri[i]; k.t = 16; k.sn ||= ada.isik.ekle({ x: k.x, y: k.y + .6, z: k.z, r: 3.4, renk: k.r, guc: 1.1, hale: 1.1 }); ada.ses.ton(k.f, k.f, .7, 0, .13, 'sine'); ada.ses.ton(k.f * 1.5, k.f * 1.5, .5, .06, .05, 'sine'); ctx.haptic(12); X.p.emit({ pos: [k.x, k.y + .5, k.z], count: 18, color: k.r, speed: [.4, 1.6], size: [.06, .18], life: [.6, 1.4] }); const n = kri.filter(q => q.t > 0).length; if (n === 4) { X.sirBul('magara'); resimAc(); resim_ = 6; } else hud.bildir(`${n} / 4 kristal uyandı`, 'kristal', 1.6); }
   X.al.kri = m => KRI[m.i] && yak(m.i);
   // duvardaki eski resim: iki kişi, bir kalp, deniz ve fener
@@ -54,7 +54,7 @@ export function sirci(X) {
   X.oku = oku; X.okundu = okundu;
   return {
     tazele, _: { get hz() { return hz; }, bitti, get bl() { return bl; }, mektuplar, zar, yak, cal, sandik, get kz() { return kz; } },
-    yavas() { t4++; if (dl < 0 || t4 % 40 === 0) tazele(); if (t4 % 12 === 1) mektuplar(); if (t4 % 4 === 0) hazineBak();
+    yavas() { t4++; { const v = hypot(ben.x + .5, ben.z + 22) < 15; if (v !== kg) { kg = v; for (const k of kri) yerlesim.goster(k.o, v); } } /* mağaranın dışından görünmezler */ if (dl < 0 || t4 % 40 === 0) tazele(); if (t4 % 12 === 1) mektuplar(); if (t4 % 4 === 0) hazineBak();
       // hazine tümseği yalnız yakındayken belirir
       if (hz && hz.no < 3) { const d = hz.D[hz.no], u = d ? min(hypot(ben.x - d.x, ben.z - d.z), ctx.partnerHere ? hypot(es.x - d.x, es.z - d.z) : 99) : 99; if (u < 6.5 && !hz.o) { hz.o = yerlesim.ekle({ id: 'ks-tum', tur: 'tumsek', x: d.x, z: d.z, r: hz.no, engel: false }); ada.ses.ton(880, 880, .2, 0, .05); ada.ses.ton(1320, 1320, .3, .1, .05); X.p.emit({ pos: [d.x, arazi.yer(d.x, d.z) + .2, d.z], count: 10, color: '#ffe9a0', dir: [0, 1, 0], speed: [.3, 1], size: [.05, .14], life: [.7, 1.4] }); } else if (u > 9 && hz.o) { yerlesim.sil(hz.o); hz.o = null; } }
       // ışıltı: yakındaki buluntu ve mektup kendini belli eder

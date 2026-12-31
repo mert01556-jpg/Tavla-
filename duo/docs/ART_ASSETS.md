@@ -32,7 +32,7 @@ Her oyun için iki boy: `<id>.webp` (900×900, saydam, ≤140 KB) ve `<id>-s.web
 | `birds` | Kristal mağara, taş kalp, mavi ve pembe kâğıt kuş |
 | `telepathy` | Karşılıklı iki koltuk, kalpli düşünce bulutları, altın bağ |
 | `secrets` | Dev açık günlük, dolma kalem, mühürlü zarf, üç kart |
-| `island` | Büyük ağaç, ışık zincirleri, salıncak, kulübe, küçük gözlemevi, gölet |
+| `island` | Oyunun kendi sahnesi: ışıkları yanan taş ve ahşap ev, havuz, tezgâh, posta kutusunun yanında çift (`tools/uretim/ada21/afis.mjs`, `afis.py`) |
 
 Kompozisyon: ada karenin ortasındadır, kenarlarda en az birkaç piksel boşluk kalır. Parıltılar alfa kanalına işlenmiştir; koyu zeminde kullanın (açık zeminde ışık haleleri soluk görünür). Yavaş dikey salınım (±6 px, 5–7 sn) havada asılı hissini güçlendirir.
 

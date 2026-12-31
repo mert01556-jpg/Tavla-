@@ -17,7 +17,7 @@ function kos(hiz = 1, azim = 1) {
       for (const k in env) { const tut = V.EKIN[k] ? 10 : /un|yem/.test(k) ? 8 : /yumurta|sut|elma/.test(k) ? 6 : 1; if (env[k] > tut) { kazan(V.satis(k) * (env[k] - tut)); env[k] = tut; } }
       if (acik < 4 && para > V.TARLA_AC[acik] * 1.5) { para -= V.TARLA_AC[acik]; harcama.tarla += V.TARLA_AC[acik]; acik++; } for (const h of ['at', 'inek', 'koyun', 'keci', 'tavuk']) { const D = V.HAYVAN[h], n = H.filter(q => q.tur === h).length, hedefN = { tavuk: 5, keci: 1, koyun: 2, inek: 2, at: 1 }[h]; if (lv() >= D.lv && n < hedefN && para > D.al * 1.6) { para -= D.al; harcama.hayvan += D.al; H.push({ tur: h, u: t }); } }
       ilk = false; t += is ? 8e3 : 20e3; if (t === b) t += 10e3; } };
-  isle(30 * DK, true); log.push([0, kaz, lv(), acik, H.length]); const ev = [200, 1800, 7000, 18000]; let ei = 0; const evG = []; const evAl = g => { while (ei < 4 && para >= ev[ei] * 1.05) { para -= ev[ei]; evG.push(g); ei++; } }; evAl(0);
+  isle(30 * DK, true); log.push([0, kaz, lv(), acik, H.length]); const ev = [0, 900, 4000, 11000]; let ei = 0; const evG = []; const evAl = g => { while (ei < 4 && para >= ev[ei] * 1.05) { para -= ev[ei]; evG.push(g); ei++; } }; evAl(0);
   for (let g = 1; g <= N; g++) { t = Math.max(t, g * GUN + 9 * SAAT); if (Math.random() < azim) isle(10 * DK); t = Math.max(t, g * GUN + 20 * SAAT); if (Math.random() < azim) isle(10 * DK); evAl(g); if ([1, 3, 7, 14, 30, 45, 60].includes(g)) log.push([g, Math.round(kaz), lv(), acik, H.length, Math.round(para)]); }
   return { log, evG, harcama };
 }

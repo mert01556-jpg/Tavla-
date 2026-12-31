@@ -1,4 +1,4 @@
-# Rüya Adamız (yeni ada)
+# Rüya Adamız
 
 Yan ekran, üçüncü kişi. Sol başparmak çubuk, sağ altta tek **bağlam düğmesi** (her an ne yapacağını yazar), boş yerde sürükle = kamera, iki parmak = yakınlaş, dokun = oraya yürü ya da oradaki işi yap. Masaüstünde WASD/oklar, Shift yürü, E düğme.
 
@@ -7,11 +7,11 @@ Yan ekran, üçüncü kişi. Sol başparmak çubuk, sağ altta tek **bağlam dü
 | Kod | `web/js/games/ada/` |
 | Varlık | `web/assets/games/ada/` (2,5 MB) |
 | Üretim | `tools/uretim/ada21/` |
-| Ölçüm | `node tools/ada-olc.mjs [--sure 40]`, `node tools/olc.mjs island:yeni --yatay` |
-| Test | `node tools/test-oyunlar.mjs island:yeni --hafif` |
+| Ölçüm | `node tools/ada-olc.mjs [--sure 40]`, `node tools/olc.mjs island --yatay` |
+| Test | `node tools/test-oyunlar.mjs island --hafif` |
 
-## Açmak
-Şimdilik adresle: `?ada=yeni` (`registry.js`, `gameById`'den hemen önceki iki satır). Kalıcı geçiş: `island` kaydına `kaynak: 'ada', yon: 'yatay'` yaz, o iki satırı sil, `js/games/island` ve `assets/games/island` klasörlerini sil. Kimlik `island` kalır. Silmeden önce: `grep -rn "games/island" web tools` (kıyafet ve kapak gibi başka kullananlar taşınmalı).
+## Kayıt defterindeki yeri
+Kimlik `island`, klasör `ada` (`registry.js` → `kaynak: 'ada'`): kimlik değişmez ki eski kayıtlar, davetler ve bildirimler çalışsın. Eski adadan yalnız kıyafet (`isl/look/<rol>`) ve satın alınmış eşyalar gelir; eşyaları `ev/goc.js` bir kez depoya düşürür.
 
 ## Dosyalar
 | Dosya | İş |
@@ -132,7 +132,7 @@ Kurallar:
 - **Zaman `ctx.now()`** ile damgalanır, büyüme damgadan hesaplanır; açık durmayı gerektirmez, yokluk cezalandırılmaz.
 - Sürüklerken yazma, bırakınca yaz. Her karede kayıt yok.
 
-Bugünkü anahtarlar: `gun` {t0}, `ilk`, `son/A`, `son/B` [x, z]. Ayrılan önekler: `ev/`, `esya/` (ada-ev), `ciftlik/`, `para/`, `is/` (çiftlik), `kesif/`, `foto/`, `not/` (keşif). Eski adanın `isl/` anahtarları okunmaz; yalnız kıyafet `isl/look/<rol>` sürer (Dolap yazar).
+Bugünkü anahtarlar: `gun` {t0}, `ilk`, `son/A`, `son/B` [x, z]. Ayrılan önekler: `ev/`, `esya/` (ada-ev), `ciftlik/`, `para/`, `is/` (çiftlik), `kesif/`, `foto/`, `not/` (keşif). `goc/<id>`: eski eşya taşındı işareti.
 
 ### Ekonomi arayüzü
 Ada parası çiftlik modülünündür ve şu üç işlevle dışarı açılır; ev ve keşif yalnız bunları kullanır:
@@ -141,20 +141,22 @@ ada.modul('ciftlik').para()            // bakiye = say('para/kazanc') - say('par
 ada.modul('ciftlik').kazan(n, x, z)    // artir('para/kazanc', n)
 ada.modul('ciftlik').harca(n)          // yeterse artir('para/harcama', n) → true
 ```
-**Gelir ölçüsü** (iki kişi, günde 10 dakika; tohum, tarla ve hayvan parası düştükten sonra eve kalan; fiyat koyarken buna bakın): ilk akşam ~250, ilk hafta toplam ~2 500, ilk ay ~16 000, iki ay ~47 000. Benzetim: `node tools/uretim/ada21/ciftlik_denge.mjs [gün]`. Önerilen ev basamakları: kulübe 200 · köy evi 1 800 · teras ve üst kat 7 000 · havuzlu taş ev 18 000. Eşya 20–600 (küçük süs 20–60, mobilya 80–250, özel parça 300–600). Böylece ilk akşam bir basamak, sonra yaklaşık 12., 24. ve 42. günde birer basamak düşer (seyrek oynayanda 15., 32., 57.). Başlangıç parası 60. `ciftlik.para()` her karede çağrılabilir; `harca` yetmezse `false` döner ve kendisi “Paran yetmiyor” der. Mutfak penceresi: `ada.modul('ciftlik').mutfak()` (ocak ya da tezgâh eşyası bunu açar).
+**Gelir ölçüsü** (iki kişi, günde 10 dakika; tohum, tarla ve hayvan parası düştükten sonra eve kalan; fiyat koyarken buna bakın): ilk akşam ~250, ilk hafta toplam ~2 500, ilk ay ~16 000, iki ay ~47 000. Benzetim: `node tools/uretim/ada21/ciftlik_denge.mjs [gün]`. Ev basamakları (`ev/plan.js` `EVRE.f`): kulübe bedava · köy evi 900 · teras ve üst kat 4 000 · havuzlu taş ev 11 000; benzetimde 5–8, 19–25 ve 30–40. gün. Eşya 20–600 (küçük süs 20–60, mobilya 80–250, özel parça 300–600). Böylece ilk akşam bir basamak, sonra yaklaşık 12., 24. ve 42. günde birer basamak düşer (seyrek oynayanda 15., 32., 57.). Başlangıç parası 60. `ciftlik.para()` her karede çağrılabilir; `harca` yetmezse `false` döner ve kendisi “Paran yetmiyor” der. Mutfak penceresi: `ada.modul('ciftlik').mutfak()` (ocak ya da tezgâh eşyası bunu açar).
 
 Modül henüz yoksa (`ada.modul('ciftlik')` boşsa) fiyat 0 sayılır. İki telefon ayrıyken aynı parayı harcarsa bakiye eksiye düşebilir: 0 göster, kimseden eşya geri alma. Uygulamanın ortak kalpleri (`core`) adada harcanmaz.
 
 ## Akıcılık bütçesi
 | | Sınır | Ölçülen |
 |---|---|---|
-| Üçgen | 100 bin | en çok 98 bin (tek bakışta, `orman`, 102 bin) |
-| Çizim çağrısı | 60 | en çok 59 |
-| JS / kare (%95) | 5 ms | 0,9–2,7 ms (yazılım çizimiyle) |
+| Üçgen | 100 bin | üç modülle 200 bakışın 183'ü altında; en çok 119 bin (`orman`, kuzey) |
+| Çizim çağrısı | 60 | gezerken en çok 57; en geniş bakışlarda 66, fener balkonunda 69 |
+| JS / kare (%95) | 5 ms | 1,4 ms (yazılım çizimiyle) |
 | Oyunda gölgelendirici derleme | 0 | 0 |
 | 50 ms üstü iş | 0 | 0 |
 
 - Yeni malzeme açma: `dunya.M.kati` (düz ve parlayan) ve `M.yaprak` yeter. Zorunluysa ağı `yukle`de sahneye koy ki `stage.warm()` derlesin.
+- Aynı malzemeyi hem düz ağda hem `BatchedMesh`/`InstancedMesh`te kullanma, gölgesi olan toplu ağa kendi `customDepthMaterial`ini ver: yoksa three her karede programı yeniden arar (kare başına ~30 KB çöp).
+- `yerlesim.buda` uzakta birkaç pikseli geçmeyen eşyayı çizdirmez; görünürlüğü yalnız `yerlesim.goster` ile değiştir.
 - Gerçek ışık ekleme, `isik.ekle` kullan. Işık sayısının değişmesi bütün gölgelendiricileri yeniden derletir.
 - Kalabalık (ekin, tavuk) için `yerlesim` ya da `InstancedMesh`; tek tek ağ koyma.
 - `kare` içinde `new`, `{}`, `[]`, `.map`, `.filter` yok.
@@ -216,6 +218,9 @@ Kanallar: olay `ks` (`{t, …}`), durum `b` (olta), `kb` (kayık), `m` (marşmel
 ## Gün ve hava
 Bir ada günü 24 dakika: sabah 4, öğle 6, akşam 7, gece 7. Saat `ada/gun.t0` ve `ctx.now()`'dan çıkar, iki telefonda aynıdır. Yaklaşık beş günde bir öğleden sonra kısa yağmur yağar. Dört güneş yönünün gölgesi pişmiştir ve saate göre karışır; tek gerçek gölge iki karakterin çevresindedir. Test için `gun.sabitle(saat, yagmur)`.
 
+## Kapak ve afiş
+`afis.mjs` gerçek sahneyi istenen kadrajdan çeker (renk + daire maskesi), `afis.py` kapağı uçan ada tabanına oturtur. Taban: önceki kapak (`git show d8aa7e1:duo/web/assets/art/worlds/island.webp`).
+
 ## Varlık üretimi
 ```
 python yap.py <çalışma> [--hizli]          # arazi, yapılar, ışık pişirme, yürüme ızgarası, dokular
@@ -226,8 +231,10 @@ Python: numpy, scipy, pillow, numba. Node: meshoptimizer. Önce `doku.py` (ayrı
 ## Test
 `__duo.runtime.cur.view.test.ada` bütün nesnedir; `test.autoplay(true)` yerleri sırayla koşar.
 
-## Yeni karakterler (js/shared/chibi.js yenilendi): adada bakılacaklar
-- Eller yaklaşık 0,06 yukarıda: `birlikte/index.js` el ele yüksekliği `.62` → `.68`; sabit yükseklikte taşınan eşyalar da biraz alçak kalabilir.
-- Yüzerken gövde suda ~5 cm daha yüksek; yatma ve yüzme duruşlarına gözle bakılmalı.
-- Karakter başına üçgen ~%8–25 arttı (≈10–11 bin). Uzaktaki partner için `lod: 1` 5–6 bin kazandırır; giriş kamerası 100 bin sınırını aşabiliyor, yeniden ölç.
-- Etekli karakter oturunca etek bacakların arkasına düşüyor (eski kusur).
+## Kamera, lamba, rehber
+- `kamera.kutu` bakışı kapatırsa kamera başa yapışmaz, yükselir ve duvarın üstünden bakar (`kamera.yukselme`). Ev odaları yalnız dışarıdayken kutudur (`E.kutuAc`). Yumuşak dönüş: `kamera.don(yaw)`; parmak değince bırakır.
+- Lambalar geceyi beklemez: `uLam` 16.7'de başlar, 18.4'te 0,58'e çıkar, geceyle 1 olur. Cam, lamba, hale buna bakar; `isik` haritası `uGece`'de kalır (gündüz duvarı patlatmasın).
+- İlk adımlar (`kesif/veri.js` `ADIM`) paylaşılan kayıttan kendiliğinden tamamlanır (`kesif/defter.js`): partnerin kurduğu ev, sahiplendiği köpek sayılır.
+- Uzak dal ayrıntısı 14 m (geri dönüş 11 m); partner karakteri `lod: 1`.
+
+Ev modülü: [ada-ev.md](ada-ev.md)

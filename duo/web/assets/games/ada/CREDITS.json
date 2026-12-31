@@ -1,5 +1,6 @@
 [
   {"what": "Rüya Adamız: bütün modeller, arazi, ışık pişirme, ayrıntı/yaprak/gök dokuları (tools/uretim/ada21) ve kodla üretilen ortam sesleri", "author": "DUO", "license": "Özgün"},
   {"what": "Ada simgeleri (js/games/ada/simge.js)", "author": "DUO", "license": "Özgün"},
-  {"what": "Çiftlik: hayvan ve ekin modelleri, çiftlik eşyaları, ürün simgeleri, hayvan sesleri (tools/uretim/ada21/ciftlik_*, js/games/ada/ciftlik)", "author": "DUO", "license": "Özgün"}
+  {"what": "Çiftlik: hayvan ve ekin modelleri, çiftlik eşyaları, ürün simgeleri, hayvan sesleri (tools/uretim/ada21/ciftlik_*, js/games/ada/ciftlik)", "author": "DUO", "license": "Özgün"},
+  {"what": "Ada ezgileri: Mavi Tuna (J. Strauss II), Elise İçin ve Neşeye Övgü (L. van Beethoven), Greensleeves, Küçük Yıldız; düzenleme DUO", "author": "Kamu malı", "license": "Kamu malı"}
 ]

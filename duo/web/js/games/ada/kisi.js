@@ -1,5 +1,5 @@
 // İki kahraman: yürüyüş pozu (ayak kaymaz, yokuşa basar), hareket fiziği, partnerin ara değerlemesi.
-import { THREE } from '../../shared/gfx3d.js';
+import { THREE, blobShadow } from '../../shared/gfx3d.js';
 import { createChibi } from '../../shared/chibi.js';
 import { POSES, CH, N } from '../../shared/chibi-anim.js';
 import { lookOf } from '../../shared/items.js';
@@ -29,7 +29,7 @@ POSES.adaTut = { fn(P, t, o, T) { POSES.idle.fn(P, 0, o, T); for (let s = 0; s <
 POSES.adaEgil = { loop: false, dur: .95, fn(P, t) { const k = sm(0, .28, t) * (1 - sm(.62, .95, t)), q = sin(clamp((t - .25) / .4) * PI * 2) * .03 * k; P[CH.y] = -.006 - .15 * k; P[CH.sx] = .46 * k; P[CH.cx] = .20 * k; P[CH.nx] = -.25 * k; P[CH.z] = -.05 * k; for (let s = 0; s < 2; s++) el(P, s, mix(.092, .03, k), mix(-.246, -.27, k), mix(.022, .21 + q, k), .8, -.2, -.8); const o = FR; P[o + 2] = -.10 * k; P[o + 3] = .5 * k; P[FL + 2] = .07 * k; } };
 
 function govde(ctx, stage, role) {
-  const av = role === ctx.role ? ctx.me.avatar : ctx.partner.avatar, bak = () => lookOf(store, role, av), c = createChibi({ ...bak(), rim: role === 'A' ? '#ffd9b0' : '#ffd0c8', rimPower: .35 }); c.group.scale.setScalar(BOY); stage.scene.add(c.group); c.play('adaGez', { speed: 0 }); let imza = JSON.stringify(bak());
+  const av = role === ctx.role ? ctx.me.avatar : ctx.partner.avatar, bak = () => lookOf(store, role, av), c = createChibi({ ...bak(), lod: role === ctx.role ? 0 : 1 /* partner küçük görünür */, rim: role === 'A' ? '#ffd9b0' : '#ffd0c8', rimPower: .35 }); c.group.scale.setScalar(BOY); if (!stage.renderer.shadowMap.enabled) { const b = blobShadow({ size: 1.05, opacity: .42 }); b.position.y = .03; c.group.add(b); } /* düşük ayarda gölge yok: ayak altı lekesi */ stage.scene.add(c.group); c.play('adaGez', { speed: 0 }); let imza = JSON.stringify(bak());
   return { c, tazele() { const l = bak(), s = JSON.stringify(l); if (s !== imza) { imza = s; c.setOutfit(l); } } };
 }
 /** Ortak yüz: {c (chibi), g (group), x, y, z, yaw, hiz, durum, tasinan} */
@@ -61,7 +61,7 @@ export function createBen(ctx, stage, arazi) {
     yuru(ix, iz, dt) {
       if (K.durum !== 'gez') { K.hiz = 0; return; } let m = Math.hypot(ix, iz); if (m > .01 && yol) { yol = null; varis = null; }
       if (yol) { let h = yol[yi], dx = h[0] - K.x, dz = h[1] - K.z, d = Math.hypot(dx, dz); const son = yi === yol.length - 1; if (d < (son ? .16 : .38)) { if (son) { yol = null; const f = varis; varis = null; f?.(true); } else yi++; } else { let kal = d; for (let i = yi; i < yol.length - 1; i++) kal += Math.hypot(yol[i + 1][0] - yol[i][0], yol[i + 1][1] - yol[i][1]); m = clamp(kal / 1.4, .32, 1); ix = dx / d * m; iz = dz / d * m; } if (yol) { py += dt; if (py > .5) { py = 0; const g = Math.hypot(K.x - sx, K.z - sz); sx = K.x; sz = K.z; if (g < .12 && ++takil > 2) { yol = null; const f = varis; varis = null; f?.(false); } } } }
-      if (!yol && m <= .01) ix = iz = m = 0; if (m > 1) { ix /= m; iz /= m; m = 1; } const hz = m < .02 ? 0 : m < .55 ? YURU * m / .55 : mix(YURU, KOS, (m - .55) / .45); const kx = m ? ix / m * hz : 0, kz = m ? iz / m * hz : 0, e = 1 - exp(-(m ? 13 : 17) * dt), ox = vx, oz = vz; vx += (kx - vx) * e; vz += (kz - vz) * e; const v0 = Math.hypot(vx, vz); if (v0 < .015 && !m) vx = vz = 0;
+      if (!yol && m <= .01) ix = iz = m = 0; if (m > 1) { ix /= m; iz /= m; m = 1; } const hz = (m < .02 ? 0 : m < .55 ? YURU * m / .55 : mix(YURU, KOS, (m - .55) / .45)) * (K.agir ?? 1); const kx = m ? ix / m * hz : 0, kz = m ? iz / m * hz : 0, e = 1 - exp(-(m ? 13 : 17) * dt), ox = vx, oz = vz; vx += (kx - vx) * e; vz += (kz - vz) * e; const v0 = Math.hypot(vx, vz); if (v0 < .015 && !m) vx = vz = 0;
       if (vx || vz) { const n = max(1, Math.ceil(v0 * dt / .12)), h = dt / n, ax = K.x, az = K.z; for (let i = 0; i < n; i++) { const p = arazi.it(K.x + vx * h, K.z + vz * h, .3, K.y), yy = arazi.yer(p.x, p.z, K.y), dy = yy - arazi.yer(K.x, K.z, K.y); if (abs(dy) > .55) break; K.x = p.x; K.z = p.z; } const g = dt > 0 ? Math.hypot(K.x - ax, K.z - az) / dt : 0; K.hiz += (min(g, v0) - K.hiz) * (1 - exp(-20 * dt)); if (m > .02 && v0 > .1) { const hy = Math.atan2(kx, kz), dy = Math.atan2(sin(hy - K.yaw), cos(hy - K.yaw)), q = dy * (1 - exp(-(12 + 3 * (KOS - min(KOS, v0))) * dt)); K.yaw += q; const yn = dt > 0 ? clamp(q / dt * K.hiz * .05, -1, 1) : 0; K.yan += (yn - K.yan) * (1 - exp(-9 * dt)); } else K.yan *= exp(-9 * dt); } else { K.hiz *= exp(-22 * dt); if (K.hiz < .02) K.hiz = 0; K.yan *= exp(-9 * dt); }
       const iv = dt > 0 ? clamp((Math.hypot(vx, vz) - Math.hypot(ox, oz)) / dt / 14, -1, 1) : 0; K.ivme += (iv - K.ivme) * (1 - exp(-10 * dt)); const y = arazi.yer(K.x, K.z, K.y); K.y += (y - K.y) * (1 - exp(-24 * dt)); if (abs(y - K.y) > .25) K.y = y - Math.sign(y - K.y) * .25;
     },

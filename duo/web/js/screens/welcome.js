@@ -25,7 +25,7 @@ export function mount(el, p, app) {
     const P = [
       [h('div.pr-a', h('div.pr-ph.l', h('i'), avatar({ avatar: 'can', hue: 'cyan' }, 84)), h('div.pr-ph.r', h('i'), avatar({ avatar: 'elif', hue: 'pink' }, 84)), pairThreads('join')), 'İki telefon, tek oyun', 'Kodu bir kez girin. Aynı koltukta ya da başka şehirlerde olun, telefonlarınız birbirini hep bulur.'],
       [h('div.pr-b', ['tavla', 'race', 'detective', 'hockey', 'okey'].map((g, i) => h('div', { class: 'o' + i }, worldArt(g, { small: true })))), `${GAMES.length} oyun, tek akşam`, 'Tavlada, okeyde, masa hokeyinde kapışın. Sonra barışıp birlikte dosya çözün, adanızı büyütün.'],
-      [h('div.pr-c', worldArt('island'), icon('heart', 30), icon('star', 24), icon('images', 26)), 'Her oyun bir anı', 'Kazandığınız kalplerle adanızı kurun, tarlanızı ekin, evinizi döşeyin. En güzel anlarınız albümünüzde kalsın.'],
+      [h('div.pr-c', worldArt('island'), icon('heart', 30), icon('star', 24), icon('images', 26)), 'Her oyun bir anı', 'Rüya adanızda evinizi birlikte kurun, akşam ateşin başında buluşun. En güzel anlarınız albümünüzde kalsın.'],
     ];
     const sc = h('div.pr-sc.scroll', P.map(([a, t, d]) => h('section', a, h('h2', t), h('p', d)))), dots = h('div.pr-d', P.map((_, i) => h('i', { class: i ? '' : 'on' }))); let i = 0;
     const b = btn('Devam', () => { if (i < 2) sc.scrollTo({ left: (i + 1) * sc.clientWidth, behavior: 'smooth' }); else go(2); }, { cls: 'primary block big' });

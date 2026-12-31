@@ -83,7 +83,7 @@ export const SIR = {
 
 // ───────── hikâye: fenerci Rıfat ile Suna ───────── gun: ilk girişten kaç gün sonra ortaya çıkar
 export const HIKAYE = [
-  { gun: 0, yer: 'posta kutusu', x: -9.6, z: 8.3, ad: 'Hoş geldiniz', y: 'Bu ada uzun zamandır iki kişilik bekliyor.\nKulübe küçük, toprak iyi, komşu yok.\nAcele etmeyin. Biz de etmemiştik.', im: 'Fenerci Rıfat' },
+  { gun: 0, yer: 'posta kutusu', x: -9.6, z: 8.3, ad: 'Hoş geldiniz', y: 'Bu ada uzun zamandır iki kişilik bekliyor.\nEv biraz yıkık, toprak iyi, komşu yok.\nBir haftada yaptık biz onu. Siz de yaparsınız.', im: 'Fenerci Rıfat' },
   { gun: 1, yer: 'iskele', x: 25.6, z: 28.9, ad: 'Mavi kayık', y: 'Kayığı Suna boyadı. Kırmızı dedim, mavi yaptı.\nİkisi de duruyor işte, küsmedik.', im: 'Rıfat' },
   { gun: 2, yer: 'değirmen', x: 11.9, z: -12.4, ad: 'İlk ekmek', y: 'İlk ekmeğimiz taş gibiydi. Rıfat “çok güzel” dedi, üç dilim yedi.\nO gün anladım bu adada kalacağımızı.', im: 'Suna' },
   { gun: 4, yer: 'gölet kıyısı', x: -7.9, z: -10.2, ad: 'Küs taşı', y: 'Tartışınca ikimiz de bu taşa gelirdik.\nYer dar olduğundan barışmak zorunda kalırdık.', im: 'Suna' },
@@ -102,12 +102,14 @@ export const YON = [['güneye, denize doğru', 0, 1], ['doğuya, fenere doğru',
 
 // ───────── ilk dakikalar ─────────
 export const ADIM = [
-  { id: 'yuru', ad: 'Adayı gez', d: 'Sol yanda parmağını sürükle', x: -9.6, z: 8.3 },
-  { id: 'mektup', ad: 'Posta kutusunu aç', d: 'Sana bir mektup var', x: -9.6, z: 9.4 },
-  { id: 'kiyi', ad: 'Kıyıdan bir kabuk topla', d: 'Parlayan yere yaklaş', x: 13.8, z: 26.6 },
-  { id: 'balik', ad: 'İlk balığını tut', d: 'İskelenin ucunda olta hazır', x: 29.5, z: 24.3 },
-  { id: 'ates', ad: 'Ateşin başına otur', d: 'Marşmelovlar seni bekliyor', x: 9.6, z: 29.6 },
-  { id: 'foto', ad: 'Bir fotoğraf çek', d: 'Kalp düğmesi → Fotoğraf', x: 0, z: 0 },
+  { id: 'yuru', ik: 'ok', ad: 'Adayı gez', d: 'Sol yanda parmağını sürükle', x: -9.6, z: 8.3 },
+  { id: 'mektup', ik: 'zarf', ad: 'Posta kutusunu aç', d: 'Sana bir mektup var', x: -9.6, z: 9.4 },
+  { id: 'ev', ik: 'cekic', ad: 'Kulübenizi kurun', d: 'Çekiçler evin önünde', x: -11.7, z: 5.2 },
+  { id: 'dost', ik: 'pati', ad: 'Köpekle tanış', d: 'Evin önünde seni bekliyor', x: -9.4, z: 6.6 },
+  { id: 'tarla', ik: 'filiz', ad: 'İlk tohumu ek', d: 'Tarla evin güneyinde', x: -5, z: 16.6 },
+  { id: 'balik', ik: 'olta', ad: 'İlk balığını tut', d: 'İskelenin ucunda olta hazır', x: 29.5, z: 24.3 },
+  { id: 'ates', ik: 'ates', ad: 'Ateşin başına otur', d: 'Marşmelovlar hazır', x: 9.6, z: 29.6 },
+  { id: 'foto', ik: 'kamera', ad: 'Bir fotoğraf çek', d: 'Kalp düğmesi → Fotoğraf', x: 0, z: 0 },
 ];
 
 // ───────── hazır notlar ─────────

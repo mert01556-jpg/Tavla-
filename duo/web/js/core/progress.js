@@ -77,6 +77,9 @@ export const ACHIEVEMENTS = [
   { id: 'mem10', icon: 'images', title: 'Anı Avcıları', text: 'Albümde 10 anı biriktirin', need: 10, of: () => store.list('album/').length, pay: 150 },
   { id: 'sk1', icon: 'key-round', title: 'Kral Dairesi', text: 'Son Kat’ta bir geceyi birlikte sabaha çıkarın', need: 1, of: () => skGece(), pay: 100 },
   { id: 'sk10', icon: 'door-open', title: 'Otelin Demirbaşı', text: 'Son Kat’ta 10 gece geçirin', need: 10, of: () => skGece(), pay: 500 },
+  { id: 'ada1', icon: 'house', title: 'Dört Duvar', text: 'Adadaki kulübenizi birlikte kurun', need: 1, of: () => store.getMax('ada/ev/asama', 0), pay: 100 },
+  { id: 'ada4', icon: 'house', title: 'Rüya Ev', text: 'Adadaki evinizi havuzuna kadar büyütün', need: 4, of: () => store.getMax('ada/ev/asama', 0), pay: 800 },
+  { id: 'ada5', icon: 'compass', title: 'Olta Arkadaşları', text: 'Adada birlikte 50 balık tutun', need: 50, of: () => store.count('ada/kesif/oltasayi'), pay: 250 },
   { id: 'lv10', icon: 'gem', title: 'Seviye 10', text: 'Ortak seviye 10’a ulaşın', need: 10, of: () => store.level.level, pay: 250 },
   { id: 'lv30', icon: 'gem', title: 'Seviye 30', text: 'Ortak seviye 30’a ulaşın', need: 30, of: () => store.level.level, pay: 1000 },
 ];

@@ -42,12 +42,13 @@ export function createInsa(ada, E) {
     [523, 659, 784, 1046, 1318].forEach((f, i) => { ses.ton(f, f, .5, .5 + i * .14, .06); ses.ton(f / 2, f / 2, .6, .5 + i * .14, .05, 'triangle'); });
   }
   function bitir() { if (!film) return; const f = film; film = null; E.mat.uniforms.uHam.value = 99; E.mat.uniforms.uIns.value.w = 0; if (f.is) { stage.scene.remove(f.is); f.is.geometry.dispose(); } E.dis = false; ada.kilit = false; hud.gizle(false); kamera.ozel(null, 1.1); const a = f.a; hud.bildir(`${EVRE[a].ad} hazır, içeri buyurun`, 'kalp', 3.4); ada.modul('ciftlik')?.xp?.(20 * a); ada.olay.emit('evBuyudu', a); }
+  /** Film bitince ikisi yan yana, evin karşısında dursun */ const onde = () => { if (ben.durum !== 'gez') ada.kalk(); ben.koy(-11.7 + (ctx.role === 'A' ? -.55 : .55), 6.4, PI); kamera.yaw = 0; kamera.pit = .2; };
   /** Kayıt değişti mi? */ function kontrol() {
     if (film) return; const a = kayit.enCok('ev/asama', 0);
     if (a !== E.P.evre) { // büyümüş: hazır ağ varsa onunla geç
       const ek = E.ek(); let geri = 0; for (const o of ek.odalar) if (E.usta?.cakisir?.(a, o)) { kayit.sil('ev/u/o/' + o.id.slice(1)); geri += E.usta.bedel?.(o) || 0; } if (geri) ada.modul('ciftlik')?.kazan?.(geri, ben.x, ben.z);
       const uz = hypot(ben.x + 11.5, ben.z - 1), izle = uz < 34, e = S; let is = null; if (e?.a === a && izle) { is = e.is; stage.scene.remove(e.m); e.kes.forEach(f => f()); e.isl.forEach(q => q.sil()); halka.forEach(m => { m.visible = false; }); if (calis) dur(); S = null; if (e.im === imza() && e.isik && !geri) E.hazir = { P: e.P, Y: e.Y, geo: e.g }; else e.g.dispose(); } else sok();
-      E.yenile(a); tasinan(a); if (izle) { if (E.ic || arazi.acik(ben.x, ben.z, ben.y) < .1) ben.koy(-11.7, 6.2, PI); oynat(a, { is }); } return;
+      E.yenile(a); tasinan(a); if (izle) { onde(); oynat(a, { is }); } return;
     }
     const v = kay(); if (v && S?.a !== v.a) kur(v); else if (!v && S) sok();
   }
@@ -57,7 +58,7 @@ export function createInsa(ada, E) {
   function panel() {
     const a = E.P.evre, y = EVRE[a + 1], c = ada.modul('ciftlik'), v = kay(); if (v) { hud.panel({ baslik: EVRE[v.a].ad, ikon: 'cekic', icerik: [resim(v.a), h('p.ev-yazi', EVRE[v.a].yazi), cubuk(emek(v.a)), h('p.ada-not', 'Parlayan yerlerde çekiç salla. İkiniz birden vurursanız iki kat hızlanır, siz yokken de ustalar yavaş yavaş ilerler.')] }); return; }
     if (!y) { hud.panel({ baslik: EVRE[a].ad, ikon: 'ev', icerik: [resim(a), h('p.ev-yazi', EVRE[a].yazi), h('p.ada-not', 'Eviniz son haline geldi. Usta moduyla istediğiniz odayı siz ekleyebilirsiniz.')] }); return; }
-    const p = hud.panel({ baslik: 'Evi büyüt', ikon: 'cekic', genis: true, icerik: [h('div.ev-iki', h('div', resim(a), h('small', 'Şimdi'), h('b', EVRE[a].ad)), h('i', { html: hud.simge('sag', 26) }), h('div', resim(a + 1), h('small', 'Sıradaki'), h('b', y.ad))), h('p.ev-yazi', y.yazi), (() => { const b = h('button.ev-ana', h('i', { html: ikon(y.f ? 'para' : 'cekic') }), y.f ? `${y.f.toLocaleString('tr-TR')} · Başla` : 'Hadi başlayalım'); hud.bas(b, () => { if (y.f && c && !c.harca(y.f)) return; p.kapat(); kayit.yaz('ev/insa', { a: a + 1, t: round(ctx.now()) }); ctx.send('eva', { t: 'basla' }); kontrol(); hud.bildir('İskele kuruldu, çekiçler hazır', 'cekic', 3); ses.ton(330, 220, .2, 0, .1, 'triangle'); toz.emit({ pos: [-11.5, 3.2, 3], count: 60, colors: ['#e8d6b8', '#f6ead4'], speed: [.6, 2.4], size: [.3, .8], life: [.7, 1.6], gravity: -.3, drag: 1.6, jitter: 4 }); }); return b; })()] });
+    const p = hud.panel({ baslik: a ? 'Evi büyüt' : 'Evinizi kurun', ikon: 'cekic', genis: true, icerik: [h('div.ev-iki', h('div', resim(a), h('small', 'Şimdi'), h('b', EVRE[a].ad)), h('i', { html: hud.simge('sag', 26) }), h('div', resim(a + 1), h('small', 'Sıradaki'), h('b', y.ad))), h('p.ev-yazi', y.yazi), (() => { const b = h('button.ev-ana', h('i', { html: ikon(y.f ? 'para' : 'cekic') }), y.f ? `${y.f.toLocaleString('tr-TR')} · Başla` : 'Hadi başlayalım'); hud.bas(b, () => { if (y.f && c && !c.harca(y.f)) return; p.kapat(); kayit.yaz('ev/insa', { a: a + 1, t: round(ctx.now()) }); ctx.send('eva', { t: 'basla' }); kontrol(); hud.bildir('İskele kuruldu, çekiçler hazır', 'cekic', 3); ses.ton(330, 220, .2, 0, .1, 'triangle'); toz.emit({ pos: [-11.5, 3.2, 3], count: 60, colors: ['#e8d6b8', '#f6ead4'], speed: [.6, 2.4], size: [.3, .8], life: [.7, 1.6], gravity: -.3, drag: 1.6, jitter: 4 }); }); return b; })()] });
   }
   const resim = a => h('i.ev-asama', { style: { backgroundPosition: `${a * 25}% 0` } }), cubuk = k => h('div.ev-cubuk', h('i', { style: { transform: `scaleX(${k.toFixed(3)})` } }), h('b', `%${floor(k * 100)}`));
   const rozet = v => { if (!v) { if (cip) { cip.remove(); cip = null; } return; } if (!cip) { cip = h('button.ev-cip', h('i', { html: hud.simge('cekic', 18) }), h('b'), h('u')); hud.bas(cip, panel); hud.rozet.append(cip); } const t = oran >= 1 ? 'Açılışa hazır' : `${EVRE[S.a].ad} %${floor(oran * 100)}`; if (cip._t !== t) { cip._t = t; cip.children[1].textContent = t; cip.children[2].style.transform = `scaleX(${oran.toFixed(3)})`; } };
@@ -76,7 +77,7 @@ export function createInsa(ada, E) {
       { const v = !!(S || film); if (v) sonT = 4; else sonT -= dt; const g = v || sonT > 0; if (toz.visible !== g) toz.visible = kalp.visible = g; }
     },
     yavas() { if (S) { const e = oran; oran = emek(S.a); if (oran >= 1 && e < 1) { hud.bildir('Son çivi de çakıldı! Açılışı yapın', 'yildiz', 3.4); if (calis) dur(); [784, 988, 1175].forEach((f, i) => ses.ton(f, f, .25, i * .12, .06)); } yerles(); } kontrol(); rozet(S && !film && E.uzak < 30);
-      if (!film && !S && E.uzak < 12 && ben.durum === 'gez' && !X._g) { const a = E.P.evre, g = kayit.enCok('ev/gor/' + ctx.role, -1); X._g = 1; if (g < 0) kayit.enCokYaz('ev/gor/' + ctx.role, a); else if (a > g) { ctx.after(1200, () => { if (!film) { if (E.ic) ben.koy(-11.7, 6.2, PI); hud.bildir('Sen yokken ev büyüdü', 'kalp', 3); oynat(a); } }); } } },
+      if (!film && !S && E.uzak < 12 && ben.durum === 'gez' && !X._g) { const a = E.P.evre, g = kayit.enCok('ev/gor/' + ctx.role, -1); X._g = 1; if (g < 0) kayit.enCokYaz('ev/gor/' + ctx.role, a); else if (a > g) { ctx.after(1200, () => { if (!film) { onde(); hud.bildir('Sen yokken ev büyüdü', 'kalp', 3); oynat(a); } }); } } },
   };
   void floor; void ARSA; void gun; return X;
 }

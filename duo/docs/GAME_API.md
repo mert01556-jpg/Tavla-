@@ -159,7 +159,7 @@ Kimlik kısa, küçük harf, Türkçe karaktersizdir ve her yerde birebir aynıd
 | 8 | `js/screens/sh-drawer.js` | `MORE`’a arama sözcükleri (“uno kart”, “sudoku sayı” gibi insanların yazacağı adlar) |
 | 9 | `js/shared/atisma.js` kullanımı | oyunun kendi laf listesiyle `createAtisma(ctx, …)`; ses hattı ve sağ üst 64×170 px boşluğu unutma |
 | 10 | `js/games/registry.js` | `{ id, no, kind:'kapisma'|'takim'|'biz', vs, title, sub, tag, c1, c2, sky:[üst,alt], roles:{A,B}, how:[3 adım] }` + gerekiyorsa `yon:'yatay'`, `elAdi`, `saklar`, `ozel`, `anlat`, `duello`. **`no` listedeki sırasıdır**, 1’den boşluksuz; araya eklersen sonrakileri kaydır. Oyun sayısını hiçbir yere elle yazma: `GAMES.length` |
-| 11 | `js/games/island/bolge.js` | uygun mekânın `oyun:[…]` listesine ekle (Kahvehane: masa oyunları, Panayır Çadırı: beceri oyunları) |
+| 11 | `js/games/ada/kesif/veri.js` | adadaki bir masaya yakışıyorsa `MASA` listesine ekle (çardak: tavla, teras: okey, pişti…) |
 | 12 | `tools/test-oyunlar.mjs` | `TURLER.<id>`: her tür için `{ l ya da p, h (yalnız sıra tabanlıda saat çarpanı), t (en çok sn) }`; takım oyunuysa `test-yarim-oyun.mjs` ve `test-serit.mjs` içindeki `LV` |
 | 13 | `docs/oyunlar/<id>.md`, `docs/ART_ASSETS.md`, `README.md` | kısa belge (kurallar, dosyalar, ağ akışı, sınama), görsel satırı, README’deki oyun ve tür sayıları |
 

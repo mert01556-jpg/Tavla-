@@ -17,9 +17,9 @@ Betikler Blender'ı Python paketi olarak kullanır (`pip install bpy`), ayrıca 
 |---|---|
 | `art` | İlk ada görselleri (`sc_<oyun>.py`), logo, simge, gece göğü, avatarlar; ortak ışık ve malzeme kiti `kit.py`, `kit2.py` |
 | `afis-a`, `afis-b` | Sürüm 2'nin ada ve afiş görselleri (`w_<oyun>.py`, `sc_<oyun>.py`), ortak kit `kit3.py`, `kitb.py`, renk işleme `post3.py`, `postb.py` |
-| `acilis` | Açılış ekranının katmanlı gün batımı sahnesi ve Android kapağı (sıra: `docs/ART_ASSETS.md`) |
+| `acilis` | Açılış ekranının katmanlı gün batımı sahnesi ve Android kapağı (sıra: `docs/ART_ASSETS.md`). `disaaktar.mjs`, `hayvan.mjs`, `bl.py` ve `ada21/ciftlik_simge.py` 2.0'ın ada paketinden okur: yeniden üretmek için `git archive d8aa7e1 duo/web` ile o sürümü açın |
 | `dedektif` | 32 olay yeri, 160 eşya, 56 kişi: `sahne.py` + `sc1–sc6.py` sahneler, `esya*.py` eşyalar, `cast.py` + `person.py` kişiler, `manifest.py` oyunun okuduğu liste |
-| `ada`, `island` | Rüya Adamız: arazi, ağaç, ekin, yapı, mobilya, hayvan modelleri ve paketleyici |
+| `ada21` | Rüya Adamız: arazi, yapı, ev, eşya, hayvan, ekin modelleri, ışık pişirme, paketleyici, kapak resmi (`docs/oyunlar/ada.md`) |
 | `kit3d` | Ortak küçük insan modelleri (`chibi-*.bin`): `sculpt.py` beden/giysi/aksesuar, `saclar.py` saç modelleri. Yalnız saç değiştiyse `python sac.py <paket klasörü> [model,model]` yeter; ikisinden sonra da `chibi-seyrek.mjs` çalıştırılır |
 | `chibi-seyrek.mjs`, `worlds/seyrek.mjs` | Hazır modellerden seyrek üçgen dizinleri: gölge ve uzak görünüş (`web/assets/shared/chibi-seyrek.bin`, `web/assets/games/worlds/kit-seyrek.bin`). Yalnız üretimde meshoptimizer (MIT) ister: `npm i meshoptimizer`, sonra `NODE_MODULES=<klasör> node tools/uretim/chibi-seyrek.mjs`. Model değişirse yeniden çalıştır |
 | `tavla` | Tahta takımları, sesler ve kendi kendine oynayarak öğrenen tavla ağının eğiticisi (`td.c`, paketleme `paket.py`, ölçüm `t*.mjs`) |

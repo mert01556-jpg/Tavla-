@@ -9,7 +9,7 @@ const v3 = (...a) => ({ value: new THREE.Vector3(...a) }), v4 = (...a) => ({ val
 export const createU = stage => {
   const bos = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); bos.needsUpdate = true;
   const U = {
-    uT: stage.uniforms.time, uPx: stage.uniforms.px, uDpr: stage.uniforms.dpr, uSv: v4(0, 0, 1, 0), uGd: v3(-.8, .315, .5), uGc: renk('#ffb870'), uGk: renk('#7a86b8'), uYr: renk('#6a5a4a'), uUf: renk('#ffc890'), uUg: renk('#ffd9a0'), uSis: f(.006), uGece: f(0), uYag: f(0),
+    uT: stage.uniforms.time, uPx: stage.uniforms.px, uDpr: stage.uniforms.dpr, uSv: v4(0, 0, 1, 0), uGd: v3(-.8, .315, .5), uGc: renk('#ffb870'), uGk: renk('#7a86b8'), uYr: renk('#6a5a4a'), uUf: renk('#ffc890'), uUg: renk('#ffd9a0'), uSis: f(.006), uGece: f(0), uLam: f(0), uYag: f(0),
     uGm: { value: new THREE.Matrix4() }, uGt: { get value() { return stage.ada_gunes?.shadow.map?.texture || bos; }, set value(_) {} }, uGp: v4(1 / 1024, 0, 0, 0), uK1: v4(0, -99, 0, 0), uK2: v4(0, -99, 0, 0), uKs: v3(), uKh: v3(),
     uIsik1: f(null), uIsik2: f(null), uFener: f(bos), uDoku: f(null), uZemin: f(null), uRenk: f(null), uMaske: f(null), uYuk: f(null), uYap: f(null), uGur: f(null), uGok: f(null), uRuz: v4(.7, .7, 0, 1), uUst: renk('#4a6ab0'), uOrt: renk('#ffb58a'), uAy: v4(.28, .6, -.42, 0), uBlt: renk('#fff'), uBlg: renk('#c88'), uYil: f(0), uSelale: v3(-.55, 1.55, -20.2), uSuS: renk('#5fc8c8'), uSuD: renk('#1f5f86'),
   };
@@ -17,7 +17,7 @@ export const createU = stage => {
 };
 
 const ORTAK = `
-uniform float uT,uGece,uSis,uYag; uniform vec3 uGd,uGc,uGk,uYr,uUf,uUg; uniform vec4 uSv;
+uniform float uT,uGece,uLam,uSis,uYag; uniform vec3 uGd,uGc,uGk,uYr,uUf,uUg; uniform vec4 uSv;
 vec3 ufuk(vec3 d){ float s=max(0.,.5+.5*dot(normalize(d.xz+1e-4),normalize(uGd.xz+1e-4))); return mix(uUf,uUg,s*s*s*(1.-uGece)); }
 vec3 sisle(vec3 c, vec3 w){ vec3 d=w-cameraPosition; float l=length(d); float k=l*uSis; return mix(c,ufuk(d),1.-exp(-k*k-k*.25)); }`;
 const DOGR = `vec3 dog(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }`;
@@ -59,7 +59,7 @@ const KATI_V = `${VG} attribute vec4 c,m,s; attribute vec2 u; varying vec3 vW,vN
     vN=normalize(mat3(modelMatrix)*no); vW=w.xyz; vU=vec3(u/512.,m.x); vI=vec4(dot(s,uSv),c.a,m.y/255.,0.); vec4 g=uGm*w; vG=g.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const katiF = kes => `precision highp sampler2DArray; ${ORTAK}${GOLGE}${FENER}${kes ? KES : ''} uniform sampler2DArray uDoku; varying vec3 vW,vN,vC; varying vec4 vI; varying vec3 vU;
   void main(){ ${kes ? 'if(kes(vW)<bay(gl_FragCoord.xy)) discard;' : ''} float d=texture(uDoku,vec3(vU.xy,floor(vU.z+.5))).r*2.; vec3 c=vC*mix(1.,d,.92); vec3 n=normalize(vN); float ndl=max(0.,dot(n,uGd)*.72+.28);
-    vec3 L=uGc*vI.x*ndl*golge()+mix(uYr,uGk,n.y*.5+.5)*vI.y+fener(vW)*(.45+.55*vI.y); L=max(L,vec3(.02)); c*=1.-uYag*.18*max(0.,n.y); vec3 o=c*L+vC*vI.z*(.25+3.4*uGece); gl_FragColor=vec4(sisle(o,vW),1.); }`;
+    vec3 L=uGc*vI.x*ndl*golge()+mix(uYr,uGk,n.y*.5+.5)*vI.y+fener(vW)*(.45+.55*vI.y); L=max(L,vec3(.02)); c*=1.-uYag*.18*max(0.,n.y); vec3 o=c*L+vC*vI.z*(.25+3.4*uLam); gl_FragColor=vec4(sisle(o,vW),1.); }`;
 export const kati = (U, kes) => gerec(U, 'kati' + (kes ? '-kes' : ''), { vertexShader: KATI_V, fragmentShader: katiF(kes) });
 
 // ───────── yaprak kartları ─────────
@@ -78,7 +78,7 @@ attribute vec4 c,m,s; attribute vec2 u; varying vec3 vW,vC,vN; varying vec4 vI; 
   fragmentShader: `${ORTAK}${FENER}${KES} uniform sampler2D uYap; varying vec3 vW,vC,vN; varying vec4 vI; varying vec2 vU;
   void main(){ vec4 t=texture2D(uYap,vU); vec2 fw=fwidth(vU)*1024.; float mp=max(0.,log2(max(fw.x,fw.y))); float al=(t.a*(1.+mp*.28)-.42)/max(fwidth(t.a),.08)+.5; if(al<.35||kes(vW)<bay(gl_FragCoord.xy)) discard;
     vec3 c=t.rgb*vC*1.55; vec3 n=normalize(vN); float ndl=dot(n,uGd); vec3 V=normalize(cameraPosition-vW); float ark=pow(max(0.,-dot(V,uGd)),3.)*.75; float isi=max(0.,ndl*.62+.38)+ark;
-    vec3 L=uGc*vI.x*isi+mix(uYr,uGk,n.y*.5+.5)*vI.y+fener(vW)*.7; gl_FragColor=vec4(sisle(c*L+vC*vI.z*(.2+2.6*uGece),vW),clamp(al,0.,1.)); }` });
+    vec3 L=uGc*vI.x*isi+mix(uYr,uGk,n.y*.5+.5)*vI.y+fener(vW)*.7; gl_FragColor=vec4(sisle(c*L+vC*vI.z*(.2+2.6*uLam),vW),clamp(al,0.,1.)); }` });
 
 // ───────── çim: oyuncunun çevresinde sarılan tutam halkası ─────────
 export const CIM = 30;

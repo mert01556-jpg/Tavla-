@@ -35,7 +35,7 @@ export function createGun({ ctx, stage, U, kayit }) {
     const hv = hava(); yag = zor == null ? hv.yagmur : cikti.zorYagmur || 0; ruz = hv.ruzgar + yag * .5; const y = yag * .75, mix = (x, p, q) => x.copy(p).lerp(q, k);
     U.uSv.value.copy(a.w).lerp(b.w, k); const d = dir.copy(a.d).lerp(b.d, k).normalize(); U.uGd.value.copy(d); const gc = a.gk + (b.gk - a.gk) * k; mix(U.uGc.value, a.g, b.g).multiplyScalar(gc * (1 - y * .72) * 1.12); mix(U.uGk.value, a.k, b.k).multiplyScalar(1.06 + y * .2); mix(U.uYr.value, a.y, b.y);
     mix(U.uUf.value, a.u, b.u); mix(U.uUg.value, a.ug, b.ug); mix(U.uOrt.value, a.o, b.o); mix(U.uUst.value, a.t, b.t); mix(U.uBlt.value, a.b, b.b); mix(U.uBlg.value, a.bg, b.bg); if (y > 0) { const gri = tmp.copy(U.uUf.value); const l = gri.r * .3 + gri.g * .59 + gri.b * .11; gri.setRGB(l * .86, l * .93, l * 1.02); for (const q of [U.uUf, U.uUg, U.uOrt, U.uUst, U.uBlt, U.uBlg]) q.value.lerp(gri, y * .72); }
-    U.uGece.value = Math.max(a.n + (b.n - a.n) * k, y * .25); U.uYil.value = a.yl + (b.yl - a.yl) * k; U.uAy.value.w = U.uYil.value; U.uSis.value = (a.s + (b.s - a.s) * k) * (1 + y * .9); U.uYag.value = yag; U.uRuz.value.w = ruz;
+    U.uGece.value = Math.max(a.n + (b.n - a.n) * k, y * .25); { const l = clamp((h - 16.7) / 1.7); U.uLam.value = Math.max(U.uGece.value, h < 21 ? .58 * l * l * (3 - 2 * l) : 0); } U.uYil.value = a.yl + (b.yl - a.yl) * k; U.uAy.value.w = U.uYil.value; U.uSis.value = (a.s + (b.s - a.s) * k) * (1 + y * .9); U.uYag.value = yag; U.uRuz.value.w = ruz;
     composer.bloom = a.e + (b.e - a.e) * k;  cikti.gece = U.uGece.value;
   }
   const cikti = {

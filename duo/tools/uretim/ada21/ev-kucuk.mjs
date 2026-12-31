@@ -4,7 +4,7 @@ import fs from 'fs'; import { execFileSync } from 'child_process'; import { open
 const [, , W, sec] = process.argv, L = sec === 'tum' ? SIRA : sec ? sec.split(',').map(id => SIRA.find(x => x.id === id) || { id }) : SIRA, B = sec ? (sec === 'tum' ? 190 : 300) : 128, KO = sec ? (sec === 'tum' ? 8 : 4) : 10; fs.mkdirSync(W, { recursive: true });
 const D = await open({ view: { width: 844, height: 390 } });
 try {
-  const p = await D.page('screen=home&ada=yeni', 'K'); await p.waitForTimeout(1000); await p.evaluate(() => { __duo.runtime.play('island', 1); }); await waitPhase(p, 'play', 60000); await p.waitForTimeout(800);
+  const p = await D.page('screen=home&', 'K'); await p.waitForTimeout(1000); await p.evaluate(() => { __duo.runtime.play('island', 1); }); await waitPhase(p, 'play', 60000); await p.waitForTimeout(800);
   const u = await p.evaluate(async ([L, B, KO]) => {
     const a = __duo.runtime.cur.view.test.ada, { THREE, dunya, stage } = a, { paketYukle } = await import('./js/games/ada/paket.js'), P = await paketYukle('assets/games/ada/ev.bin?' + Math.random()), U = dunya.U, r = stage.renderer; a.gun.sabitle(8.4); const S = 2, n = B * S, rt = new THREE.WebGLRenderTarget(n, n, { samples: 4, type: THREE.HalfFloatType }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 60), c = document.createElement('canvas'); c.width = KO * B; c.height = Math.ceil(L.length / KO) * B; const g = c.getContext('2d'), k = document.createElement('canvas'); k.width = k.height = n; const kg = k.getContext('2d'), buf = new Uint16Array(n * n * 4), F = THREE.DataUtils.fromHalfFloat; const esk = [U.uSis.value, U.uGp.value.y];
     for (let i = 0; i < L.length; i++) {

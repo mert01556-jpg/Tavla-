@@ -1,4 +1,4 @@
-// Yeni adanın (js/games/ada) akıcılık ölçümü. Genel sayılar için: node tools/olc.mjs island:yeni --yatay
+// Adanın (js/games/ada) akıcılık ölçümü. Genel sayılar için: node tools/olc.mjs island --yatay
 // Kullanım: node tools/ada-olc.mjs [--sure 40] [--esya]     Çizim komutları sayılır ama atlanır: sayılar ana işin yüküdür, ekran kartınınki değil.
 //   yük: açılış süresi · js: kare başına iş (orta/%95/%99/en çok) · uzun: 50 ms üstü iş · çöp: kare başına KB · tepki: parmaktan ilk harekete geçen süre
 //   partner: gösterilen konumun adım düzgünlüğü (hız sapması %) ve gecikmesi, röle taklidiyle (8 Hz + dalgalanma) · en ağır bakış: çizim/üçgen
@@ -12,7 +12,7 @@ await D.ctx.addInitScript({ content: `(${() => {
   const p = WebGL2RenderingContext.prototype; for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) { const o = p[k]; p[k] = function (...a) { if (!O.cizme) o.apply(this, a); }; } const l = p.linkProgram; p.linkProgram = function (x) { if (O.on) O.prog++; l.call(this, x); };
 }})()` });
 try {
-  const p = await D.page('screen=home&ada=yeni&unlock', 'A'); await sleep(1200); const t0 = Date.now(); await p.evaluate(() => __duo.runtime.play('island', 1)); await waitPhase(p, 'play', 60000); console.log('açılış', y2((Date.now() - t0) / 1000), 'sn'); await sleep(2500);
+  const p = await D.page('screen=home&unlock', 'A'); await sleep(1200); const t0 = Date.now(); await p.evaluate(() => __duo.runtime.play('island', 1)); await waitPhase(p, 'play', 60000); console.log('açılış', y2((Date.now() - t0) / 1000), 'sn'); await sleep(2500);
   if (arg.includes('--esya')) console.log('eşya:', await p.evaluate(async () => { const a = __duo.runtime.cur.view.test.ada; await a.yerlesim.katalog('assets/games/ada/' + (globalThis.__katalog || 'ornek') + '.bin'); const T = [...a.yerlesim.turler.keys()]; for (let i = 0; i < 250; i++) a.yerlesim.ekle({ tur: T[i % T.length], x: -44 + (i % 25) * 1.6, z: 8 + (i / 25 | 0) * 1.4, r: i }); return T.length + ' tür, 250 nesne'; }));
   await p.evaluate(() => { __a.cizme = true; const v = __duo.runtime.cur.view.test, i = v.ada.stage.renderer.info; v.autoplay(true); __a.d = []; __a.u = []; setInterval(() => { __a.d.push(i.render.calls); __a.u.push(i.render.triangles); }, 120); }); await sleep(1500);
   await p.evaluate(() => { __a.on = true; }); const T = Date.now(), c = await D.ctx.newCDPSession(p); await c.send('Performance.enable'); const m = async () => Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])), m0 = await m(); await sleep(sure * 1000); const m1 = await m(), s = (Date.now() - T) / 1000, O = await p.evaluate(() => { __a.on = false; __duo.runtime.cur.view.test.autoplay(false); const g = __duo.runtime.cur.view.test.ada.stage.renderer.info; return { ...__a, doku: g.memory.textures, geo: g.memory.geometries, p: g.programs.length }; });

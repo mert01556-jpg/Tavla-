@@ -32,7 +32,7 @@ export const TURLER = {
   birds: { bolum1: { l: 1, t: 500 }, kapisma: { p: { mode: 'vs', tur: 1, bag: 'bagli' }, t: 500, vs: true }, sonsuz: { p: { mode: 'sonsuz' }, t: 600 } },
   telepathy: { yolculuk: { l: 1, h: 3 }, iddia: { ad: 'iddia', h: 3, vs: true }, klasik: { ad: 'klasik', h: 3 }, yildirim: { ad: 'yildirim', h: 3 }, kim: { ad: 'kim', h: 3 }, derin: { ad: 'derin', h: 3 } },
   secrets: { bolum1: { l: 1, h: 3 }, bolum8: { l: 8, h: 3 } },
-  island: { ada: { hub: true, t: 120 }, yeni: { hub: true, t: 120, q: 'ada=yeni&' } }, // yeni: js/games/ada (registry.js → ?ada=yeni)
+  island: { ada: { hub: true, t: 120 } }, // kod: js/games/ada
 };
 const dogrudan = import.meta.url === pathToFileURL(process.argv[1] || '').href; // olc.mjs yalnız TURLER'i alır
 if (dogrudan && bay('--liste')) { for (const g in TURLER) console.log(g.padEnd(11), Object.keys(TURLER[g]).join(' ')); process.exit(0); }

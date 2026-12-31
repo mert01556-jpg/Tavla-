@@ -2,6 +2,7 @@
 // kind: 'kapisma' (birbirine karşı, vs:true) | 'takim' (birlikte) | 'biz' (çift). pk: ilerleme anahtarı (içeriği baştan yazılan oyunda eski yıldızlar sayılmasın diye).
 // elAdi: sonuçtaki bölüm parçalarının adı ('el', 'raunt', 'tur'…; yoksa 'el').
 // yon: 'yatay' → maç başlayınca telefon yan döner (core/yon.js); her telefon “Yatay / Dik” seçebilir.
+// kaynak: kodun klasörü kimlikten farklıysa (js/games/<kaynak>, assets/games/<kaynak>). Ada: kimlik island kalır, kayıt ve davetler eski sürümle uyuşsun.
 // saklar: (bölüm, seçimler) => maç yarım kalınca saklanıyor mu (çıkış ve kopma metinleri buna göre).
 // duello: birlikte oynanan oyunun içindeki kapışma kipi: { mi(bölüm, seçimler), ad, how, pics, elAdi, ozet(seçimler) }. Kabuk bu kipte “Pes et”, skor ve doğru anlatımı gösterir.
 // ozel: (bölüm, seçimler) => bölüm dışı kiplerin hazır ekranındaki adı { ad, alt }.
@@ -62,11 +63,9 @@ export const GAMES = [
     how: ['Biriniz kendisi için cevaplar, diğeriniz tahmin eder.', 'Aynı şıkkı seçerseniz seri büyür, puan katlanır.', 'Takılırsan “İpucu İste”: her oyunda tek kelimelik bir hak var.'] },
   { id: 'secrets', no: 24, kind: 'biz', title: 'Sırlar Defteri', sub: 'Doğruluk & Cesaret', tag: 'Kart çek, anlat, gülümse', c1: '#ffb98f', c2: '#e86a8a', sky: ['#2b1626', '#5a2a3a'], roles: { A: 'Oyuncu 1', B: 'Oyuncu 2' },
     how: ['Sırayla kart çekin: doğruluk ya da cesaret.', 'Yaz, sesinle anlat ya da görevi yap; partnerin cevabını mühürler.', 'Beğendiğiniz anlar ortak deftere işlenir.'] },
-  { id: 'island', no: 25, kind: 'biz', hub: true, title: 'Rüya Adamız', sub: 'Bizim Köşemiz', tag: 'Birlikte büyüttüğünüz ada', c1: '#ffc98a', c2: '#8fd6a0', sky: ['#3a2a66', '#e08a6a'], roles: { A: 'Ada sahibi', B: 'Ada sahibi' },
-    how: ['Tarlanı ek, hayvanlarını besle, balık tut, köyün siparişlerini yetiştir.', 'Duvarından çatısına kendi evinizi kurun, içini döşeyin.', 'Köprüleri onarıp yeni bölgeleri açın. Partnerine dokun: sarıl, dans et, el ele yürü.'] },
+  { id: 'island', kaynak: 'ada', no: 25, kind: 'biz', hub: true, yon: 'yatay', title: 'Rüya Adamız', sub: 'Bizim Köşemiz', tag: 'Birlikte büyüttüğünüz ada', c1: '#ffc98a', c2: '#8fd6a0', sky: ['#3a2a66', '#e08a6a'], roles: { A: 'Ada sahibi', B: 'Ada sahibi' },
+    how: ['Sol parmağınla yürü, sağ parmağınla etrafa bak. Yanına vardığın şeyin düğmesi belirir.', 'Evinizi birlikte kurun, döşeyin, büyütün. Bahçeyi ek, köpeğinizi gezdir.', 'Balık tut, ateşin başında otur, çardakta tavla at. Partnerine dokun: sarıl, dans et.'] },
 ];
-// Yeni ada hazır olana dek: ?ada=yeni → aynı kimlikle js/games/ada açılır, yan ekranda oynanır (kaynak: runtime.js)
-if (/[?&]ada=yeni/.test(globalThis.location?.search || '')) Object.assign(GAMES.find(g => g.id === 'island'), { kaynak: 'ada', yon: 'yatay' });
 export const gameById = id => GAMES.find(g => g.id === id) || (id === '_test' ? { id, title: 'Test', sub: '', roles: { A: 'A', B: 'B' }, how: [], hub: true } : undefined);
 /** İlerleme anahtarı */
 export const keyOf = id => gameById(id)?.pk || id;

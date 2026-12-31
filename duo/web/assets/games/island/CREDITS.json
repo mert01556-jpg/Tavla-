@@ -1,8 +1,0 @@
-[
-  {"what": "Bahçe dokuları: ahşap döşeme (wood_floor_deck), masa tahtası (wood_table_001), meşe kabuğu (jolcham_oak_bark_01), kaya (rock_face_03), sıva (white_plaster_02), toprak (forrest_ground_01), çim (leafy_grass)", "author": "Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/textures"},
-  {"what": "Yapı dokuları: tuğla (red_brick_03), kiremit (clay_roof_tiles_02), saman dam (thatch_roof_angled)", "author": "Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/textures"},
-  {"what": "Arayüz simgeleri (çapa, balta, kazma, harita, çekiç…)", "author": "Lucide Contributors", "license": "ISC", "url": "https://lucide.dev/license"},
-  {"what": "Bütün modeller (hayvanlar, köpek ve kediler, mobilya, balık, yemek, böcek, çiçek dahil), ekinler, yapı parçaları, eşya resimleri, vitrin görselleri ve kodla üretilen ortam sesleri", "author": "DUO için üretildi", "license": "Özgün", "url": ""},
-  {"what": "Uzaktaki karakter ve araba ağlarını sadeleştiren kod (js/games/island/meshopt_simplifier.js, meshoptimizer 1.2)", "author": "Arseny Kapoulkine", "license": "MIT", "url": "https://github.com/zeux/meshoptimizer"},
-  {"what": "Kamp ateşi ezgileri: Küçük Yıldız (Ah! vous dirai-je, Maman), Neşeye Övgü (Beethoven), Greensleeves, Tembel Çocuk (Frère Jacques)", "author": "Geleneksel ve L. van Beethoven; çalış kodla üretilir", "license": "Kamu malı", "url": ""}
-]
