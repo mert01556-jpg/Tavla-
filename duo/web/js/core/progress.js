@@ -61,6 +61,7 @@ export function claimQuest(q, day = dayKey()) { if (q.claimed || q.have < q.need
 
 // --- başarımlar ---
 const allG = GAMES.filter(g => !g.hub);
+const skGece = () => store.get('g/sonkat/defter', null)?.gece || 0;
 export const ACHIEVEMENTS = [
   { id: 'first', icon: 'heart', title: 'İlk Kıvılcım', text: 'İlk oyununuzu bitirin', need: 1, of: () => store.count('plays'), pay: 50 },
   { id: 'p25', icon: 'gamepad-2', title: 'Isındık', text: '25 oyun bitirin', need: 25, of: () => store.count('plays'), pay: 150 },
@@ -74,6 +75,8 @@ export const ACHIEVEMENTS = [
   { id: 's30', icon: 'trophy', title: 'Ay Işığı', text: '30 günlük seri yapın', need: 30, of: () => store.get('streak', { best: 0 }).best, pay: 1200 },
   { id: 'duo50', icon: 'heart-handshake', title: 'Kalpten Kalbe', text: 'Birlikte 50 oyun bitirin', need: 50, of: () => store.count('duo'), pay: 500 },
   { id: 'mem10', icon: 'images', title: 'Anı Avcıları', text: 'Albümde 10 anı biriktirin', need: 10, of: () => store.list('album/').length, pay: 150 },
+  { id: 'sk1', icon: 'key-round', title: 'Kral Dairesi', text: 'Son Kat’ta bir geceyi birlikte sabaha çıkarın', need: 1, of: () => skGece(), pay: 100 },
+  { id: 'sk10', icon: 'door-open', title: 'Otelin Demirbaşı', text: 'Son Kat’ta 10 gece geçirin', need: 10, of: () => skGece(), pay: 500 },
   { id: 'lv10', icon: 'gem', title: 'Seviye 10', text: 'Ortak seviye 10’a ulaşın', need: 10, of: () => store.level.level, pay: 250 },
   { id: 'lv30', icon: 'gem', title: 'Seviye 30', text: 'Ortak seviye 30’a ulaşın', need: 30, of: () => store.level.level, pay: 1000 },
 ];

@@ -65,6 +65,8 @@ export const GAMES = [
   { id: 'island', no: 25, kind: 'biz', hub: true, title: 'Rüya Adamız', sub: 'Bizim Köşemiz', tag: 'Birlikte büyüttüğünüz ada', c1: '#ffc98a', c2: '#8fd6a0', sky: ['#3a2a66', '#e08a6a'], roles: { A: 'Ada sahibi', B: 'Ada sahibi' },
     how: ['Tarlanı ek, hayvanlarını besle, balık tut, köyün siparişlerini yetiştir.', 'Duvarından çatısına kendi evinizi kurun, içini döşeyin.', 'Köprüleri onarıp yeni bölgeleri açın. Partnerine dokun: sarıl, dans et, el ele yürü.'] },
 ];
+// Yeni ada hazır olana dek: ?ada=yeni → aynı kimlikle js/games/ada açılır, yan ekranda oynanır (kaynak: runtime.js)
+if (/[?&]ada=yeni/.test(globalThis.location?.search || '')) Object.assign(GAMES.find(g => g.id === 'island'), { kaynak: 'ada', yon: 'yatay' });
 export const gameById = id => GAMES.find(g => g.id === id) || (id === '_test' ? { id, title: 'Test', sub: '', roles: { A: 'A', B: 'B' }, how: [], hub: true } : undefined);
 /** İlerleme anahtarı */
 export const keyOf = id => gameById(id)?.pk || id;

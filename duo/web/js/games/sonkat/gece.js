@@ -34,7 +34,7 @@ export function hesapla(plan, sonuc) {
 }
 /** Seçmeli katın oyununu kim seçer */
 export const secen = (plan, s, r) => { const f = s.sig.A - s.sig.B; if (!f) return r() < .5 ? 'A' : 'B'; const geri = f > 0 ? 'B' : 'A'; return plan.kural === 'ters' ? digeri(geri) : geri; };
-/** Finale giriş: önde olan 5, geride kalan 4 lamba ve ilk sıra onun; iki ve fazla fark varsa geridekine Fener. Eşitlikte 5-5. */
-export function finalKur(plan, s, r) { const f = s.sig.A - s.sig.B, cep = plan.kural === 'cep', e = { A: { fener: cep ? 1 : 0, bant: cep ? 1 : 0 }, B: { fener: cep ? 1 : 0, bant: cep ? 1 : 0 } }; if (!f) return { lamba: { A: 5, B: 5 }, bas: r() < .5 ? 'A' : 'B', esya: e }; const o = f > 0 ? 'A' : 'B', g = digeri(o); if (Math.abs(f) > 1) e[g].fener++; return { lamba: { [o]: 5, [g]: 4 }, bas: g, esya: e }; }
+/** Finale giriş: önde olan 5, geride kalan 4 lamba ve ilk sıra onun; iki ve fazla fark varsa geridekine Fener. Eşitlikte 5-5; ilk iki basamakta ilk hamle üstün olduğundan ikinci oynayan bir Fener alır. */
+export function finalKur(plan, s, r) { const f = s.sig.A - s.sig.B, cep = plan.kural === 'cep', e = { A: { fener: cep ? 1 : 0, bant: cep ? 1 : 0 }, B: { fener: cep ? 1 : 0, bant: cep ? 1 : 0 } }; if (!f) { const b = r() < .5 ? 'A' : 'B'; if ((plan.katlar?.at(-1)?.bas || 1) < 3) e[digeri(b)].fener++; return { lamba: { A: 5, B: 5 }, bas: b, esya: e }; } const o = f > 0 ? 'A' : 'B', g = digeri(o); if (Math.abs(f) > 1) e[g].fener++; return { lamba: { [o]: 5, [g]: 4 }, bas: g, esya: e }; }
 /** Ertesi gece için kazanana sunulan üç ev kuralı (son kullanılan gelmez) */
 export const kuralAday = (r, son) => r.shuffle(Object.keys(KURALLAR).filter(k => k !== son)).slice(0, 3);

@@ -1,10 +1,12 @@
 // Papaz Kaçtı'nın kuralı ve düşünen tarafı. Çizim, ağ, saat içermez; Node'da da çalışır (dev/denge-kart.mjs).
 // Tutan kartlarını dizip mühürler, çeken birini çeker. Papaz bir mum söndürür. Herkes birer kez çekince kart azalır; tur bitmeden kimse elenmez (ilk çeken üstünlüğü yok).
-export const MUM = 3, digeri = r => r === 'A' ? 'B' : 'A', RESIM = ['anahtar', 'zil', 'bavul', 'kelebek', 'cay', 'sigorta'];
+export const digeri = r => r === 'A' ? 'B' : 'A', RESIM = ['anahtar', 'zil', 'bavul', 'kelebek', 'cay', 'sigorta'];
 /** Basamak: diz dizme süresi, cek çekme süresi, yemin hakkı, papaz sayısı */
 export const AYAR = [null, { diz: 9, cek: 10, yemin: 0, papaz: 1 }, { diz: 7, cek: 7, yemin: 0, papaz: 1 }, { diz: 7, cek: 8, yemin: 1, papaz: 1 }, { diz: 6, cek: 7, yemin: 1, papaz: 2 }];
+/** Mum sayısı: yemin iki mum götürebildiği katlarda üç */
+export const mumSay = bas => AYAR[bas].yemin ? 3 : 2;
 export const kartSay = (bas, el) => { const r = el >> 1; return bas < 4 ? [4, 3][r] ?? 2 : [5][r] ?? 4; };
-export const yeni = (ilk, bas) => ({ bas, ilk, el: -1, mum: { A: MUM, B: MUM }, cek: null, tut: null, n: 0, yemin: { A: AYAR[bas].yemin, B: AYAR[bas].yemin }, soz: null, kazanan: null, uzat: 0 });
+export const yeni = (ilk, bas) => ({ bas, ilk, el: -1, mum: { A: mumSay(bas), B: mumSay(bas) }, cek: null, tut: null, n: 0, yemin: { A: AYAR[bas].yemin, B: AYAR[bas].yemin }, soz: null, kazanan: null, uzat: 0 });
 /** Yeni el: kim çekiyor, kaç kart */
 export function elAc(s) { s.el++; s.cek = s.el % 2 ? digeri(s.ilk) : s.ilk; s.tut = digeri(s.cek); s.n = kartSay(s.bas, s.el); s.soz = null; return s; }
 /** Karışık el: papazlar ve değişik resimler */

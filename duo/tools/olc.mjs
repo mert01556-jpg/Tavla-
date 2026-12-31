@@ -38,7 +38,7 @@ for (const is of (arg[0] || '').split(',')) {
   const D = await open({ hiz: h, view: bay('--dar') ? { width: 360, height: 640 } : undefined, yatay: bay('--yatay'), centik: bay('--yatay') ? 32 : 0, args: ['--enable-precise-memory-info'] }); await D.ctx.addInitScript({ content: `(${kur})(${!bay('--ciz')});` });
   try {
     let l = X.l || 0; if (X.ad) { const m = await import('../web/js/games/telepathy/levels.js'); l = m.flat.findIndex(x => x.mode === X.ad || x.id === X.ad || x.free === X.ad) + 1; } if (deg('--bolum')) l = +deg('--bolum');
-    const t0 = Date.now(), P = await D.pair(id, l, 'unlock&ses&params=' + encodeURIComponent(JSON.stringify(X.p || {}))), [A, B] = P;
+    const t0 = Date.now(), P = await D.pair(id, l, (X.q || '') + 'unlock&ses&params=' + encodeURIComponent(JSON.stringify(X.p || {}))), [A, B] = P;
     if (X.hub) { await waitPhase(A, 'play', 90000); await B.evaluate(() => __duo.runtime.play('island', 1)); await waitPhase(B, 'play', 90000); } else await Promise.all(P.map(p => waitPhase(p, 'play', 95000))); const yuk = (Date.now() - t0) / 1000;
     await Promise.all(P.map(p => p.evaluate(a => { __duo.runtime.cur.view.test?.autoplay?.(true, ...a); }, X.a || []))); await sleep(+deg('--isin', 1500));
     for (const [ad, p] of bay('--b') ? [['A', A], ['B', B]] : [['A', A]]) {

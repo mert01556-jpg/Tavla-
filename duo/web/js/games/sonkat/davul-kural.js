@@ -18,12 +18,12 @@ export function yuru(r, a, bas, dt, vk = 1) {
 export function kazanan(s) { const A = s.A, B = s.B, va = A.sn != null, vb = B.sn != null; if (va && vb) return Math.abs(A.sn - B.sn) < .05 ? null : A.sn < B.sn ? 'A' : 'B'; if (va !== vb) return va ? 'A' : 'B'; if (Math.abs(A.x - B.x) > .1) return A.x > B.x ? 'A' : 'B'; return A.yak === B.yak ? null : A.yak < B.yak ? 'A' : 'B'; }
 
 /* ---------- omuz omuza: konukların koşusu. Yalnız dönüş satırlarından hesaplanır, iki telefonda birebir aynıdır ---------- */
-/** Konuğun i. dönüşteki zarı: gec yola çıkışı, tep duruşu, yak yakalandı mı */
-export const konukZar = (r, cesaret, bas) => { const y = r() < .06 + cesaret * .13 + bas * .02; return { gec: .28 + r() * .3 + (1 - cesaret) * .16, tep: (y ? .75 : .2) + r() * .16, yak: y }; };
+/** Konuğun i. dönüşteki zarı: gec yola çıkışı, tep duruşu, yak yakalandı mı. fark: ikilinin önde olduğu adım (geride eksi). Konuklar gerideyken toparlanır, öndeyken gevşer: kat son adımlarda belli olur */
+export const konukZar = (r, cesaret, bas, fark = 0) => { const f = fark < -10 ? -10 : fark > 10 ? 10 : fark, y = r() < Math.max(.01, .06 + cesaret * .13 + bas * .02 - (f > 0 ? f * .03 : f * .10)); return { gec: Math.max(.06, .28 + r() * .3 + (1 - cesaret) * .16 - (f > 0 ? f * .05 : f * .11)), tep: (y ? .75 : .2) + r() * .16, yak: y }; };
 /** donler: [{t, te, g:[zar…]}]; no: konuğun sırası; T0: turun başı → adım. V: hızı */
 export function konukYer(t, donler, no, T0, V, a, geri = 5) {
   let x = 0, b = T0; for (let i = 0; i < donler.length; i++) { const d = donler[i], z = d.g[no]; x += V * Math.max(0, Math.min(t, d.t + z.tep) - b - z.gec); if (x >= ADIM) return ADIM; if (t < d.t) return x; if (z.yak && t > d.t + a.don + .15) x = Math.max(0, x - geri * Math.min(1, (t - d.t - a.don - .15) / .8)); if (d.te == null || t < d.te) return x; b = d.te; }
   return Math.min(ADIM, x + V * Math.max(0, t - b - .3));
 }
 /** Konuk hızı: basamak ve huy */
-export const konukHiz = (cesaret, bas) => AYAR[bas].v * (.88 + cesaret * .10 - (bas < 2 ? .04 : 0));
+export const konukHiz = (cesaret, bas) => AYAR[bas].v * (1.06 + cesaret * .08 - (bas < 2 ? .06 : 0));

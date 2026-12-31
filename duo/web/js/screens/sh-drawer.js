@@ -21,7 +21,7 @@ import { runtime } from '../core/runtime.js';
 const root = () => document.getElementById('app'), $ = id => document.getElementById(id);
 /** Aramada büyük/küçük harf ve Türkçe işaretler fark etmesin */
 const plain = s => s.toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f’'. ]/g, '');
-const TABS = [{ id: '', title: 'Hepsi' }, ...KINDS], MORE = { race: 'araba yarış', golf: 'mini golf top delik sopa değirmen', tavla: 'zar', hockey: 'hokey', words: 'kelime harf', pisti: 'kart iskambil', yedili: 'kart iskambil yedi pis yedili', pool: 'top bilardo', okey: 'taş istaka', penalty: 'futbol top kale', wheel: 'çark', four: 'connect bağla', battle: 'gemi savaş', quiz: 'soru bilgi', draw: 'resim çizim', names: 'hayvan bitki', tassur: 'taş sayı okey zincir sütun it', xox: 'üç taş çarpı yuvarlak tic tac kaybolan sos', sonkat: 'otel asansör sigorta blöf gerilim hayatta kalma', detective: 'gizem katil polis', worlds: 'platform', birds: 'kuş uçuş', telepathy: 'soru tanıma', secrets: 'doğruluk cesaret', island: 'ada ev' };
+const TABS = [{ id: '', title: 'Hepsi' }, ...KINDS], MORE = { race: 'araba yarış', golf: 'mini golf top delik sopa değirmen', tavla: 'zar', hockey: 'hokey', words: 'kelime harf', pisti: 'kart iskambil', yedili: 'kart iskambil yedi pis yedili tek uno renk sayı', pool: 'top bilardo', okey: 'taş istaka', penalty: 'futbol top kale', wheel: 'çark', four: 'connect bağla', battle: 'gemi savaş', quiz: 'soru bilgi', draw: 'resim çizim', names: 'hayvan bitki', tassur: 'taş sayı okey zincir sütun it', xox: 'üç taş çarpı yuvarlak tic tac kaybolan sos', sonkat: 'otel asansör sigorta blöf gerilim hayatta kalma', detective: 'gizem katil polis', worlds: 'platform', birds: 'kuş uçuş', telepathy: 'soru tanıma', secrets: 'doğruluk cesaret', island: 'ada ev' };
 const hay = Object.fromEntries(GAMES.map(g => [g.id, plain([g.title, g.sub, KINDS.find(k => k.id === g.kind).title, MORE[g.id]].join(' '))]));
 
 let el, P, dim, lens, sc, list, bar, W = 0, x = still(0), open = false, off = [], unlayer, kind = '', q = '', dragY = 0, live = false, vakit = '';
@@ -109,9 +109,11 @@ function drawList(fold) {
   if (q) { const r = GAMES.filter(g => hay[g.id].includes(q)).sort((a, b) => plain(b.title).startsWith(q) - plain(a.title).startsWith(q)); out = r.length ? [h('section.dw-sec', r.map((g, i) => serit(g, i)))] : [h('div.dw-no', icon('telescope', 40), h('b', 'Böyle bir ada bulamadık'), h('p', 'Adını başka türlü yazmayı dener misin?'))]; }
   else if (vakit) { const v = VAKITLER.find(x => x.id === vakit), l = GAMES.filter(g => (!kind || g.kind === kind) && vakitte(vakit, g.id)); out = l.length ? [sec('vakit', v.icon, v.bas, v.sub, l, 0)] : [h('div.dw-no', icon('timer', 40), h('b', 'Bu vakte uyan yok'), h('p', '“Hepsi”ne dokunup öteki oyunlara da bakın.'))]; }
   else { if (!kind) { const f = favGames(), r = recentRow(); if (r) out.push(r); if (f.length) { out.push(sec('fav', 'heart', 'Favoriler', '', f, 0)); n += f.length; } } for (const k of KINDS) if (!kind || k.id === kind) { const l = GAMES.filter(g => g.kind === k.id); out.push(sec(k.id, k.icon, k.title, k.sub, l, n)); n += l.length; } }
-  list.replaceChildren(...out); rows = [...list.querySelectorAll('.dw-g')]; tops = null; if (fold) { clearTimeout(foldT); foldT = setTimeout(() => list.classList.remove('fold'), 1700); } parallax();
+  list.replaceChildren(...out); rows = [...list.querySelectorAll('.dw-g')]; tops = null; if (fold) { clearTimeout(foldT); foldT = setTimeout(() => list.classList.remove('fold'), 1700); } parallax(); kalanlar(0);
 }
-let foldT;
+let foldT, tz = 0;
+/** Görünen ilk şeritler hemen, geri kalanı sonraki karelerde altışar altışar tazelenir: süzgeç değişince alttaki şeritlerde eski yazı kalmasın */
+function kalanlar(i) { cancelAnimationFrame(tz); if (i < rows.length) tz = requestAnimationFrame(() => { for (const r of rows.slice(i, i + 6)) r.redraw(); kalanlar(i + 6); }); }
 /** Favori değişince yalnız o bölüm yenilenir; bakılan şerit yerinde kalır */
 function syncFavs() { const old = list.querySelector('[data-sec=fav]'), f = kind || vakit ? [] : favGames(), h0 = list.offsetHeight, nx = f.length ? sec('fav', 'heart', 'Favoriler', '', f, 0) : null; if (old) nx ? old.replaceWith(nx) : old.remove(); else if (nx) list.querySelector('.dw-sec')?.before(nx); sc.scrollTop += list.offsetHeight - h0; rows = [...list.querySelectorAll('.dw-g')]; tops = null; refresh(); parallax(); }
 function refresh() { drawHead(); for (const r of rows) r.redraw(); }

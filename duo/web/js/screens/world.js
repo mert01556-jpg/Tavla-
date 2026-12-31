@@ -77,8 +77,10 @@ function orbit(box) {
 const tot = {};
 async function maxStars(id) { if (id in tot) return tot[id]; try { const m = await import(`../games/${id}/levels.js`); return tot[id] = (m.chapters || []).reduce((s, c) => s + (c.levels?.length || 0), 0) * 3; } catch { return tot[id] = 0; } }
 
-/** Kalbin çevresine eşit aralıklarla dizilen n nokta (yüzde) */
-const HEART = (n => { const P = Array.from({ length: 721 }, (_, i) => { const t = i / 720 * Math.PI * 2; return [50 + 16 * Math.sin(t) ** 3 * 2.75, 42 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.95]; }), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return Array.from({ length: n }, (_, k) => P[L.findIndex(l => l >= L[720] * k / n)]); })(GAMES.length);
+/** Kalbin çevresine eşit aralıklarla dizilen, birbirine değmeyen n nokta (yüzde) */
+const HEART = (n => { const P = Array.from({ length: 721 }, (_, i) => { const t = i / 720 * Math.PI * 2; return [50 + 16 * Math.sin(t) ** 3 * 2.75, 42 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.95]; }), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const N = Array.from({ length: n }, (_, k) => [...P[L.findIndex(l => l >= L[720] * k / n)]]), D = Math.min(12.6, L[720] / n * .97);
+  for (let t = 0; t < 60; t++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = N[i], b = N[j], x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, k = (D - d) / d / 2; if (k > 0) { a[0] -= x * k; a[1] -= y * k; b[0] += x * k; b[1] += y * k; } } // çentikte ve uçta karşılıklı kollar birbirine değmesin
+  return N; })(GAMES.length);
 function constellation(app) {
   let sel = 0; const box = h('div.co-map.many'), cap = h('div.co-cap'), nodes = [], svg = h('div.co-svg'); box.append(svg);
   const plays = g => store.count('plays/' + g.id), size = g => clamp(.42 + (g.hub || g.vs ? plays(g) / 20 : totalStars(g.id) / Math.max(30, (tot[g.id] || 60) * .55)), .42, 1);

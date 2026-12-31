@@ -23,7 +23,7 @@ const sonuclar = (sh, plan) => { const l = []; for (let i = 0; i < plan.katlar.l
 function ortakK(C, ctx, plan, i) {
   const kt = plan.katlar[i], H = plan.hafiza || {}, isim = r => ctx.players[r].name, hz = hesapla(plan, sonuclar(ctx.shared, plan));
   return Object.assign(C, { kat: kt, tur: kt.tur, bas: kt.bas || 1, kural: plan.kural, tek: !!plan.tek, hesap: hz, rng: s => ctx.rng(`kat${i}:${s ?? ''}`), /** Masadaki konuklar: {id, ad, unvan, huy, soz, gor(), eski} */ konuklar: plan.konuk.filter(id => !hz.cikan.includes(id)).map(id => hatirla(id, H, isim)),
-    final: kt.tur === 'son' ? finalKur(plan, hz, ctx.rng('final')) : { lamba: { A: 3, B: 3 }, bas: i % 2 ? 'B' : 'A', esya: { A: {}, B: {} } } });
+    final: kt.tur === 'son' ? finalKur(plan, hz, ctx.rng('final')) : { lamba: { A: 4, B: 4 }, /* üçte ikide önceki eli kaybeden başlar */ bas: (i && ctx.shared.get('s/' + (i - 1))?.k) ? digeri(ctx.shared.get('s/' + (i - 1)).k) : ctx.rng('ilkBas' + i)() < .5 ? 'A' : 'B', esya: { A: {}, B: {} } } });
 }
 
 function create(ctx) {
@@ -33,7 +33,8 @@ function create(ctx) {
   let otel, plan, olu = false, basladi = false, oto = false, p = null, mini = null, miniNo = -1, miniVaat = null, durdu = false, sira = Promise.resolve(), gecti = 0, secimEl = null; const off = [], sureler = { kat: {}, isinma: 0 };
   if (hakem && !sh.get('plan')) { const k = kay('kayit', {}); sh.set('plan', { ...planla(P, k, ctx.rng('plan')), n: k.n || 0, kral: k.kral || null, kuralKim: k.kuralKim || null, hafiza: kay('konuk', {}) }); }
   const planBekle = () => new Promise(f => { const b = () => { if (sh.get('plan') || olu) { plan = sh.get('plan'); f(); } else setTimeout(b, 60); }; b(); });
-  const say = {}, dfSay = (r, k, n = 1) => { ((say[miniNo] ||= {})[r] ||= {})[k] = (say[miniNo][r][k] || 0) + n; };
+  const say = {}, dfYaz = (i, r, k, n) => { ((say[i] ||= {})[r] ||= {})[k] = (say[i][r][k] || 0) + n; }, /* defteri hakem tutar; yalnız oynayanın telefonunda belli olanlar ona yollanır */ dfSay = (r, k, n = 1) => { if (!hakem && (k === 'gec' || k === 'davYalan')) ctx.send('sk-df', { i: miniNo, r, k, n }); dfYaz(miniNo, r, k, n); };
+  if (hakem) off.push(ctx.on('sk-df', d => d && (d.k === 'gec' || d.k === 'davYalan') && dfYaz(d.i | 0, d.r === 'A' ? 'A' : 'B', d.k, 1)));
 
   /* ---------- kat oyununu hazırla ---------- */
   function kKur(i) {
@@ -42,7 +43,7 @@ function create(ctx) {
       /** Atışma şeridi */ an: (ad, kim) => at.an(ad, { kim }), duyur: (t, x) => at.duyur(t, x), ipucu: (t, alt) => ui.ipucu(t, alt), /** Bu telefonda ilk n kez mi */ ogret(k, n = 1) { const x = local.get('sonkatOgren', {}) || {}; if ((x[k] || 0) >= n) return false; x[k] = (x[k] || 0) + 1; local.set('sonkatOgren', x); return true; },
       /** Süre çubuğu: bit = K.t() cinsinden */ sayac(bit, toplam) { if (bit == null) return ui.sure(null); ui.sure(p.t0 + bit, toplam, k => { ses.cal('saat', { vol: .35 + (5 - k) * .09, pitch: k % 2 ? 1 : .92 }); if (k <= 3) haptic(8); }); },
       state: (k, v) => ctx.state(`sk${i}${k}`, v), onState: (k, f) => C.temizlik(ctx.onState(`sk${i}${k}`, f)),
-      /** Hakem: katı bitir. r: {k:'A'|'B'|null, p:{A,B}, cik:[konuk], kin:{konuk:rol}, g:bool, e:{A,B}, sec, soz, not} */ bitir(r) { if (!hakem || sh.get('s/' + i)) return; sh.set('s/' + i, { ...r, oyun: oyunu(sh, plan, i), df: say[i] || {} }); C.sonra(r.bekle ?? 1.2, () => ilerle('sonuc', i)); },
+      /** Hakem: katı bitir. r: {k:'A'|'B'|null, p:{A,B}, cik:[konuk], kin:{konuk:rol}, g:bool, e:{A,B}, sec, soz, not} */ bitir(r) { if (!hakem || sh.get('s/' + i)) return; sh.set('s/' + i, { ...r, oyun: oyunu(sh, plan, i), df: say[i] && structuredClone(say[i]) || {} }); C.sonra(r.bekle ?? 1.2, () => ilerle('sonuc', i)); },
     });
   }
   async function hazirla(i) { if (miniNo === i && miniVaat) return miniVaat; miniSok(); miniNo = i; return miniVaat = (async () => { const t = performance.now(), M = await modul(oyunu(sh, plan, i)); if (olu || miniNo !== i) return; await Promise.all((M.odalar || []).map(a => otel.oda(a))); if (olu || miniNo !== i) return; const K = kKur(i); mini = M.kur(K); mini.K = K; mini.M = M; const m0 = mini; await m0.hazirla?.(); if (olu || mini?.K !== K) return; m0.hazir = true; if (basladi) { for (const a of M.odalar || []) await isitOda(a); sureler.isinma += await otel.isit(K.kok) || 0; } sureler.kat[i] = Math.round(performance.now() - t); })().catch(e => { console.error('kat', i, e); }); }
@@ -55,7 +56,7 @@ function create(ctx) {
   const ilerle = (evre, kat, ek = {}) => { if (!hakem || olu) return; const e = sh.get('p'); sh.set('p', { n: (e?.n || 0) + 1, kat, evre, t0: ctx.time() + (ek.gec || 0), ...ek }); }, hazirMi = n => ['A', 'B'].every(r => (sh.get(r + '.h') || 0) >= n);
   function hakemKare() {
     if (!hakem || !basladi || !p || p !== sh.get('p')) return; const t = ctx.time() - p.t0, son = plan.katlar.length - 1;
-    if (p.evre === 'lobi') { if (t > 3.6 && (hazirMi(p.n) || t > 25)) ilerle('oyun', 0, { gec: 1.6 }); }
+    if (p.evre === 'lobi') { if (t > 3.6 && (hazirMi(p.n) || t > 25)) ilerle('oyun', 0, { gec: 2.6 }); }
     else if (p.evre === 'asansor') { const kt = plan.katlar[p.kat]; if (kt.secmeli && !sh.get('sec/' + p.kat)) { const s = sh.get(secenKim(p.kat) + '.sec'); if (kt.secmeli.includes(s)) sh.set('sec/' + p.kat, s); else if (t > 13) sh.set('sec/' + p.kat, ctx.rng('sec' + p.kat).pick(kt.secmeli)); else return; gecti = t; } if (t > Math.max(3, gecti + 1.4) && (hazirMi(p.n) || t > 40)) { gecti = 0; ilerle('oyun', p.kat, { gec: 3 }); } }
     else if (p.evre === 'sonuc') { const biter = plan.tek ? ((s => Math.max(s.A, s.B) >= 2)(hesapla(plan, sonuclar(sh, plan)).kat) || p.kat >= son) : p.kat >= son; if (t > (biter ? 2.6 : 3.3)) { if (biter) plan.tek ? bitir() : ilerle('gece', p.kat); else ilerle(plan.tek ? 'ara' : 'asansor', p.kat + 1); } }
     else if (p.evre === 'ara') { if (t > .6 && (hazirMi(p.n) || t > 25)) ilerle('oyun', p.kat, { gec: 1.6 }); }
@@ -71,7 +72,8 @@ function create(ctx) {
       const kin = {}; for (const s of S) Object.assign(kin, s.kin || {}); if (plan.konuk.length) yazKay('konuk', hafizaYaz(kay('konuk', {}), plan.konuk, kin));
       r = { winner: w, points: son.p, rounds: plan.katlar.slice(0, -1).map((_, i) => { g.A += H.fark[i]?.A || 0; g.B += H.fark[i]?.B || 0; return { ...g }; }), text: `${isim(y)} çamaşırhanede uyanacak. Yarının kuralı: ${KURALLAR[ku].ad}.` };
     }
-    const df = {}; for (const s of S) for (const q in s.df || {}) for (const a in s.df[q]) (df[q] ||= {})[a] = (df[q][a] || 0) + s.df[q][a]; const st = defterEkle(ctx, on, df, r.winner, !!plan.tek, S); ctx.finish({ ...r, stats: st });
+    const df = {}; S.forEach((s, i) => { const x = say[i] || s.df || {}; /* kat bittikten sonra söylenenler de sayılsın */ for (const q in x) for (const a in x[q]) (df[q] ||= {})[a] = (df[q][a] || 0) + x[q][a]; }); if (!plan.tek) { const w = r.winner, h1 = hesapla(plan, S.slice(0, -1)).sig; if (w && h1[w] < h1[digeri(w)]) (df[w] ||= {}).geri = 1; S.forEach((x, i) => { if (plan.katlar[i].tur === 'omuz' && x.g && x.e && x.e.A !== x.e.B) (df[x.e.A > x.e.B ? 'A' : 'B'] ||= {}).emek = 1; }); }
+    const st = defterEkle(ctx, on, df, r.winner, !!plan.tek, S); ctx.finish({ ...r, stats: st });
   }
 
   /* ---------- iki telefonda: evreye gir ---------- */
@@ -79,7 +81,7 @@ function create(ctx) {
   const canYaz = (gor = true) => { if (plan.tek) { const k = hesapla(plan, sonuclar(sh, plan)).kat; ui.can('A', k.A, 2, 'el'); ui.can('B', k.B, 2, 'el'); } else { const s = hesapla(plan, sonuclar(sh, plan)).sig, kor = plan.kural === 'kor' && p?.evre !== 'gece' && plan.katlar[p?.kat]?.tur !== 'son'; for (const r of 'AB') ui.can(r, s[r], Math.max(6, s.A, s.B), 'sig', kor); } if (gor) ui.ustGoster(true); }, muzikKat = i => plan.katlar[i].tur === 'son' ? 'son' : plan.tek ? 2 : clamp(1 + i, 1, 4);
   async function isle(v, devam) {
     const i = v.kat, kt = plan.katlar[i]; secimEl = null;
-    if (v.evre === 'lobi') { ses.muzik('lobi', .6); otel.goster('lobi'); otel.kamera.git({ p: [0, 1.62, 3.0], h: [0, 1.7, -2.2], yat: 40, dik: 62 }, 0); otel.kamera.git({ p: [0, 1.52, .85], h: [0, 1.55, -2.4], yat: 44, dik: 64 }, 3.4); setTimeout(() => !olu && ses.cal('zil2', { vol: .8 }), 350); const T = hash(ctx.seed + 'z'); if (plan.n && plan.kral && T % 3) zarif.soyle('tekrar', { n: plan.n + 1, k: plan.kral.r }, { tohum: T >> 3 }); else zarif.soyle('gir', {}, { tohum: T >> 3 }); otel.eldiven.olcek(1.45); otel.eldiven.koy([.02, 1.24, -1.12], [-1.15, .0, .1], 'isaret', true); setTimeout(() => !olu && otel.eldiven.koy([.02, 1.17, -1.14], [-1.25, 0, .1], 'isaret'), 280); hazirla(0).then(() => sh.set(ben + '.h', v.n)); }
+    if (v.evre === 'lobi') { ses.muzik('lobi', .6); otel.goster('lobi'); otel.kamera.git({ p: [0, 1.62, 3.0], h: [0, 1.7, -2.2], yat: 40, dik: 62 }, 0); otel.kamera.git({ p: [0, 1.52, .85], h: [0, 1.55, -2.4], yat: 44, dik: 64 }, 3.4); setTimeout(() => !olu && ses.cal('zil2', { vol: .8 }), 350); const T = hash(ctx.seed + 'z'); if (plan.n && plan.kral && T % 3) zarif.soyle('tekrar', { n: plan.n + 1, k: plan.kral.r }, { tohum: T >>> 3 }); else zarif.soyle('gir', {}, { tohum: T >>> 3 }); /* tezgâhın arkasından çıkıp el sallar */ const el = (y, a, ani) => !olu && p === v && otel.eldiven.koy([.02, y, -1.62], [Math.PI / 2, a, Math.PI], 'acik', ani); otel.eldiven.olcek(1.9); el(.8, 0, true); [[260, 0], [900, .34], [1250, -.3], [1600, .34], [1950, -.26], [2350, .1]].forEach(([ms, a]) => ctx.after(ms, () => el(1.43, a))); hazirla(0).then(() => sh.set(ben + '.h', v.n)); }
     else if (v.evre === 'asansor' || v.evre === 'ara') {
       if (v.evre === 'ara') { ui.bosalt(); await ui.gecis(async () => { miniSok(); await hazirla(i); canYaz(); if (mini) sahnele(); }, {}); sh.set(ben + '.h', v.n); return; }
       await ui.gecis(() => { miniSok(); ui.bosalt(); otel.eldiven.gizle(); otel.isikAni(1); otel.asansor.bin(i); otel.stage.render(0); }); if (olu) return; canYaz(); ses.muzik(muzikKat(i), 3); const mt = ses.cal('motor', { vol: .5, loop: true }); off.push(() => mt?.dur()); at.an(yanAn(i - 1)?.ad || 'katAl', { kim: yanAn(i - 1)?.kim || ben });
@@ -91,7 +93,7 @@ function create(ctx) {
     } else if (v.evre === 'oyun') {
       ui.bosalt(); if (!mini || miniNo !== i) await hazirla(i); if (olu || !mini) return; const sahne = () => { canYaz(); sahnele(); };
       if (otel.acik === 'asansor' && !devam) { otel.asansor.dur(); ses.cal('dur', { vol: .7 }); ses.cal('zil', { vol: .5, when: .25 }); await bekle(.3); otel.sonLevha.yaz(kt.tur === 'son' ? 'SON KAT' : 'KAT ' + (i + 1)); otel.asansor.kapi(true); ses.cal('kapi', { vol: .7 }); await bekle(.35); await otel.asansor.yuru(1.15); await ui.gecis(sahne); }
-      else if (devam || (plan.tek && i === 0 && !otel.acik)) sahne(); else if (otel.acik === 'lobi') await ui.gecis(sahne); else sahne(); if (olu || p !== v) return; if (plan.tek || i === 0) { const x = OYUNLAR[oyunu(sh, plan, i)]; if (!devam) { ui.katKarti(plan.tek ? `${i + 1}. el` : '1. kat · ' + TUR[kt.tur], x.ad, x.cumle, kt.bas, oyunu(sh, plan, i)); setTimeout(() => !olu && ui.katGizle(), 2300); } } else ui.katGizle(); ses.muzik(muzikKat(i), 2.5); K0(devam); if (plan.tek && i === 0 && !devam) zarif.soyle('tekBas', { o: OYUNLAR[P.oyun].ad }); if (!i && !devam) at.an('basla', { kim: 'A' }); setTimeout(() => !olu && onYukle(), 2500);
+      else if (devam || (plan.tek && i === 0 && !otel.acik)) sahne(); else if (otel.acik === 'lobi') await ui.gecis(sahne); else sahne(); if (olu || p !== v) return; if (plan.tek || i === 0) { const x = OYUNLAR[oyunu(sh, plan, i)]; if (!devam) { ui.katKarti(plan.tek ? `${i + 1}. el` : '1. kat · ' + TUR[kt.tur], x.ad, x.cumle, kt.bas, oyunu(sh, plan, i)); setTimeout(() => !olu && ui.katGizle(), i ? 1450 : 2400) /* duyuru, kart kalkınca gelir */; } } else ui.katGizle(); ses.muzik(muzikKat(i), 2.5); K0(devam); if (plan.tek && i === 0 && !devam) zarif.soyle('tekBas', { o: OYUNLAR[P.oyun].ad }); if (!i && !devam) at.an('basla', { kim: 'A' }); setTimeout(() => !olu && onYukle(), 2500);
     } else if (v.evre === 'sonuc') {
       if (devam) { await hazirla(i); if (mini) { sahnele(); K0(true); } } ui.sure(null); ui.ipucu(null); canYaz(); const S = sonuclar(sh, plan), H = hesapla(plan, S), s = S[i], f = H.fark[i]; if (!s) return; const yan = yanAn(i);
       if (plan.tek) { ui.sonuc(s.k ? (s.k === ben ? 'Bu el senin' : `Bu el ${isim(s.k)}`) : 'Berabere', { A: s.k === 'A' ? 1 : 0, B: s.k === 'B' ? 1 : 0 }, `${H.kat[ben]} – ${H.kat[o]}`); ses.cal(s.k === ben ? 'katbit' : 'katver', { vol: .8 }); }
@@ -121,7 +123,7 @@ function create(ctx) {
       const font = new FontFace('Limelight', 'url(assets/games/sonkat/limelight.woff2)'); document.fonts.add(font); await Promise.all([font.load().catch(() => {}), planBekle(), ses.yukle()]); if (olu) return; otel = await createOtel(ctx); if (olu) return; const v = ctx.resumed ? sh.get('p') : null; await Promise.all([otel.yukleElKisi(), plan.tek ? null : otel.oda('lobi')]); if (olu) return; otel.kareBagla((dt, t) => { kayKare(dt); if (mini?.hazir) mini.kare?.(dt, mini.K.t(), t); });
       const i = v ? v.kat : 0; if (v) p = { ...v, n: v.n - 1 }; if (!plan.katlar[i]?.secmeli || sh.get('sec/' + i)) await hazirla(Math.max(0, i)); if (olu) return; p = null; if (!v && !plan.tek) { otel.goster('lobi'); otel.kamera.git({ p: [0, 1.62, 3.0], h: [0, 1.7, -2.2], yat: 40, dik: 62 }, 0); } else sahnele(); await otel.programlar(); if (olu) return; await otel.stage.warm(); if (olu) return; for (const a of ['asansor', 'lobi', ...(mini?.M.odalar || [])]) isinan.add(a); sureler.p0 = otel.stage.renderer.info.programs?.length; ctx.loop(otel.kare, { always: true });
     },
-    start({ resumed } = {}) { basladi = true; ses.uyan(); off.push(sh.on('p', v => gir(v))); ctx.every(100, hakemKare); const v = sh.get('p'); if (v) gir(v, true); else if (hakem) ilerle(plan.tek ? 'oyun' : 'lobi', 0, plan.tek ? { gec: 1.6 } : {}); void resumed; },
+    start({ resumed } = {}) { basladi = true; ses.uyan(); off.push(sh.on('p', v => gir(v))); ctx.every(100, hakemKare); const v = sh.get('p'); if (v) gir(v, true); else if (hakem) ilerle(plan.tek ? 'oyun' : 'lobi', 0, plan.tek ? { gec: 2.6 } : {}); void resumed; },
     pause() { durdu = true; ui.dur(); ses.dur(); mini?.dur?.(); }, resume() { durdu = false; ses.sur(); ui.sur(); mini?.sur?.(); },
     destroy() { olu = true; for (const f of off) try { f(); } catch {} miniSok(); ui.kapat(); ses.kapat(); at.destroy?.(); otel?.disla(); },
     /** Pes edilirse kabuk buradan okur */ skor() { if (!plan) return { A: 0, B: 0 }; const x = hesapla(plan, sonuclar(sh, plan)); return plan.tek ? x.kat : x.sig; },

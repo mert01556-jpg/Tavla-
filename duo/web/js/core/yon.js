@@ -41,7 +41,7 @@ export const yon = new (class extends Emitter {
     if (v === this.tercih) return; local.set('yon', v); const d = this.d; if (d?.meta?.yon !== 'yatay') return;
     if (AKTIF.includes(this.evresi)) this.don(v === 'yatay'); else if (this.evresi === 'ready') { if (v === 'yatay' && genis()) this._uygula(true); else if (this.yatay) this.don(false); else if (d.root) { this._olculendir(d); this._bildir(true); } }
   }
-  istiyor(d) { return d?.meta?.yon === 'yatay' && !d.hub && this.tercih === 'yatay'; }
+  istiyor(d) { return d?.meta?.yon === 'yatay' && this.tercih === 'yatay'; }
   /** Bu telefon maç başlamadan dönecek mi? (kurucu geri sayımı ona göre uzatır) */
   donecek(d) { return this.istiyor(d) && !this.yatay && !this.hedef && (donebilir() || genis()); }
 

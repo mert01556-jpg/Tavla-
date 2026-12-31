@@ -9,7 +9,7 @@ import { ampulAg, duyAg } from './esya.js';
 const AN = { el: .55, ac: 1.0, son: 3.5, cevir: 2.7, ariza: 4.2 }, SAL = 7, SZ = .80, POZ = ['tas', 'kagit', 'makas'], YEN = ['TAŞ MAKASI KIRAR', 'KÂĞIT TAŞI SARAR', 'MAKAS KÂĞIDI KESER'], anSn = e => e.e === 'cevir' ? (e.c ? AN.ariza : AN.cevir) : AN[e.e] || 0;
 
 function kurDurum(K) {
-  const S = { s: G.yeni(), faz: 'bekle', n: 0, hazirT: 0, bitis: 0, sira: null, golge: null }, A = G.AYAR[K.bas]; Object.assign(S.s.lamba, { A: Math.min(3, Math.max(1, K.final.lamba.A - 1)), B: Math.min(3, Math.max(1, K.final.lamba.B - 1)) });
+  const S = { s: G.yeni(), faz: 'bekle', n: 0, hazirT: 0, bitis: 0, sira: null, golge: null }, A = G.AYAR[K.bas];
   const kapat = () => { S.sira = S.s.kazanan ? null : G.sirada(S.s); S.faz = S.s.kazanan ? 'bitti' : S.sira ? 'salter' : 'bekle'; S.bitis = S.hazirT + K.sure(SAL); };
   S.isle = e => { const { s } = S; let x = null; S.n++; S.hazirT = e.z + anSn(e);
     if (e.e === 'el') { s.el++; s.A = s.B = s.son = null; S.golge = null; S.faz = 'sec'; S.bitis = S.hazirT + K.sure(A.sec); } else if (e.e === 'ac') { s.A = e.A; s.B = e.B; S.faz = 'cek'; S.bitis = S.hazirT + K.sure(A.cek); }

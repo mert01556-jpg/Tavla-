@@ -38,7 +38,7 @@ export const runtime = new (class extends Emitter {
   // ---------- başlatma ----------
   /** Oyun başlat. params: oyuna özel düz JSON. {solo:true} botla; {role:'B'} soloda rol seçimi */
   async play(game, level, params = {}, { solo = !session.online, role = 'A', seed } = {}) {
-    if (this.cur && this.phase !== 'result') return; if (gameById(game)?.hub && game !== '_test') return this._enter({ id: 'hub:' + game, game, level, params, seed: 1, solo: false, hub: true, role: session.side });
+    const adadan = this.cur?.hub && params?.ada; /* ada masasından gerçek maça (games/ada/kesif/masa.js) */ if (this.cur && this.phase !== 'result' && !adadan) return; if (adadan) session.send('g:hub', { game: this.cur.game, here: 0 }); if (gameById(game)?.hub && game !== '_test') return this._enter({ id: 'hub:' + game, game, level, params, seed: 1, solo: false, hub: true, role: session.side });
     if (!solo && surumUyari()) return; const d = { id: uid(6), game, level, params, seed: seed ?? hash(uid(8)), solo, role: solo ? role : session.side };
     if (!solo) session.send('g:invite', { id: d.id, game, level, params, seed: d.seed }); await this._enter(d);
   }
@@ -46,7 +46,7 @@ export const runtime = new (class extends Emitter {
   devam(d, resume) { return this._enter({ ...d, solo: false, role: session.side }, resume); }
   async _enter(d, resume) {
     this._teardown(); closeSheets(); this.cur = d; d.meta = gameById(d.game); d.ready = { me: false, peer: !!d.solo || !!d.hub }; d.loaded = { me: false, peer: !!d.solo || !!d.hub }; d.gt = resume?.gt || 0; d.resume = resume; this._ph('ready'); this.emit('enter', d);
-    try { d.mod = (await import(`../games/${d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); if (this.cur !== d) return; toast('Oyun açılamadı. Bir daha dener misin?', { ic: 'triangle-alert' }); this.leave(); return; }
+    try { d.mod = (await import(`../games/${d.meta.kaynak || d.game}/index.js`)).default; if (this.cur !== d) return; this._mount(d, resume); if (d.view.preload) await d.view.preload(); } catch (e) { console.error(e); if (this.cur !== d) return; toast('Oyun açılamadı. Bir daha dener misin?', { ic: 'triangle-alert' }); this.leave(); return; }
     if (this.cur !== d) return; d.loaded.me = true; if (d.hub) this._hubHello(); else if (!d.solo) session.send('g:loaded', { id: d.id, resume: !!resume, yon: yon.donecek(d) }); this.emit('loaded', d); this._maybeStart();
   }
   _mount(d, resume) {

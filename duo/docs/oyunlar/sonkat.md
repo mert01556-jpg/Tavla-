@@ -78,7 +78,7 @@ Deneme: `?bot&game=sonkat&level=0&params={"gece":"tek","oyun":"papaz"}`, `__duo.
 ## Son Sigorta
 Sekiz sigorta; kaçının canlı olduğu açıkça söylenir. Herkes ikisinin (basamak 3'ten sonra birinin) içine gizlice bakar. Sırayla bir sigortayı ya kendine ya ona takarsın: canlıysa takılanın lambası söner; **kendine taktığın boşsa sıra sende kalır**. Son lambası sönen kaybeder. Basamak 3: bir sigorta çift hatlı (−2). Basamak 4: canlı sayısı aralık olarak söylenir. Eşya: **Fener** (bir sigortanın içi), **Bant** (sıradaki canlı lamba söndürmez).
 
-Kurallar `sigorta-kural.js`, düşünen taraf `sigorta-zeka.js`, denge benzetimi `dev/denge.mjs` (`node js/games/sonkat/dev/denge.mjs 20000`): eşit lambada ilk başlayan %52-58, bir lamba önde olan %63-65, liderlik oyunların %42-59'unda el değiştirir, ortalama 11-17 hamle.
+Kurallar `sigorta-kural.js`, düşünen taraf `sigorta-zeka.js`, denge benzetimi `dev/denge.mjs` (`node js/games/sonkat/dev/denge.mjs 20000`): eşit lambada ilk başlayan %52-58 (bu yüzden 1-2. basamakta ikinci oynayan bir Fener alır, sonuç %50-55), bir lamba önde olan %61-66, liderlik oyunların %42-59'unda el değiştirir, ortalama 10-17 hamle, 1,3-2,2 dk. Gecede finale önde giren %57-60 kazanır; tam gecelerin %20'si, kısa gecelerin %36'sı finale eşit gelir. Tek oyunda 4'er lamba; ikinci ve üçüncü eli önceki eli kaybeden açar.
 
 ## Cam Koridor
 Işık kuyusunun üstünde yan yana iki cam köprü, yedi sıra. Önce gizlice **onun** yolundaki çürük camları seçersin (20 sn, ilk dokunuş ilk saniyede); sonra her sırada ikiniz aynı anda bir cama basarsınız. Çürük cama basan ipin ucunda sallanır ve 1 lamba kaybeder; yedi sıra sonunda lambası çok olan kazanır. Beraberse en çok dört **beraberlik camı**. Yetişilemeyecek fark açılınca kalan sıralar oynanmaz.
@@ -108,7 +108,7 @@ Denge: `node js/games/sonkat/dev/denge-hareket.mjs davul|cam 3000`. Deneme biçi
 | oyunda derlenen program | 0 | 0 |
 | kare başına bellek, doku | 36 KB, 46 MB | 37 KB, 42 MB |
 
-Tek sayfada, oyun başladıktan sonra 50 ms'yi aşan iş: ikisinde de 0 (25 ve 60 sn). Benzetim: Cam'da eşit botlar %49-51, beraberlik %1-2, düşüş kişi başı 3-3,6; Davul'da koşanın varma oranı %90-96, varış 28-30 sn; omuz omuza orta ikili %77-89 kazanır.
+Tek sayfada, oyun başladıktan sonra 50 ms'yi aşan iş: ikisinde de 0 (25 ve 60 sn). Benzetim: Cam'da eşit botlar %49-51, beraberlik %1-2, düşüş kişi başı 3-3,6; Davul'da koşanın varma oranı %90-96, varış 28-30 sn; omuz omuza orta ikili %68-77, acemi %34-62, usta %74-83 kazanır, kat 26-48 sn. Konuklar gerideyken toparlanır, öndeyken tökezler (`konukZar` `fark`): fark `don` satırındaki zarlara işlendiği için iki telefonda aynıdır.
 
 ## Dosyalar
 | Dosya | Görev |
@@ -120,6 +120,8 @@ Tek sayfada, oyun başladıktan sonra 50 ms'yi aşan iş: ikisinde de 0 (25 ve 6
 | `arayuz.js`, `style.css` | Levhalar, süre, Zarif'in kartı, kat kartı, kapı geçişi |
 | `ses.js` | Kat kat gerilen müzik, efektler, Zarif'in mırıltısı |
 | `kasa.js`, `konuk.js`, `defter.js`, `oyunlar.js`, `sozler.js` | Kasa kararı, konukların huyu ve hafızası, Rakip Defteri, oyun ve ev kuralı listesi, sözler |
+
+**Anahtar tablosu** (`defter.js` `ANAHTAR`): iki kişinin ayrı ayrı kazandığı on pirinç anahtar; sayaçlar defterdedir, oyun kurma ekranında görünür, yeni kazanılan sonuç ekranında söylenir. Yalnız oynayanın telefonunda belli olan sayaçlar (`gec`, `davYalan`) hakeme `sk-df` iletisiyle gider. Ortak madalyalar `core/progress.js`: `sk1` (ilk gece), `sk10` (10 gece).
 
 Kayıt (`ctx.progress`, tek başına oynarken `solo/` önekiyle): `kayit {n, kural, kuralKim, ilk, son, kral}`, `konuk` (hafıza), `defter`.
 
@@ -134,10 +136,10 @@ Oyun içinde derleme sıfırdır: `otel.programlar()` kullanılabilecek bütün 
 `node tools/olc.mjs sonkat:sigorta sonkat:kisa` (iki telefon, kartsız makine, çizim komutları atlanarak; ekran kartı yükü ve gerçek fps ölçülmedi): kare başına betik 2,1-2,7 ms (orta), işlemci 2,3-2,5 ms, çizim 37-48, üçgen 44-45 bin, oyunda derlenen program 0, kare başına ayrılan bellek 39-45 KB.
 
 ## Denetim
-`node tools/test-oyunlar.mjs sonkat --hafif` (kısa, tam ve altı tek oyun; `--hafif` ile kopma ve yeniden açılma yalnız `kisa` türünde denenir), `node tools/test-yarim-oyun.mjs sonkat`.
+`node tools/test-oyunlar.mjs sonkat --hafif` (kısa, tam altı tek oyun, `masa` ve `omuz`; `--hafif` ile kopma ve yeniden açılma yalnız `kisa` türünde denenir), `node tools/test-yarim-oyun.mjs sonkat`.
 
 ## Papaz Kaçtı
-Kart salonu (`salon`). Biri kartlarını dizer, öbürü birini kendine çeker; papaz çekenin bir mumu söner, 3 mum. Eller 4, 3, 2 kart diye küçülür, sıra her elde değişir. İkiniz birer kez çekmeden kimse elenmez; ikiniz birden sönerseniz birer mumla devam (ilk çekenin üstünlüğü yok).
+Kart salonu (`salon`). Biri kartlarını dizer, öbürü birini kendine çeker; papaz çekenin bir mumu söner; basamak 1-2'de 2, 3-4'te (yemin iki mum götürebildiği için) 3 mum (`mumSay`). Ortalama 8-10 çekiş, 1,7-2,4 dk. Eller 4, 3, 2 kart diye küçülür, sıra her elde değişir. İkiniz birer kez çekmeden kimse elenmez; ikiniz birden sönerseniz birer mumla devam (ilk çekenin üstünlüğü yok).
 - **Kaldır:** tutan, bir kartı yukarı kaldırır (tuzak ya da iyilik), parmak üstündeyken de. Çekenin parmağı canlı görünür; portrenin gözleri onu izler.
 - **Yemin et!** (basamak 3'ten sonra 1 kez): tutan "temiz" ya da "papaz" der. Yalana kanan 2 mum verir; yakalanan yalancı 1 mum.
 - Basamak: 1) 9 + 10 sn · 2) 7 + 7 sn · 3) yemin · 4) 5 kart, iki papaz.
@@ -149,11 +151,11 @@ Kukla tiyatrosu (`tiyatro`). İki farklı el seç, eller açılınca birini çek
 - Gizlilik: ikili `a<el>`, kalan el `b<el>` mühründe; arızalı şalter hakemin sırrı (`p<rol><pano>`). Satırlar: `el, ac, son, cevir`. Geçici: `f` parmak, `g` gölge.
 
 ## Saatli Bavul
-Emanet odası (`emanet`); ikili düello 5 tur, 4-6 konuklu masa 3 tur. Bavul elindeyken saniyede 1 anahtar. Yollamak için mandalları kaydırırsın; açarken kazanç durur. Kimde patlarsa o turda topladıkları ve 3 anahtar bavulu yollayana geçer (0'ın altına inmez). Yolda patlarsa alan yanar. Masada yollanacak kişiye dokunulur; en az anahtarlı konuk elenir.
+Emanet odası (`emanet`); ikili düello 5 tur, 4-6 konuklu masa 3 tur. Bavul elindeyken saniyede 1 anahtar. Yollamak için mandalları kaydırırsın; açarken kazanç durur. Kimde patlarsa o turda topladıkları ve 3 anahtar bavulu yollayana geçer (0'ın altına inmez). Yolda patlarsa alan yanar. Masada herkes 5 anahtarla başlar (`CEP`), ilk bavul hep ikinizden birindedir, yollanacak kişiye dokunulur; **sana yollayana geri veremezsin** (`olur`), böylece bavul masayı dolaşır. En az anahtarlı konuk elenir. Benzetim: yollamaların %60'ı insanda, konuk ortalama 4,7 sn tutar, kat 90 sn.
 - Basamak: 1) 3 mandal · 2) yalancı hızlanma · 3) 4 mandal, yönleri değişir · 4) iki bavul, biri gerçek. 5 ve fazla konukta da iki bavul.
 - Gizlilik: patlama anı, hızlanma anları ve gerçek bavul hakemin sırrı (`s<tur>`). Konuklar da yalnız tıkırtıyı duyar. Satırlar: `tur, hiz, yav, kilit, yol, pat`. Bavulun yeri her karede satırlardan hesaplanır.
 
-Bu üçünün dosyaları: `<ad>.js` akış ve sahne, `<ad>-kural.js` kural ve düşünen taraf (saf), ortak `arac.js` (canlandırıcı, dokunma, eldiven), `kart.css`. Denge: `node js/games/sonkat/dev/denge-kart.mjs 20000`. Sınama türleri: `sonkat:papaz`, `sonkat:cek`, `sonkat:bavul` (düello), `sonkat:masa` (bavul, 6 konuk, 4. basamak). Deneme: `params={"gece":"tek","oyun":"bavul","bicim":"masa","konuk":4,"basamak":2}`.
+Bu üçünün dosyaları: `<ad>.js` akış ve sahne, `<ad>-kural.js` kural ve düşünen taraf (saf), ortak `arac.js` (canlandırıcı, dokunma, eldiven), `kart.css`. Denge: `node js/games/sonkat/dev/denge-kart.mjs 20000`. Sınama türleri: `sonkat:papaz`, `sonkat:cek`, `sonkat:bavul` (düello), `sonkat:omuz` (davul, 4 konuk), `sonkat:masa` (bavul, 6 konuk, 4. basamak). Deneme: `params={"gece":"tek","oyun":"bavul","bicim":"masa","konuk":4,"basamak":2}`.
 
 ## Kat kartındaki canlı tanıtım
 `tanit.js` `TANIT.<id> = () => düğüm`: iki saniyelik döngü, yalnız `transform`/`opacity`. Yoksa kartta yalnız cümle görünür.
