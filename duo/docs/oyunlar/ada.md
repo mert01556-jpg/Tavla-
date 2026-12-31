@@ -141,7 +141,7 @@ ada.modul('ciftlik').para()            // bakiye = say('para/kazanc') - say('par
 ada.modul('ciftlik').kazan(n, x, z)    // artir('para/kazanc', n)
 ada.modul('ciftlik').harca(n)          // yeterse artir('para/harcama', n) → true
 ```
-**Gelir ölçüsü** (iki kişi, günde 10 dakika; fiyat koyarken buna bakın): ilk akşam ~250, ilk hafta toplam ~2 500, ilk ay ~16 000, iki ay ~42 000. Önerilen ev basamakları: kulübe 200 · köy evi 1 800 · teras ve üst kat 7 000 · havuzlu taş ev 18 000. Eşya 20–600 (küçük süs 20–60, mobilya 80–250, özel parça 300–600). Böylece ilk akşam bir basamak, sonra yaklaşık 5., 17. ve 38. günde birer basamak düşer. Başlangıç parası 60. `ciftlik.para()` her karede çağrılabilir; `harca` yetmezse `false` döner ve kendisi “Paran yetmiyor” der. Mutfak penceresi: `ada.modul('ciftlik').mutfak()` (ocak ya da tezgâh eşyası bunu açar).
+**Gelir ölçüsü** (iki kişi, günde 10 dakika; tohum, tarla ve hayvan parası düştükten sonra eve kalan; fiyat koyarken buna bakın): ilk akşam ~250, ilk hafta toplam ~2 500, ilk ay ~16 000, iki ay ~47 000. Benzetim: `node tools/uretim/ada21/ciftlik_denge.mjs [gün]`. Önerilen ev basamakları: kulübe 200 · köy evi 1 800 · teras ve üst kat 7 000 · havuzlu taş ev 18 000. Eşya 20–600 (küçük süs 20–60, mobilya 80–250, özel parça 300–600). Böylece ilk akşam bir basamak, sonra yaklaşık 12., 24. ve 42. günde birer basamak düşer (seyrek oynayanda 15., 32., 57.). Başlangıç parası 60. `ciftlik.para()` her karede çağrılabilir; `harca` yetmezse `false` döner ve kendisi “Paran yetmiyor” der. Mutfak penceresi: `ada.modul('ciftlik').mutfak()` (ocak ya da tezgâh eşyası bunu açar).
 
 Modül henüz yoksa (`ada.modul('ciftlik')` boşsa) fiyat 0 sayılır. İki telefon ayrıyken aynı parayı harcarsa bakiye eksiye düşebilir: 0 göster, kimseden eşya geri alma. Uygulamanın ortak kalpleri (`core`) adada harcanmaz.
 
@@ -161,6 +161,58 @@ Modül henüz yoksa (`ada.modul('ciftlik')` boşsa) fiyat 0 sayılır. İki tele
 - DOM'a yalnız değer değişince yaz.
 - Bir kerede 5 ms'den uzun iş `ada.dilim`e.
 
+## Çiftlik ve hayvanlar (`ciftlik/`)
+Ekim, hayvanlar, dostlar, at, değirmen, mutfak, siparişler ve para. Kural sayıları yalnız `veri.js`tedir (ekin, ürün, yemek, hayvan, sipariş, hedef, seviye); öteki dosyalar oradan okur.
+
+| Dosya | İş |
+|---|---|
+| `canli.js` | Bütün hayvanlar tek BatchedMesh, kemikler tek veri dokusunda (56 × 40). `ekle({ad, pal, k, kafa})` → `x y z yaw hiz mut`, `dur(duruş)`, `bak(x, y)`, `nokta(kemik, çıkış)`. Üç ayrıntı basamağı |
+| `tarla.js` | 4 tarla × 24 kare; `gir(b)` üstten bakışlı süpürme kipi: ek, sula, topla tek parmak hareketi. `pointermove` yolu 14 px adımla taranır, kare atlanmaz |
+| `hayvan.js` | Ağıl: gezinme 36 sn'lik dilimlerde sunucu saatinden hesaplanır, iki telefonda aynıdır, ileti istemez. Yem, yumurta, süt, yün, yavru |
+| `dost.js` | Köpek ve kedi: peşinden gelir, oturur, uyur, top getirir. Sahibi (`ciftlik/dt/<dost>`) hesaplar, `cfd` durumuyla öteki telefona gider |
+| `sahne.js` | Yakın sahne: sevme, sağma, kırkma, hünerler. Kamerayla ikilinin arasına giren hayvan sahne boyunca görünmez |
+| `binek.js` | At; atın yeri binicinin yeridir. Partner arkaya binebilir |
+| `mutfak.js`, `kiler.js`, `panel.js`, `gorsel.js`, `efekt.js` | Değirmen ve fırın, stok/para/seviye/hedef/sipariş, pencereler, simgeler ve sesler, tek çizimlik parçacık |
+
+**Dışarı açılan** (`ada.modul('ciftlik')`): `para() kazan(n, x, z) harca(n)`, `ekle(ürün, n) var(ürün)`, `seviye() xp(n)`, `hayvanlar() dostlar()`, `mutfak()` (pencere), `defter('bugun'|'kiler'|'hayvan')`, `efekt`, `test`.
+
+**Anahtarlar** (`ciftlik/`): `t/<i>` {k, t, r} ekili kare, `s/<i>` {t, r} sulama, `yatak` ve `yagmur` ve `elma` (en çok), `g|c/<ürün>` giren/çıkan sayaçları, `xp`, `gh/<iş>/<rol>` günün işi, `odul/…` (en çok; ödül iki kez verilmez), `sip/<yuva>`, `h|hu|hs|hp/<id>` hayvan, `yem`, `dost/kopek|kedi` {ad, renk, t}, `dt/<dost>`, `degirmen`, `firin/0|1`, `ikram/<rol>`, `tohum/<rol>`.
+
+**İletiler**: `cf` {e: tut, birak, hal, at, arka, yedi…}; kaybolursa oyun bozulmaz, `at` binerken 2,5 sn'de bir yinelenir. `cfd` dostların konumu.
+
+**Yokluk cezalandırılmaz**: ekin solmaz, hayvan hastalanmaz, sipariş süresi dolmaz, fırındaki yemek yanmaz. Sulama ve yem yalnız hızlandırır.
+
+**Varlıklar** `hayvan.bin`, `ekin.bin`, `ciftlik.bin`, `ciftlik-simge.webp`; kaynakları `tools/uretim/ada21/ciftlik_*` (`<ç>` bu klasörün dışında bir çalışma klasörüdür):
+```
+python ciftlik_hayvan.py <ç>            && node ciftlik_paket.mjs <ç> ../../../web/assets/games/ada <node_modules>
+python esya.py ciftlik_ekin.py <ç>/ekin && node paketle.mjs <ç>/ekin ../../../web/assets/games/ada <node_modules> --esya ekin
+python esya.py ciftlik_katalog.py <ç>/c && node paketle.mjs <ç>/c ../../../web/assets/games/ada <node_modules> --esya ciftlik
+python ciftlik_simge.py <duo klasörü>
+```
+
+## Keşif ve birliktelik (`kesif/`)
+| Dosya | İş |
+|---|---|
+| `index.js` | Parçaları kurar, `ks` iletisini `X.al[t]` işlevlerine dağıtır |
+| `araclar.js` | Ortak yardımcılar: ek, para, kart, uğraş katmanı (`X.kip`: basılı düğme, gösterge, yan düğmeler), sıcak örtü, yandan kadraj |
+| `veri.js` | Balıklar, buluntular, manzaralar, sırlar, mektuplar, ilk adımlar, ezgiler, masalar |
+| `balik.js` | Balık tutma: nişan → uçuş → bekle → savaş → tuttu. Dev balığa partner yardım eder |
+| `tekne.js` | İki kişilik kürekli kayık, dümen suyu, iskele ve kıyı çarpışması |
+| `manzara.js` | Dürbün, takımyıldızlar, fenere çıkış ve balkon, ışıkla selam, fok, yunus, kaplumbağa |
+| `sir.js` | Ezgi mantarları, mağara kristalleri, üç saatte bir yenilenen buluntular, mektuplar, günlük hazine |
+| `masa.js` | Çardak ve teras masaları: gerçek oyun başlatır, bitince masaya döndürür |
+| `keyif.js` | Kamp ateşi ve marşmelov, ezgiler, gramofon ve dans, piknik, havai fişek, dilek feneri, oturma kadrajları |
+| `foto.js` | Geri sayımlı fotoğraf (albüme de girer), notlar |
+| `defter.js` | Ada defteri, ilk adımlar kartı, karşılama, "sen yokken" özeti |
+
+Kanallar: olay `ks` (`{t, …}`), durum `b` (olta), `kb` (kayık), `m` (marşmelov).
+
+**Masadan maça:** `runtime.play(oyun, 0, {…kurallar, ada: {m, A, B, hazir}})`. `params.ada` varsa ada bırakılmadan maça geçilir (`core/runtime.js`), karşılıklı oturanlar hazır ekranını atlar, maçtan çıkınca `screens/game.js` adayı `params.masa` ile yeniden açar ve iki telefon aynı oturağa oturur. Sonuç ekranında düğme "Adaya dön" olur; "Başka oyun" yine çalışır.
+
+**Kayıt:** `kesif/balik/<tür>` sayı, `kesif/rekor/<tür>` en ağır (gram), `kesif/bul/<tür>`, `kesif/gor/<manzara>`, `kesif/sir/<sır>`, `kesif/hik/<n>`, `kesif/hz/<gün>` hazine adımı, `kesif/al/<A|B>` bu dilimde toplananlar, `kesif/bas/<A|B>/<adım>`, `kesif/rs/<A|B>/…` sayaçlar, `foto/<id>`, `not/m/<id>` not ve `not/o/<id>` okundu.
+
+Öteki modüller için: `ada.modul('kesif').balikSay(tür)`, `.defter(sekme)`. Yeni balık ya da buluntu: `tools/uretim/ada21/kesif-katalog.py` içine model, `veri.js` içine satır.
+
 ## Gün ve hava
 Bir ada günü 24 dakika: sabah 4, öğle 6, akşam 7, gece 7. Saat `ada/gun.t0` ve `ctx.now()`'dan çıkar, iki telefonda aynıdır. Yaklaşık beş günde bir öğleden sonra kısa yağmur yağar. Dört güneş yönünün gölgesi pişmiştir ve saate göre karışır; tek gerçek gölge iki karakterin çevresindedir. Test için `gun.sabitle(saat, yagmur)`.
 
@@ -173,3 +225,9 @@ Python: numpy, scipy, pillow, numba. Node: meshoptimizer. Önce `doku.py` (ayrı
 
 ## Test
 `__duo.runtime.cur.view.test.ada` bütün nesnedir; `test.autoplay(true)` yerleri sırayla koşar.
+
+## Yeni karakterler (js/shared/chibi.js yenilendi): adada bakılacaklar
+- Eller yaklaşık 0,06 yukarıda: `birlikte/index.js` el ele yüksekliği `.62` → `.68`; sabit yükseklikte taşınan eşyalar da biraz alçak kalabilir.
+- Yüzerken gövde suda ~5 cm daha yüksek; yatma ve yüzme duruşlarına gözle bakılmalı.
+- Karakter başına üçgen ~%8–25 arttı (≈10–11 bin). Uzaktaki partner için `lod: 1` 5–6 bin kazandırır; giriş kamerası 100 bin sınırını aşabiliyor, yeniden ölç.
+- Etekli karakter oturunca etek bacakların arkasına düşüyor (eski kusur).

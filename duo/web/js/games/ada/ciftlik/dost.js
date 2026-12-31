@@ -1,7 +1,7 @@
 // Köpek ve kedi: yanında yürür, bekler, koklar, avlanır, topa koşar, oturunca ayağının dibine yatar. En son kiminle oynadıysa onun peşindedir; o telefon hesaplar, öbürü akıcı izler.
 import { THREE } from '../../../shared/gfx3d.js';
 import * as V from './veri.js';
-import { BAS, CEN } from './canli.js';
+import { CEN } from './canli.js';
 const { sin, cos, min, max, abs, exp, hypot, floor, atan2, PI } = Math, R = Math.random, HAL = 'dur ye otur yat uyu gobek pati don sev oyun silkin zipla av bak cirp sevA'.split(' '), aci = a => atan2(sin(a), cos(a));
 export const YUVA = { kopek: [-11.9, 11.5, .3], kedi: [-10.7, 11.4, -.4] }, KULUBE = [-12.6, 10.2];
 export function createDost(ada, O) {
@@ -50,4 +50,4 @@ export function createDost(ada, O) {
     yavas() { for (const d of L) { const e = d.e.o; if (hypot(e.x - d.o.x, e.z - d.o.z) > .12) d.e.tasi(d.o.x, d.o.z); } if ((bt += .25) > 60) { bt = 0; for (const d of L) boyla(d); } }, kapat() { kes.forEach(f => f?.()); },
   };
 }
-let d_im = '', d_t = 0, bt = 0; void BAS; void PI;
+let d_im = '', d_t = 0, bt = 0;

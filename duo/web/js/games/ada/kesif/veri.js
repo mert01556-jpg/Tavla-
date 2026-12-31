@@ -65,7 +65,7 @@ export const GORUNTU = {
   balina: { ad: 'Balina Kuyruğu', d: 'Bir göründü, bir kayboldu. İnanan inansın.' },
   yunus: { ad: 'Yunuslar', d: 'Tekneyle hızlanınca yarışa gelirler.', yer: 'tekne' },
   fok: { ad: 'Fok Reis', d: 'Kayalığın tek kiracısı. Aidat ödemez.' },
-  kaplumbaga: { ad: 'Kaplumbağa', d: 'Kumsala her sabah aynı saatte çıkar.', yer: 'kumsal' },
+  kaplumbaga: { ad: 'Kaplumbağa', d: 'Kumsala her gün iner, acelesi hiç yok.', yer: 'kumsal' },
   kalp: { ad: 'Kalp Takımyıldızı', d: 'Gökyüzünde de bir işaret varmış.', gece: 1, yildiz: [[0, -.9], [-.85, -.1], [-.95, .5], [-.5, .85], [0, .45], [.5, .85], [.95, .5], [.85, -.1]] },
   caydanlik: { ad: 'Çaydanlık Takımyıldızı', d: 'Gökte bile çay demleniyor.', gece: 1, yildiz: [[-.5, -.7], [.5, -.7], [.75, .1], [.25, .6], [-.25, .6], [-.6, .2], [-1.05, .45], [-.62, -.25]] },
   martikus: { ad: 'Büyük Martı Takımyıldızı', d: 'Simidini koru.', gece: 1, yildiz: [[-1.1, .4], [-.5, .75], [0, .15], [.5, .75], [1.1, .4], [.35, -.1], [0, -.6], [-.35, -.1]] },

@@ -1,5 +1,7 @@
-import sys, json, zlib, time
-sys.path.insert(0,'/tmp/duo-uretim/kit3d')
+# Beden, giysi, aksesuar: SDF heykel → marching cubes. Saçlar sac.py + saclar.py'dedir ve sonda pakete eklenir.
+#   python sculpt.py boy|girl [parça,parça] [çıktı.bin]     (önbellek: geçici klasörde duo-kit3d-*.pkl; parça verilirse yalnız onlar yeniden yapılır)
+import sys, json, os, time
+D_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D_)
 from sdf import *
 from deci import decimate,weld
 KIND=sys.argv[1]; ONLY=set(sys.argv[2].split(',')) if len(sys.argv)>2 and sys.argv[2] else None
@@ -49,19 +51,19 @@ folds=lambda P: .0028*np.sin(P[:,1]*95+np.sin(P[:,0]*24+1.3)*2.2+P[:,2]*20)*np.c
 def elbowf(P):
     s=armS(P)-L1; return .0032*np.cos(s*150)*np.exp(-(s/.05)**2)
 HIPF=ell((0,.505,-.002),(.122,.085,.098) if B else (.121,.08,.099)); TH=U(.05,TORSO,HIPF)
-def cloth(off,arm,hem,armoff=None,k=.035,fold=1,flare=0,neck=.875):
+def cloth(off,arm,hem,armoff=None,k=.035,fold=1,flare=0,neck=.875,yaka=0):
     ao=armoff if armoff is not None else off
     def f(P):
         t=(TH(P)-off-.012*np.clip((.60-P[:,1])/.09,0,1) if hem<.5 else TORSO(P)-off)-flare*np.clip((.66-P[:,1])/.2,0,1)**1.5
         a=ARM(P)-ao-(.006*np.clip((armS(P)-arm+.05)/.06,0,1)); a=smax(a,armS(P)-arm,.010); r=smin(t,a,k)
         r=smin(r,cone((-.085,.822,-.004),(.085,.822,-.004),.036+off*.5,.036+off*.5)(P),.03)
+        if yaka: r=smin(r,cone((0,.800,-.004),(0,.868,-.001),.092,.060 if B else .054)(P),.018)  # ense ile yaka arası açık kalmasın
         r=smax(r,hem-P[:,1],.012); r=smax(r,P[:,1]-neck,.012); return r-(folds(P)+elbowf(P))*fold
     return f
 COLLAR=lambda R,r,y=.862,sy=1.2,tilt=10: torus((0,y,.002),R,r,(tilt,0,0),sy)
 def cuffs(s,R,r,sy=1.6):
     c=SH+ADIR*s; ang=np.degrees(np.arctan2(ADIR[0],-ADIR[1])); return mirror(torus(c,R,r,(0,0,ang),sy))
-# ───────── saç
-CAPS={}
+# ───────── saçın kapladığı hacim (yalnız yüzdeki örtülme gölgesi için)
 def cap(scale,ylim,k=.02,extra=None):
     e=ell(HC+A(0,.006,-.006),HR*A(*scale))
     if extra: e=U(.04,e,*extra)
@@ -70,88 +72,7 @@ def cap(scale,ylim,k=.02,extra=None):
         a=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-HC[2])); y=np.interp(a,ys[:,0],ys[:,1]); return smax(e(P),(y-P[:,1])*.85,k)
     return f
 def L(path,w,th,**k): return lock([sph(*p) if len(p)==3 else A(*p[1:]) for p in path],w,th,HC,**k)
-P3=lambda x,y,z:(0,x,y,z)
-R=np.random.default_rng(5)
-def hair_boy_dalgali():  # dağınık, kâküllü (Can)
-    ls=[]
-    for az,el,w,r_ in [(-60,-6,.050,1.14),(-41,4,.062,1.15),(-20,-1,.066,1.15),(3,9,.058,1.15),(24,1,.066,1.16),(44,7,.058,1.15),(62,-6,.05,1.14)]: ls.append(L([(az*.35+22,72,1.14),(az*.72+16,46,1.31),(az+5,22,1.29),(az-4,el,r_-.02)],w,.040,peak=.42,tip=.04))
-    for s in (1,-1):
-        ls.append(L([(s*62,48,1.16),(s*76,18,1.20),(s*78,-10,1.09),(s*74,-28,1.02)],.040,.028,tip=.05)); ls.append(L([(s*82,56,1.16),(s*98,24,1.27),(s*108,-3,1.30)],.070,.040,tip=.04)); ls.append(L([(s*92,30,1.14),(s*108,2,1.20),(s*116,-22,1.20)],.062,.034,tip=.04))
-    for az in range(122,250,23): ls.append(L([(az,42,1.12),(az+3,8,1.20),(az+5,-24,1.16),(az+8,-48,1.16)],.062,.032,tip=.05))
-    for az in range(116,262,27): ls.append(L([(az+10,64,1.14),(az+4,32,1.27),(az-4,0,1.33)],.066,.038,tip=.04))
-    for az,e in ((-58,40),(-22,46),(14,48),(50,42),(88,34),(-92,34)): ls.append(L([(172,70,1.12),(az*.8+18,82,1.24),(az+8,60,1.31),(az+2,e-6,1.30)],.068,.036,tip=.08))
-    ls.append(L([P3(.0,1.40,-.05),P3(.022,1.475,-.045),P3(-.008,1.522,-.012),P3(-.050,1.512,.018)],.024,.021,tip=.03)); ls.append(L([P3(.03,1.40,-.06),P3(.066,1.455,-.06),P3(.104,1.452,-.05)],.026,.021,tip=.05))
-    return U(.008,cap((1.11,1.17,1.12),[(0,1.265),(40,1.245),(62,1.17),(80,1.12),(100,1.09),(125,1.0),(180,.955)]),*ls)
-def hair_boy_sik():  # yana taranmış, hacimli (posterdeki Can)
-    ls=[]
-    for i,(a0,a1,e1,r) in enumerate([(-44,-6,33,1.24),(-34,14,36,1.27),(-24,32,34,1.26),(-12,48,28,1.22),(4,62,20,1.17)]): ls.append(L([(a0,30,1.06),(a0+8,50,1.26+.02*(i<3)),(a1,56,1.30),(a1+16,e1,r),(a1+30,e1-14,r-.07)],.064,.040,tip=.12,peak=.5))
-    for i,(a0,e) in enumerate([(-40,60),(-10,70),(30,72)]): ls.append(L([(a0-6,44,1.12),(a0+20,68,1.24),(a0+80,70,1.20),(a0+118,44,1.13)],.075,.034,tip=.1))
-    for s in (1,-1):
-        for az,e in ((74,-20),(98,2),(118,-20)): ls.append(L([(s*(az-10),44,1.08),(s*az,16,1.10),(s*(az+3),e,1.05)],.05,.018,tip=.1))
-    for az in range(128,244,19): ls.append(L([(az,54,1.10),(az+2,14,1.13),(az+3,-22,1.07),(az+4,-42,1.02)],.056,.020,tip=.1))
-    return U(.007,cap((1.05,1.09,1.075),[(0,1.265),(34,1.255),(58,1.195),(70,1.10),(80,1.09),(100,1.08),(125,1.0),(180,.96)]),*ls)
-def hair_boy_kivircik():
-    ls=[]; r=np.random.default_rng(3); n=66; g=np.pi*(3-5**.5)
-    for i in range(n):
-        y=1-1.45*i/n; el=np.degrees(np.arcsin(max(-1,y))); az=(np.degrees(i*g)+180)%360-180; a=abs(az)
-        lim=np.interp(a,[0,45,65,80,105,130,180],[24,22,6,2,-4,-30,-40])
-        if el<lim: continue
-        c=sph(az,el,1.13+.05*r.random()); R0=.036+.010*r.random(); ls.append(near(ell(c,(R0*1.2,R0*1.05,R0*1.2)),c,.09)); q=c+(r.random(3)-.5)*.03; d=(c-HC); d/=np.linalg.norm(d); ls.append(near(ell(q+d*.022,(R0*.72,R0*.66,R0*.72)),c,.09))
-    return U(.012,cap((1.09,1.13,1.10),[(0,1.255),(45,1.24),(62,1.16),(80,1.13),(100,1.10),(125,1.0),(180,.96)]),*ls)
-def hair_boy_kisa():  # yanları kısa, üstü dağınık diken
-    ls=[]; r=np.random.default_rng(8)
-    for j,(el,n,h_) in enumerate([(34,6,.075),(50,6,.085),(66,5,.09),(82,4,.09)]):
-        for i in range(n):
-            az=(i-(n-1)/2)*(24 if j<3 else 40)+r.uniform(-5,5)+(6 if j%2 else -6); c=sph(az,el,1.05); d=(c-HC); d/=np.linalg.norm(d); f=A(.35+r.uniform(-.2,.2),.45,.55-.25*j); q=c+d*h_*.62+f*h_*.35; e_=c+d*h_*.95+f*h_*1.05; ls.append(lock([c-d*.03,c+d*.02,q,e_],.040,.028,HC-A(0,0,.2),ex=1.8,tip=.04,root=.9,peak=.25,n=14))
-    for az,el in ((105,60),(140,56),(180,55),(220,56),(255,60)): ls.append(L([(az,el+22,1.10),(az,el+6,1.20),(az,el-10,1.17),(az,el-24,1.09)],.066,.026,tip=.2,peak=.4))
-    return U(.012,cap((1.075,1.135,1.075),[(0,1.270),(34,1.262),(54,1.225),(64,1.13),(80,1.09),(100,1.08),(125,1.01),(180,.965)]),*ls)
-def bangs(ls,tips,w=.052,r=1.10,part=0):
-    for az,el in tips: ls.append(L([(az*.5+part*.5,68,1.12),(az*.8+part*.25,44,1.235),(az,20,1.225),(az*1.02,el,r+.02)],w*1.06,.032,tip=.10,peak=.55))
-def backmass(ybot,w,zc=-.115,th=.115): return U(.05,ell((0,(1.12+ybot)/2,zc),(w,(1.17-ybot)/2+.02,th)))
-def hair_girl_uzun():  # ortadan/yandan ayrık, dalgalı uzun (Elif)
-    ls=[]
-    for s in (1,-1):
-        o=-7*(s>0)+(-7)*(s<0)
-        ls.append(L([(-9+s*2,66,1.13),(-9+s*13,48,1.24),(s*27-7,27,1.25),(s*46-2,8,1.21),(s*63,-9,1.17)],.060,.036,tip=.12,peak=.5)); ls.append(L([(-9+s*3,70,1.14),(-9+s*20,54,1.25),(s*46-4,30,1.27),(s*62,6,1.24),(s*71,-16,1.17)],.058,.036,tip=.12,peak=.5))
-        ls.append(L([(-9+s*3,74,1.13),(-9+s*24,62,1.23),(s*52-4,40,1.25),(s*72,10,1.23),P3(s*.258,1.02,.092),P3(s*.232,.90,.112),P3(s*.252,.80,.098),P3(s*.222,.715,.112)],.062,.036,tip=.12,peak=.55,n=30))
-        ls.append(L([(-9+s*4,82,1.13),(s*66,58,1.23),(s*92,20,1.23),P3(s*.285,1.02,.0),P3(s*.262,.88,.028),P3(s*.29,.78,.012),P3(s*.25,.69,.025)],.070,.040,tip=.12,peak=.55,n=30))
-        for a,z,yb_ in ((118,-.085,.66),(143,-.155,.63),(167,-.20,.61)): x=s*np.interp(a,[118,167],[.265,.075]); ls.append(L([(s*a*.8,72,1.10),(s*a,36,1.17),(s*a,2,1.17),P3(x,.95,z-.03),P3(x*.86,.84,z-.052),P3(x*1.02,.74,z-.035),P3(x*.86,yb_,z-.045)],.072,.036,tip=.14,peak=.6,n=30))
-    return U(.007,cap((1.11,1.145,1.115),[(0,1.275),(28,1.245),(50,1.16),(66,1.05),(90,1.0),(120,.9),(180,.86)]),Int(.02,backmass(.68,.215),lambda P:P[:,2]+.035),*ls)
-def hair_girl_kakullu():  # düz kâkül + uzun düz
-    ls=[]; bangs(ls,[(-46,-2),(-31,6),(-15,3.5),(1,7),(17,3.5),(32,6),(47,-2)],.046)
-    for s in (1,-1):
-        ls.append(L([(s*42,60,1.08),(s*60,34,1.18),(s*66,2,1.17),P3(s*.236,1.0,.112),P3(s*.232,.88,.118),P3(s*.205,.775,.125)],.042,.032,tip=.12,peak=.6,n=28)); ls.append(L([(s*60,62,1.09),(s*88,30,1.17),(s*92,-4,1.17),P3(s*.272,.98,.02),P3(s*.27,.84,.02),P3(s*.235,.715,.03)],.062,.036,tip=.16,peak=.65,n=28))
-        for a,z in ((116,-.08),(142,-.155),(166,-.195)): x=s*np.interp(a,[116,166],[.258,.07]); ls.append(L([(s*a*.8,72,1.10),(s*a,36,1.16),(s*a,0,1.15),P3(x,.93,z-.03),P3(x,.80,z-.045),P3(x*.9,.655,z-.035)],.068,.034,tip=.2,peak=.65,n=28))
-    for az in (-60,-24,12,48,84,-96): ls.append(L([(180,74,1.11),(az*.8,82,1.165),(az,58,1.195),(az,36,1.18)],.070,.024,tip=.2))
-    return U(.007,cap((1.105,1.14,1.11),[(0,1.255),(40,1.235),(56,1.12),(70,1.03),(100,1.0),(130,.9),(180,.86)]),Int(.02,backmass(.70,.21),lambda P:P[:,2]+.03),*ls)
-def hair_girl_atkuyrugu():
-    ls=[]; bangs(ls,[(-50,-4),(-34,8),(-18,14),(6,7),(24,3),(43,-3)],.048,part=10)
-    for s in (1,-1):
-        ls.append(L([(s*52,52,1.10),(s*66,24,1.14),(s*70,-8,1.12),(s*66,-34,1.10),(s*60,-46,1.10)],.032,.024,tip=.06,peak=.4))
-        for a,e in ((82,8),(104,-8),(128,-24),(154,-34),(176,-36)): ls.append(L([(s*a,e,1.045),(s*(a+8),e*.4+22,1.11),(s*(150),46,1.12),(s*172,50,1.08)],.060,.020,tip=.4,root=.35))
-    for az in (-70,-36,0,36,70): ls.append(L([(az,38,1.08),(az*.8,64,1.13),(az*.4+(180 if False else 0),84,1.13),(180,64,1.09)],.066,.020,tip=.35))
-    c=A(0,1.30,-.225); T=[c,c+A(0,.075,-.085),c+A(0,.02,-.175),c+A(0,-.14,-.185),c+A(0,-.30,-.135),c+A(0,-.42,-.155)]
-    for dx,w,f in ((0,.082,1),(.055,.055,.92),(-.055,.055,.92),(.02,.06,.84),(-.03,.055,.8)): ls.append(lock([p*A(1,1,1)+A(dx*(i>0)*(1 if i<4 else .7),0,(-.03 if f==1 else .012)*(i>1)) for i,p in enumerate(T[:-1])]+[T[-2]+(T[-1]-T[-2])*(f-.6)*2.5+A(dx*.6,0,0)],w,.045,(0,1.05,-.16),tip=.1,peak=.5,n=28))
-    ls.append(torus((0,1.325,-.238),.034,.017,(-48,0,0),1.2))
-    return U(.006,cap((1.08,1.105,1.08),[(0,1.262),(40,1.235),(58,1.13),(75,1.10),(100,1.05),(130,.99),(180,.95)]),*ls)
-def hair_girl_kut():  # çene hizası küt
-    ls=[]; bangs(ls,[(-47,-1),(-31,5),(-15,2.5),(1,5),(17,2.5),(32,5),(48,-1)],.047)
-    for s in (1,-1):
-        ls.append(L([(s*46,60,1.08),(s*62,34,1.19),(s*68,4,1.21),P3(s*.258,1.0,.10),P3(s*.222,.905,.128)],.05,.036,tip=.2,peak=.65)); ls.append(L([(s*66,62,1.09),(s*90,30,1.19),(s*92,-2,1.23),P3(s*.295,.98,.01),P3(s*.248,.885,.035)],.07,.04,tip=.24,peak=.65))
-        for a,z in ((116,-.10),(142,-.18),(167,-.22)): x=s*np.interp(a,[116,167],[.27,.075]); ls.append(L([(s*a*.8,72,1.10),(s*a,36,1.18),(s*a,2,1.22),P3(x,.98,z-.045),P3(x*.86,.885,z-.01)],.07,.038,tip=.28,peak=.65))
-    for az in (-60,-24,12,48,84,-96): ls.append(L([(180,74,1.11),(az*.8,82,1.165),(az,58,1.195),(az,36,1.18)],.070,.024,tip=.2))
-    return U(.007,cap((1.115,1.14,1.12),[(0,1.255),(40,1.235),(56,1.12),(70,1.0),(100,.96),(130,.93),(180,.915)]),*ls)
-def hair_girl_topuz():  # iki topuz
-    ls=[]; bangs(ls,[(-48,-3),(-32,7),(-15,12),(8,5),(26,3),(45,-3)],.048,part=8)
-    for s in (1,-1):
-        c=A(s*.165,1.375,-.075); ls.append(ell(c,(.082,.076,.078)))
-        for j in range(3): ls.append(torus(c,.050,.034,(j*60,0,s*35+j*50)))
-        ls.append(L([(s*50,54,1.10),(s*64,26,1.15),(s*69,-8,1.12),(s*65,-38,1.10),(s*58,-52,1.12)],.032,.024,tip=.06,peak=.4))
-        for a,e in ((80,6),(106,-10),(132,-28),(160,-36)): ls.append(L([(s*a,e,1.045),(s*(a+2),e*.5+20,1.11),(s*(112+a*.12),42,1.12),(s*115,54,1.10)],.060,.020,tip=.4,root=.35))
-    for az in (-60,-25,25,60): ls.append(L([(az,38,1.08),(az*.95,62,1.13),(np.sign(az)*70,74,1.10)],.062,.018,tip=.3))
-    return U(.007,cap((1.08,1.105,1.08),[(0,1.262),(40,1.235),(58,1.13),(75,1.10),(100,1.05),(130,.99),(180,.95)]),*ls)
 HB=[(-.42,.58,-.54),(.42,1.57,.36)]
-HAIR={'dalgali':hair_boy_dalgali,'sik':hair_boy_sik,'kivircik':hair_boy_kivircik,'kisa':hair_boy_kisa} if B else {'uzun':hair_girl_uzun,'kakullu':hair_girl_kakullu,'atkuyrugu':hair_girl_atkuyrugu,'kut':hair_girl_kut,'topuz':hair_girl_topuz}
 # ───────── giysiler: (parça, bölge, f, sınır, voksel, üçgen, ağırlık türü)
 O=[]
 def add(part,zone,f,lo,hi,h,tri,wt):
@@ -162,14 +83,15 @@ add('neck','skin',NECK,(-.1,.76,-.08),(.1,.95,.07),.007,150,'neck')
 add('arms','skin',Int(.004,ARM,armcut(-.02,L1+L2+.004)),(-.36,.55,-.07),(.36,.86,.07),.007,360,'arm')
 add('hands','skin',handf(),*HB2,.0042,960,'arm')
 add('legs','skin',LEGS,(-.15,.03,-.09),(.15,.56,.09),.007,440,'leg')
-for n,f in HAIR.items(): add('hair:'+n,'hair',f(),*HB,.0062,(2900 if n!='kivircik' else 3200) if B else 3100,'hair')
 TOP=lambda n,z,f,tri,h=.0062,b=TB,w='body': add('top:'+n,z,f,*b,h,tri,w)
 NR=.062 if B else .056; LS=L1+L2-.006; o=.012
-TOP('tisort','main',cloth(o,L1*.72,.462,.014),900); TOP('tisort','trim',U(0,COLLAR(NR,.0088),),160,.005,[(-.1,.8,-.09),(.1,.9,.1)]); TOP('tisort','trim',Int(.003,cloth(o+.0035,L1*.72+.003,.459,.0175,fold=0),lambda P:np.maximum(L1*.72-.018-armS(P),ARM(P)-.05)),160,.0055)
+TOP('tisort','main',cloth(o,L1*.72,.462,.014,yaka=1),940); TOP('tisort','trim',U(0,COLLAR(NR,.0088),),160,.005,[(-.1,.8,-.09),(.1,.9,.1)]); TOP('tisort','trim',Int(.003,cloth(o+.0035,L1*.72+.003,.459,.0175,fold=0),lambda P:np.maximum(L1*.72-.018-armS(P),ARM(P)-.05)),160,.0055)
 TOP('kazak','main',cloth(.018,LS-.02,.482,.017,fold=.6),1000); TOP('kazak','trim',U(0,COLLAR(NR+.003,.0145,.866,1.35)),220,.005,[(-.11,.8,-.1),(.11,.91,.11)]); TOP('kazak','trim',U(0,Int(.008,cloth(.016,LS,.452,fold=0),lambda P:P[:,1]-.494)),300,.006); TOP('kazak','trim',cuffs(LS-.008,RA[2]+.004,.0125,1.7),280,.0055)
-def hood(P):
-    e=smax(ell((0,.862,-.095),(.128,.075,.082),(28,0,0))(P),-ell((0,.915,-.082),(.092,.06,.062),(22,0,0))(P),.02); return smin(e,torus((0,.868,-.012),.088,.024,(16,0,0),1.25)(P),.03)
-TOP('kapuson','main',cloth(.020,LS-.018,.478,.019,k=.045),1050); TOP('kapuson','main',hood,560,.006,[(-.16,.76,-.2),(.16,.97,.12)]); TOP('kapuson','trim',U(0,Int(.008,cloth(.017,LS,.450,fold=0),lambda P:P[:,1]-.488)),260,.006); TOP('kapuson','trim',cuffs(LS-.008,RA[2]+.005,.0128,1.7),260,.0055)
+def hood(P):  # sırta düşen kapüşon: kalın kenarlı, içi görünen torba, ucu ortada
+    dis=smin(ell((0,.852,-.108),(.140,.092,.086),(24,0,0))(P),ell((0,.788,-.142),(.078,.066,.046),(12,0,0))(P),.05); ic=ell((0,.925,-.092),(.102,.088,.066),(26,0,0))(P); e=smax(dis,-ic,.016)
+    kenar=smin(torus((0,.882,-.028),.098,.0225,(20,0,0),1.15)(P),torus((0,.878,-.104),.104,.0185,(28,0,0),1.1,1.0)(P),.03); kenar=smax(kenar,-ell((0,.93,-.040),(.066,.10,.060))(P),.012)
+    dik=.0045*np.exp(-(P[:,0]/.0065)**2)*(P[:,2]<-.13); return smin(e,kenar,.022)+dik
+TOP('kapuson','main',cloth(.020,LS-.018,.478,.019,k=.045),1050); TOP('kapuson','main',hood,900,.0058,[(-.17,.69,-.23),(.17,.99,.12)]); TOP('kapuson','trim',U(0,Int(.008,cloth(.017,LS,.450,fold=0),lambda P:P[:,1]-.488)),260,.006); TOP('kapuson','trim',cuffs(LS-.008,RA[2]+.005,.0128,1.7),260,.0055)
 def onsurf(f,off,region): return Int(.004,Off(f,off),region)
 kz=cloth(.020,LS-.018,.478,.019,k=.045,fold=0); TOP('kapuson','trim',onsurf(kz,.007,Int(.012,box((0,.565,.12),(.078,.050,.06),.012),lambda P:(np.abs(P[:,0])-.076+np.clip(P[:,1]-.56,0,1)*.7))),220,.0052)
 TOP('kapuson','accent',mirror(U(.004,chain([(.030,.835,.098),(.031,.79,.1095),(.029,.735,.1145)],[.0052]*3),ell((.029,.728,.1145),(.0075,.011,.0075)))),180,.0032,[(-.06,.70,.08),(.06,.86,.14)])
@@ -197,7 +119,7 @@ if G:
         return f
     SB=[(-.27,.25,-.25),(.27,.66,.25)]
     def puff(P): return mirror(ell(SH+ADIR*.042+A(0,.004,0),(.066,.056,.064),(0,0,-37)))(P)-.0025*np.cos(np.arctan2(P[:,2],P[:,1]-.775)*11)
-    bod=lambda n: cloth(.010,.02,n,.004,k=.03,fold=.4)
+    bod=lambda n: cloth(.010,.02,n,.004,k=.03,fold=.4,yaka=1)
     TOP('elbise','main',bod(.555),620); TOP('elbise','main',puff,420,.0055,[(-.25,.66,-.09),(.25,.87,.09)])
     sk=skirtf(.600,.335,.088,.205,11,.0095); TOP('elbise','main',sk,1100,.0062,SB,'skirt'); TOP('elbise','trim',Int(.004,Off(sk,.0038),lambda P:P[:,1]-.356),420,.0055,SB,'skirt'); TOP('elbise','trim',mirror(torus(SH+ADIR*.082,.043,.0085,(0,0,53),1.3)),260,.005,[(-.25,.66,-.09),(.25,.87,.09)])
     TOP('elbise','accent',torus((0,.592,0),.0905,.0125,(0,0,0),1.25,1.1),240,.0055,[(-.13,.56,-.12),(.13,.62,.12)])
@@ -208,7 +130,7 @@ if G:
         c=A(*c); M=rotm(rot); return lambda P:f(((P-c)@M)/s)*s
     BOW=bow((0,0,0),1); TOP('elbise','accent',placed(BOW,(0,.822,.098),1.0,(-14,0,0)),420,.0032,[(-.06,.76,.06),(.06,.86,.14)])
     # askılı etekli bluz: kabarık kollu bluz (altına etek/kot)
-    TOP('bluz','main',cloth(.013,LS-.022,.505,.017,flare=.004),860); TOP('bluz','main',mirror(lambda P:ell(SH+ADIR*(LS-.055),(.056,.05,.052),(0,0,-37))(P)-.002*np.cos(np.arctan2(P[:,2],P[:,1]-.62)*9)),380,.0055,[(-.4,.52,-.09),(.4,.78,.1)]); TOP('bluz','trim',cuffs(LS-.010,RA[2]+.002,.0105,1.5),240,.005); TOP('bluz','trim',shcol,440,.004,[(-.11,.78,-.1),(.11,.91,.13)]); TOP('bluz','accent',placed(BOW,(0,.822,.096),1.15,(-14,0,0)),420,.0034,[(-.07,.75,.05),(.07,.87,.15)])
+    TOP('bluz','main',cloth(.013,LS-.022,.505,.017,flare=.004,yaka=1),880); TOP('bluz','main',mirror(lambda P:ell(SH+ADIR*(LS-.055),(.056,.05,.052),(0,0,-37))(P)-.002*np.cos(np.arctan2(P[:,2],P[:,1]-.62)*9)),380,.0055,[(-.4,.52,-.09),(.4,.78,.1)]); TOP('bluz','trim',cuffs(LS-.010,RA[2]+.002,.0105,1.5),240,.005); TOP('bluz','trim',shcol,440,.004,[(-.11,.78,-.1),(.11,.91,.13)]); TOP('bluz','accent',placed(BOW,(0,.822,.096),1.15,(-14,0,0)),420,.0034,[(-.07,.75,.05),(.07,.87,.15)])
     # hırka: uzun, açık önlü + iç
     hk=cloth(.021,LS,.420,.019,k=.045,flare=.012,neck=.862); vo=lambda P:np.where(P[:,2]>0,.028+.042*np.clip((P[:,1]-.66)/.17,0,1)-np.abs(P[:,0]),-.2)
     TOP('hirka','main',lambda P:smax(hk(P),vo(P),.008),1250); TOP('hirka','trim',Int(.003,Off(hk,.0045),lambda P:np.where(P[:,2]>0,np.maximum(np.abs(vo(P)+.010)-.012,.0-P[:,2]),1)),420,.0052); TOP('hirka','inner',Int(.004,cloth(.008,.02,.482,.0,fold=0),lambda P:np.maximum(np.abs(P[:,0])-.080,-P[:,2])),260,.006); TOP('hirka','trim',cuffs(LS-.008,RA[2]+.005,.012,1.7),260,.0055)
@@ -265,11 +187,6 @@ def weights(P,wt):
     n=len(P); W=np.zeros((n,21),np.float32); x,y,z=P.T
     if wt=='head': W[:,4]=1; return W
     if wt=='neck': t=ss(.84,.905,y); W[:,2]=1-ss(.80,.85,y); W[:,3]=1-W[:,2]; W[:,4]=W[:,3]*t; W[:,3]*=1-t; return W
-    if wt=='hair':
-        back=ss(.02,-.09,z)*ss(1.10,.90,y); W[:,18]=back*ss(.93,.76,y); W[:,17]=back-W[:,18]; lk=(1-ss(.02,-.09,z))*ss(1.07,.88,y); W[:,19]=lk*(x>0); W[:,20]=lk*(x<=0); W[:,4]=1-W.sum(1)
-        if CUR=='hair:atkuyrugu': # kuyruk
-            tl=ss(-.255,-.33,z); W[:]=0; W[:,18]=tl*ss(1.18,.95,y); W[:,17]=tl-W[:,18]; lk=(1-tl)*ss(1.07,.88,y)*(z>0); W[:,19]=lk*(x>0); W[:,20]=lk*(x<=0); W[:,4]=1-W.sum(1)
-        return W
     if wt in('body','arm'):
         s=armS(P); a=ss(-.012,.030,TORSO(P)-ARM(P)+.012)*ss(-.040,.045,s) if wt=='body' else ss(-.040,.045,s); L_=x>0
         e=ss(L1-.034,L1+.034,s); h=ss(L1+L2-.012,L1+L2+.016,s)
@@ -298,17 +215,16 @@ def ao(P,N,vols):
     return np.clip(1-r/tot*1.05,0,1)
 t0=time.time(); BV=Vol(U(.0,TORSO,LEGS),(-.15,.04,-.12),(.15,.86,.12),.012); HV=Vol(HEAD,(-.3,.87,-.26),(.3,1.4,.27),.012); AV=Vol(ARM,(-.36,.55,-.07),(.36,.87,.07),.012); HR0=None
 out=[];blob=bytearray();tris={}
-prim='hair:'+('dalgali' if B else 'uzun'); hh=[x for x in O if x[0]==prim][0]; HR0=Vol(hh[2],*HB,.012)
+HR0=Vol(cap((1.13,1.18,1.13),[(0,1.25),(40,1.23),(62,1.13),(80,1.08),(100,1.05),(125,1.0),(180,.955)]),*HB,.012)
 import pickle
-CF=f'/tmp/duo-uretim/kit3d/cache-{KIND}.pkl'; CC=pickle.load(open(CF,'rb')) if os.path.exists(CF) else {}; seen={}
+import tempfile; CF=f'{tempfile.gettempdir()}/duo-kit3d-{KIND}.pkl'; CC=pickle.load(open(CF,'rb')) if os.path.exists(CF) else {}; seen={}
 for part,zone,f,lo,hi,h,tri,wt in O:
     ck=(part,zone,seen.get((part,zone),0)); seen[(part,zone)]=ck[2]+1
     if ONLY and part not in ONLY and part.split(':')[0] not in ONLY and ck in CC: rec,by=CC[ck]; blob+=by; out.append(rec); tris[part]=tris.get(part,0)+rec[3]; continue
     b0=len(blob); CUR=part; V=Vol(f,lo,hi,h); v,fc_,_,_=marching_cubes(V.d,0,spacing=(h,)*3); v=(v+V.lo).astype(np.float32)
     # gizli iç yüzeyleri at
     hid=None
-    if wt=='hair': hid=HEAD(v)<-.014
-    elif part.startswith('top') or part.startswith('acc:atki'): hid=(TORSO(v)<-.012)&(NECK(v)<-.012)
+    if part.startswith('top') or part.startswith('acc:atki'): hid=(TORSO(v)<-.012)&(NECK(v)<-.012)
     elif part=='arms': hid=TORSO(v)<-.01
     elif part=='bottom:kot' or part.startswith('bottom'): hid=(TORSO(v)<-.02)&(v[:,1]>.5) if zone=='main' else None
     if hid is not None: fc_=fc_[~hid[fc_].all(1)]; u,inv=np.unique(fc_,return_inverse=True); v=v[u]; fc_=inv.reshape(-1,3)
@@ -338,8 +254,7 @@ for part,zone,f,lo,hi,h,tri,wt in O:
     if nb0: print(f'   temizlik {part}/{zone}: {nb0} → {int(bad.sum())}')
     if zone=='inner' and tri==260: F=F[N[F].mean(1)[:,2]>.35]
     if part.startswith('bottom') and zone=='main': F=F[~((v[F][:,:,1]<HB_[part]+.004).all(1)&(N[F].mean(1)[:,1]<-.8))]
-    occ=[V]; occ+= [BV,HV,AV] if wt!='head' and wt!='hair' else ([HV] if wt=='hair' or part!='head' else [HR0]); a=ao(v,N,occ)
-    if part.startswith('hair'): a=.25+.75*a
+    occ=[V]; occ+= [BV,HV,AV] if wt!='head' else ([HV] if part!='head' else [HR0]); a=ao(v,N,occ)
     W=weights(v,wt); ix=np.argsort(-W,1)[:,:4]; ww=np.take_along_axis(W,ix,1); ww/=ww.sum(1)[:,None]; wq=np.round(ww*255).astype(int); wq[:,0]+=255-wq.sum(1); ix[wq==0]=0
     # köşe önbelleği/sıkıştırma için sırala
     order=np.full(len(v),-1);k=0
@@ -358,3 +273,4 @@ head=json.dumps({'kind':KIND,'bones':[[n,p,[round(float(c),4) for c in q]] for n
 import gzip,struct
 raw=struct.pack('<I',len(head))+head+bytes(blob); z=gzip.compress(raw,9,mtime=0); dst=sys.argv[3] if len(sys.argv)>3 else f'web/assets/shared/chibi-{KIND}.bin'
 open(dst,'wb').write(z); print('TOTAL tris',sum(tris.values()),'raw',len(raw),'gz',len(z))
+import sac; sac.yama(dst,KIND)

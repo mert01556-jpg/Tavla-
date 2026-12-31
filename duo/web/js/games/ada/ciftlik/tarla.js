@@ -57,6 +57,6 @@ export function createTarla(ada, O) {
     kare(dt) { if (kip && ada.ben.durum !== 'gez') cik(); for (let i = aktif.length - 1; i >= 0; i--) { const o = aktif[i]; o.an -= dt / (o.tip === 2 ? .46 : .5); if (o.an <= 0) { o.an = 0; aktif.splice(i, 1); if (!o.k) model(o, null); else gorunum(o); } if (o.gor) yaz(o); } },
     yavas() { const c = stage.camera.position; let e = -1, ed = 13; veri.tarla.forEach((t, b) => { const d = Math.hypot(t[0] - c.x, t[1] - c.z); if (d < ed) { ed = d; e = b; } }); if (e !== yakinB) { yakinB = e; for (const o of H) if (o.ev === 3 && o.k) gorunum(o); } sonra.set(-5, 2, 23); const gor = sonra.distanceTo(c) < 62; if (D.k.visible !== gor) D.k.visible = D.y.visible = gor;
       for (let n = 0; n < 24; n++) { const o = H[sira++ % N]; if (!o.k) continue; const b = oran(o), ev = b >= 1 ? 3 : b < .25 ? 1 : 2; if (ev !== o.ev && o.ev > 0) { o.ev = ev; gorunum(o); if (gor) { canlandir(o, 3); if (ev === 3) efekt.parla(o.x, o.y + .5, o.z, 3); } } else if (ev < 3) gorunum(o); if (o.islak !== (su(o) > 0)) kareYaz(o); } if ((ts += 1) % 4 === 0) yenile(); },
-    kapat() { kes.forEach(f => f()); D.k.dispose(); D.y.dispose(); },
+    kapat() { kes.forEach(f => f()); for (const m of [D.k, D.y]) if (m._matricesTexture) m.dispose(); },
   };
 }

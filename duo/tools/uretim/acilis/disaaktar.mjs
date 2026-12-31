@@ -16,7 +16,7 @@ try {
     const h={n:N,attrs:{}}; await save(n+'.pos',b64(P)); await save(n+'.rest',b64(new Float32Array(g.attributes.position.array))); await save(n+'.ix',b64(new Uint32Array(g.index?g.index.array:Array.from({length:N},(_,i)=>i))));
     for(const a of ['cA','cB','fx']){ const t=g.attributes[a],o=new Float32Array(N*4); for(let i=0;i<N;i++)for(let j=0;j<4;j++)o[i*4+j]=t.getComponent(i,j); await save(n+'.'+a,b64(o)); }
     h.bones={}; for(const b of ['head','handL','handR','chest','hips']){ const q=c.bone(b); if(q){q.getWorldPosition(v); h.bones[b]=v.toArray().concat(q.getWorldQuaternion(new T.Quaternion()).toArray());} } await savet(n+'.json',JSON.stringify(h)); };
-  const a=createChibi({...lookFor('boy','kapuson'),receiveShadow:false}),b=createChibi(lookFor('girl','kapuson')); const s=new T.Scene(); s.add(a.group,b.group); s.updateMatrixWorld();
+  const a=createChibi({...lookFor('boy','kapuson'),hairStyle:'kivircik',receiveShadow:false}),b=createChibi({...lookFor('girl','kapuson'),hairStyle:'uzun'}); const s=new T.Scene(); s.add(a.group,b.group); s.updateMatrixWorld();
   // arkadan bakışta oğlan solda: pair 'a' ekranda soldaki (yüzler +z). Arkadan görünce aynalanır, bu yüzden a=kız b=oğlan ayrı da verilir
   const run=(...cs)=>{for(let i=0;i<60;i++){for(const c of cs)c.update(.05);s.updateMatrixWorld();}};
   const f=pair(b,a,'sit',{pos:new T.Vector3(),fade:0,seat:.30}); run(a,b); await dump('sit-boy',a); await dump('sit-girl',b);

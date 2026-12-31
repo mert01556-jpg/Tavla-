@@ -1,5 +1,5 @@
-// Ekonomi benzetimi: iki kişi, günde 10'ar dakika (sabah biri, akşam öbürü); ilk akşam birlikte 30 dk. node web/js/games/ada/ciftlik/dev/denge.mjs [gün]
-import * as V from '../veri.js';
+// Ekonomi benzetimi: iki kişi, günde 10'ar dakika (sabah biri, akşam öbürü); ilk akşam birlikte 30 dk. node tools/uretim/ada21/ciftlik_denge.mjs [gün]
+import * as V from '../../../web/js/games/ada/ciftlik/veri.js';
 const { DK, SAAT, GUN } = V, N = +process.argv[2] || 60;
 function kos(hiz = 1, azim = 1) {
   let t = 18 * SAAT, para = 60, kaz = 60, xp = 0, H = [], pet = 0; const env = {}, al = (i, n = 1) => env[i] = (env[i] || 0) + n, T = Array.from({ length: 96 }, () => null), sip = [0, 1, 2].map(() => ({ n: 0, lv: 1, t: 0 })), firin = [null, null], hedef = {}, log = [], harcama = { tarla: 0, hayvan: 0, tohum: 0 }; let acik = 1, deg = null, yem = -1e12, elma = 0; for (let i = 0; i < 3; i++) H.push({ tur: 'tavuk', u: t }); const lv = () => V.seviye(xp), kazan = n => { para += n; kaz += n; }, sayac = (k, n = 1) => { const g = V.gunNo(t), L = hedef[g] ||= { L: V.gunluk(g, lv()), s: {}, v: new Set() }; L.s[k] = (L.s[k] || 0) + n; for (const h of L.L) if (!L.v.has(h.k) && (L.s[h.k] || 0) >= h.n) { L.v.add(h.k); kazan(h.para); xp += 5; if (L.v.size === 3) { kazan(V.GUN_HEDIYE(lv())); xp += 10; } } };

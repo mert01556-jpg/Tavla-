@@ -28,7 +28,7 @@ export function createKullan(ada, E) {
   // ───────── uyku ─────────
   let yatakta = null; const ortu = h('div.ev-ortu.kal'); hud.kok.append(ortu);
   function uyu() { ctx.send('evu', { t: 'uyu' }); ortu.classList.add('on'); [523, 440, 392, 330].forEach((f, i) => ses.ton(f, f, .7, i * .32, .05)); setTimeout(() => { if (!yatakta && ben.poz !== 'adaYat') { ortu.classList.remove('on'); return; } gun.atla(7.4); olay.emit('uyku'); setTimeout(() => { ortu.classList.remove('on'); hud.bildir('Günaydın', 'gunes'); }, 500); }, 1500); }
-  const yat = (n, l, i) => { const p = E.esya.dunyaya(n, l), a = n.r + (l[3] || 0) * PI / 180; yatakta = { n, i }; ben.yerles({ x: p[0], y: p[1], z: p[2], yaw: a, durum: 'ozel', poz: 'adaYat' }); ada.olay.emit('uzan'); };
+  const yat = (n, l, i) => { const p = E.esya.dunyaya(n, [l[0], l[1], l[2] + .52]), a = n.r + (l[3] || 0) * PI / 180; yatakta = { n, i }; ben.yerles({ x: p[0], y: p[1], z: p[2], yaw: a, durum: 'ozel', poz: 'adaYat' }); ada.olay.emit('uzan'); };
   // ───────── sallanan şeyler ─────────
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), ey = new THREE.Euler(0, 0, 0, 'YXZ'), pv = new THREE.Vector3(), sk = new THREE.Vector3(1 / 512, 1 / 512, 1 / 512), kat = stage.scene.getObjectByName('yerlesim-k'), yk = stage.scene.getObjectByName('yerlesim-y');
   const salla = (o, x, y, z, r, a) => { ey.set(a, r, 0); q4.setFromEuler(ey); pv.set(x, y, z); m4.compose(pv, q4, sk); if (o._k !== undefined) kat.setMatrixAt(o._k, m4); if (o._y !== undefined) yk?.setMatrixAt(o._y, m4); };

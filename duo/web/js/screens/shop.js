@@ -8,18 +8,21 @@ import { store as S } from '../core/store.js';
 import { session } from '../core/session.js';
 import { runtime } from '../core/runtime.js';
 import { heartIcon, pName, countUp } from './sh-lib.js';
-import { CATS, ITEMS, WEAR, CARSKINS, wearOwned, carOwned, carOf, carShared, lookData, lookOf, layout, itemById } from '../shared/items.js';
+import { CATS as ECATS, ITEMS as EITEMS, WEAR, CARSKINS, wearOwned, carOwned, carOf, carShared, lookData, lookOf, layout, itemById } from '../shared/items.js';
 import { portraits } from '../shared/chibi.js';
 import { thumb, css } from '../games/island/thumbs.js';
 import { aic } from '../games/island/icons.js';
 import { gameById } from '../games/registry.js';
+import { ACATS, AITEMS, akic, aresim, asay, aal, ayer, aad } from './shop-ada.js';
+// Yeni ada açıksa ada tezgâhları ev kataloğundan gelir; kıyafet ve araba tezgâhları aynı kalır
+const YENI = gameById('island')?.kaynak === 'ada', CATS = YENI ? [...ACATS, ...ECATS.filter(c => c.id === 'kiyafet' || c.id === 'araba')] : ECATS, ITEMS = YENI ? AITEMS : EITEMS, kic = (c, s) => c.sim ? akic(c, s) : aic(c.ic, s);
 
 const nf = n => Math.round(n).toLocaleString('tr-TR'), SLOTS = [['outfit', 'Kombin'], ['acc', 'Aksesuar'], ['hairStyle', 'Saç modeli'], ['hair', 'Saç rengi']], shots = new Map();
 const role = () => session.side || 'A', av = () => session.me?.avatar;
 const carArt = (id, w = 104) => { const i = CARSKINS.findIndex(c => c.id === id); return h('i.sp-car', { 'aria-hidden': 'true', style: { width: w + 'px', height: w * .6 + 'px', backgroundPosition: `${i % 4 / 3 * 100}% ${Math.floor(i / 4) / 2 * 100}%` } }); };
 const kindOf = x => x.slot ? 'wear' : x.cat === 'araba' ? 'car' : 'item', key = x => kindOf(x) + ':' + x.id;
 const overOf = x => ({ [x.slot]: x.slot === 'hair' ? x.color : x.ref });
-const has = (x, L) => kindOf(x) === 'wear' ? wearOwned(S, x) : kindOf(x) === 'car' ? carOwned(S, x.id) : (L || layout(S)).filter(i => i.t === x.id).length;
+const has = (x, L) => kindOf(x) === 'wear' ? wearOwned(S, x) : kindOf(x) === 'car' ? carOwned(S, x.id) : x.yeni ? asay(S, x.id) : (L || layout(S)).filter(i => i.t === x.id).length;
 const worn = x => { if (kindOf(x) === 'car') return carOf(S, role()).id === x.id; if (kindOf(x) !== 'wear') return false; const d = lookData(S, role(), av()), l = lookOf(S, role(), av()); return x.slot === 'outfit' ? d.outfit === x.ref : x.slot === 'acc' ? d.acc === x.ref : (l[x.slot] === (x.slot === 'hair' ? x.color : x.ref)); };
 function wear(x) { if (kindOf(x) === 'car') { S.set('g/race/skin' + role(), x.id); return; } const k = 'isl/look/' + role(), v = { ...(S.get(k, null) || {}) }, on = worn(x); if (x.slot === 'acc') v.acc = on ? '' : x.ref; else Object.assign(v, overOf(x)); S.set(k, v); }
 
@@ -33,7 +36,7 @@ export async function mount(el, params, app) {
 
   // ── tezgâhlar ──
   const listOf = c => c.id === 'kiyafet' ? WEAR.filter(w => w.kind === mine && w.slot === slot) : c.id === 'araba' ? CARSKINS : ITEMS.filter(i => i.cat === c.id);
-  const art = (x, s) => { const k = kindOf(x); if (k === 'item') return thumb(x.m, s); if (k === 'car') return carArt(x.id, s * 1.3); if (x.slot === 'hair') return h('i.sp-hair', { style: { width: s * .62 + 'px', height: s * .62 + 'px', '--c': x.color } }); const i = h('i.sp-man', { class: x.slot === 'outfit' ? '' : 'bust', 'data-w': x.id, style: { width: s + 'px', height: s * (x.slot === 'outfit' ? 1.3 : 1.05) + 'px' } }); const u = shots.get(x.id + sig); if (u) i.style.backgroundImage = `url(${u})`; else i.classList.add('bekle'); return i; };
+  const art = (x, s) => { const k = kindOf(x); if (x.yeni) return aresim(x.id, Math.min(s, 150)); if (k === 'item') return thumb(x.m, s); if (k === 'car') return carArt(x.id, s * 1.3); if (x.slot === 'hair') return h('i.sp-hair', { style: { width: s * .62 + 'px', height: s * .62 + 'px', '--c': x.color } }); const i = h('i.sp-man', { class: x.slot === 'outfit' ? '' : 'bust', 'data-w': x.id, style: { width: s + 'px', height: s * (x.slot === 'outfit' ? 1.3 : 1.05) + 'px' } }); const u = shots.get(x.id + sig); if (u) i.style.backgroundImage = `url(${u})`; else i.classList.add('bekle'); return i; };
   let sig = ''; const setSig = () => { const l = lookOf(S, role(), av()); sig = '|' + [l.hair, l.hairStyle, l.skin].join(); };
   function card(x, L, lv) {
     const n = has(x, L), on = worn(x), lock = !n && x.lv > lv; const st = on ? h('span.sp-s.on', aic('check', 15), kindOf(x) === 'car' ? 'Kullanılıyor' : 'Üzerinde') : lock ? h('span.sp-s.lk', aic('lock', 14), 'Seviye ' + x.lv) : n && kindOf(x) !== 'item' ? h('span.sp-s.ok', 'Sizin') : n && !x.price ? h('span.sp-s.ok', 'Adanızda') : x.price ? h('span.sp-p', heartIcon(15), nf(x.price)) : h('span.sp-s.ok', 'Armağan');
@@ -45,8 +48,8 @@ export async function mount(el, params, app) {
     try { for (let i = 0; i < want.length && !dead; i += 4) { const g = want.slice(i, i + 4), u = await portraits(g.map(w => ({ ...lookOf(S, role(), av(), { ...(w.slot === 'outfit' ? { acc: '' } : {}), ...overOf(w) }), frame: full ? '' : 'bust' })), full ? { w: 200, h: 260 } : { w: 200, h: 210 }); g.forEach((w, j) => { shots.set(w.id + my, u[j]); for (const n of el.querySelectorAll(`[data-w="${w.id}"]`)) { n.style.backgroundImage = `url(${u[j]})`; n.classList.remove('bekle'); } }); await new Promise(r => setTimeout(r, 30)); } } catch (e) { console.warn('terzi', e); } dressing = null; if (!dead && WEAR.some(w => w.kind === mine && w.slot === slot && w.slot !== 'hair' && !shots.has(w.id + sig))) dress();
   }
   for (const c of CATS) {
-    const shelf = h('div.sp-g'), tabs = c.id === 'kiyafet' && h('div.sp-tabs'), sec = h('section.sp-stall', { 'data-c': c.id, style: { '--c': c.c } }, h('div.sp-aw', h('i')), h('div.sp-sign', aic(c.ic, 20), h('b', c.stall), h('span', c.name)), tabs, shelf, h('div.sp-ct')); stalls.set(c.id, { sec, shelf, tabs, live: false }); street.append(sec);
-    rail.append(h('button', { role: 'tab', 'data-c': c.id, style: { '--c': c.c }, onclick: () => { audio.sfx('swoosh'); haptic.tap(); go(c.id); } }, aic(c.ic, 21), h('span', c.name)));
+    const shelf = h('div.sp-g'), tabs = c.id === 'kiyafet' && h('div.sp-tabs'), sec = h('section.sp-stall', { 'data-c': c.id, style: { '--c': c.c } }, h('div.sp-aw', h('i')), h('div.sp-sign', kic(c, 20), h('b', c.stall), h('span', c.name)), tabs, shelf, h('div.sp-ct')); stalls.set(c.id, { sec, shelf, tabs, live: false }); street.append(sec);
+    rail.append(h('button', { role: 'tab', 'data-c': c.id, style: { '--c': c.c }, onclick: () => { audio.sfx('swoosh'); haptic.tap(); go(c.id); } }, kic(c, 21), h('span', c.name)));
   }
   const est = c => { const n = listOf(c).length; return Math.ceil(n / (c.id === 'araba' ? 2 : 3)) * 148; }; for (const c of CATS) stalls.get(c.id).shelf.style.minHeight = est(c) + 'px';
   const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const c = CATS.find(q => q.id === e.target.dataset.c), s = stalls.get(c.id); s.live = true; s.shelf.style.minHeight = ''; fill(c); io.unobserve(e.target); } }, { root: sc, rootMargin: '500px' }); for (const s of stalls.values()) io.observe(s.sec); off.push(() => io.disconnect());
@@ -56,7 +59,7 @@ export async function mount(el, params, app) {
   // ── eşya sayfası: canlı 3B döner kaide ──
   function open(x) {
     const k = kindOf(x), stand = h('div.sp-stand'), txt = h('div.sp-txt'), act = h('div.sp-act'); let pv = null, closed = false, bought = false, sh = null; const close = () => sh?.close(); sh = sheet((e, cl) => { e.append(h('div.sp-turn', { style: { '--c': CATS.find(c => c.id === x.cat).c } }, h('i.sp-lt'), stand), txt, act, ibtn('x', cl, { aria: 'Kapat', cls: 'sp-x', sfx: 'back' })); }, { cls: 'ada-sheet sp-sh', onClose: () => { closed = true; pv?.dispose(); openNow = null; } });
-    stand.append(art(x, 190)); preview(stand, x).then(p => { if (closed) return p?.dispose(); pv = p; }).catch(e => console.warn('önizleme', e));
+    stand.append(art(x, 190)); (x.yeni ? Promise.resolve(null) : preview(stand, x)).then(p => { if (closed) return p?.dispose(); pv = p; }).catch(e => console.warn('önizleme', e));
     function draw() { const fresh = bought && !worn(x);
       const n = has(x), lv = S.level.level, lock = !n && x.lv > lv, on = worn(x), bal = S.hearts, left = bal - x.price, g = x.game && gameById(x.game); const chips = []; if (g) chips.push(h('span.chip', icon('play', 15), `${g.title} kapısı`)); if (x.act === 'sit') chips.push(h('span.chip', aic('armchair', 15), 'Oturulur')); if (x.act === 'pet') chips.push(h('span.chip', aic('paw-print', 15), 'Sevilir')); if (x.act === 'wish') chips.push(h('span.chip', icon('sparkles', 15), 'Dilek tutulur')); if (x.act === 'music') chips.push(h('span.chip', icon('music', 15), 'Müzik çalar')); if (x.act === 'cinema') chips.push(h('span.chip', aic('clapperboard', 15), 'Albümünüzü oynatır')); if (k === 'item' && n) chips.push(h('span.chip', aic('package', 15), `${n} adet sizde`)); if (k === 'wear' && x.price) chips.push(h('span.chip', aic('shirt', 15), 'Adada ve oyunlarda giyilir'));
       txt.replaceChildren(h('h3', x.name), h('p.dim', k === 'car' ? 'Yarışta ve adadaki arabanızda bu boya parlar.' : k === 'wear' ? { outfit: 'Tepeden tırnağa yeni bir hava.', acc: 'Küçük bir dokunuş, büyük bir fark.', hairStyle: 'Yeni saç, yeni enerji.', hair: 'Rengini değiştir, bakışlar dönsün.' }[x.slot] : x.d), h('div.sp-chips', chips));
@@ -69,16 +72,16 @@ export async function mount(el, params, app) {
     }
     let busy = false; async function buy() {
       if (busy) return; busy = true; const ok = await confirmBox(`${x.name} sizin olsun mu?`, `Ortak kesenizden ${nf(x.price)} sevgi puanı çıkacak. Geriye ${nf(S.hearts - x.price)} kalır.`, { yes: 'Alalım', no: 'Vazgeç' }); busy = false; if (!ok) return; if ((k !== 'item' && has(x)) || (k === 'item' && x.one && has(x))) { toast('Bu zaten sizin', { ic: 'check' }); return draw(); }
-      if (!S.spend(x.price)) { toast('Kesenizde yeterli puan kalmadı', { ic: 'heart' }); return draw(); } if (k === 'item') { last = uid(); S.set('isl/i/' + last, { t: x.id, by: role() }); } else S.set(k === 'car' ? 'g/race/own/' + x.id : 'isl/own/' + x.id, 1); audio.sfx('unlock'); audio.chime(4); haptic.ok?.(); stand.parentNode.classList.add('got'); toast(`${x.name} artık sizin`, { ic: 'heart' }); bought = true; draw();
+      if (!S.spend(x.price)) { toast('Kesenizde yeterli puan kalmadı', { ic: 'heart' }); return draw(); } if (k === 'item') { last = uid(); x.yeni ? aal(S, x.id, last) : S.set('isl/i/' + last, { t: x.id, by: role() }); if (x.yeni) last = 'h' + last; } else S.set(k === 'car' ? 'g/race/own/' + x.id : 'isl/own/' + x.id, 1); audio.sfx('unlock'); audio.chime(4); haptic.ok?.(); stand.parentNode.classList.add('got'); toast(`${x.name} artık sizin`, { ic: 'heart' }); bought = true; draw();
     }
-    let last = null; function place() { const id = last || layout(S).find(i => i.t === x.id && i.inv)?.id || layout(S).find(i => i.t === x.id)?.id; if (!id) return; close(); toIsland({ place: id }); }
+    let last = null; function place() { const id = last || (x.yeni ? ayer(S, x.id) : 0) || layout(S).find(i => i.t === x.id && i.inv)?.id || layout(S).find(i => i.t === x.id)?.id; if (!id) return; close(); toIsland({ place: id }); }
     openNow = { draw, x }; draw();
   }
   let openNow = null;
 
   // ── senkron ──
   let deb; off.push(S.on('change', (k, v, remote) => {
-    if (remote && k.startsWith('isl/i/') && v?.t && v.by && v.by !== role() && v.x == null) { const it = itemById(v.t); if (it && !told.has(k)) { told.add(k); toast(`${pName()} adanıza “${it.name}” aldı`, { ic: 'heart' }); } } if (!/^(isl\/|g\/race\/|hearts|spent|c\/)/.test(k)) return; clearTimeout(deb); deb = setTimeout(() => { if (dead) return; if (S.hearts !== shown) { countUp(purse, S.hearts, { from: shown, ms: 700 }); shown = S.hearts; } setSig(); for (const c of CATS) fill(c); openNow?.draw(); }, 90);
+    if (remote && k.startsWith('ada/esya/h') && v?.t && v.x == null && !told.has(k)) { told.add(k); const n = aad(v.t); if (n && YENI) toast(`${pName()} adanıza “${n}” aldı`, { ic: 'heart' }); } if (remote && k.startsWith('isl/i/') && v?.t && v.by && v.by !== role() && v.x == null) { const it = itemById(v.t); if (it && !told.has(k)) { told.add(k); toast(`${pName()} adanıza “${it.name}” aldı`, { ic: 'heart' }); } } if (!/^(isl\/|ada\/esya\/|g\/race\/|hearts|spent|c\/)/.test(k)) return; clearTimeout(deb); deb = setTimeout(() => { if (dead) return; if (S.hearts !== shown) { countUp(purse, S.hearts, { from: shown, ms: 700 }); shown = S.hearts; } setSig(); for (const c of CATS) fill(c); openNow?.draw(); }, 90);
   })); const told = new Set();
   audio.music('night', { vol: .5 }); setSig(); const cat = params?.cat && stalls.has(params.cat) ? params.cat : null; requestAnimationFrame(() => { if (dead) return; if (cat) go(cat, false); spy(); }); if (params?.item) { const x = [...ITEMS, ...WEAR, ...CARSKINS].find(i => i.id === params.item); if (x) open(x); }
   app.cur.onBack = () => { if (!fromIsland) return false; toIsland(); return true; };

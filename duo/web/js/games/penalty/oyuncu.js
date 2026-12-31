@@ -9,7 +9,7 @@ import { dalis, KOSU, CALIM } from './kural.js';
 import { RENK } from './saha.js';
 const { sin, cos, abs, min, max, PI, atan2, hypot, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c);
 export const BOY = 1.17, BAS = .80; // karakter ölçeği; baş biraz küçük: sporcu oranı, arkadan bakınca sahayı örtmez
-const T1 = .208, T2 = .19, KALCA = .5;
+let T1 = .208, T2 = .19; const KALCA = .5; // T1/T2: uyluk ve baldır boyu, iskeletten okunur
 /** Anahtar kareler: [[t, değer]…] */
 const anahtar = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth(invLerp(K[i - 1][0], K[i][0], t))); return K[K.length - 1][1]; };
 const VUR = { // vuruş anı = 0. t: uyluk, s: baldır, f: ayak (R vuran, L basan); sx/sy/sz: gövde; w: ağırlık
@@ -29,14 +29,12 @@ export function forma(store, rol, avatar) {
 }
 export const cinsi = (store, rol, avatar) => lookData(store, rol, avatar).kind;
 
-/** Bu oyunda saç arkadan ve yakından görünür: plastik parlaması kısılır, ince tel dokusu eklenir */
-function sacDuzelt(m) { const eski = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { eski.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('hl=(cc*1.7+vB.rgb*.22+.018)', 'float te=ns(vec2(az*150.,r.y*9.))*.6+ns(vec2(az*90.+9.,r.y*22.))*.4; cc*=.74+.52*te; hl=(cc*1.2+vB.rgb*.14+.01)*(.55+.9*te)').replace('+chSpecC*(ty(1.)?.35:1.)', '+chSpecC*(ty(1.)?.35:ty(2.)?.12:1.)'); }; m.customProgramCacheKey = () => 'duo-chibi-penalti'; }
 const KEM = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'], TUR = PI * 2;
 
 export function kurOyuncu(stage, rol, look) {
-  const R = RENK[rol], can = createChibi({ ...look, rim: R.a, rimPower: .8 }), G = can.group; G.scale.setScalar(BOY); G.rotation.order = 'YXZ'; stage.scene.add(G); sacDuzelt(can.material); const derin = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); can.mesh.customDepthMaterial = derin; // ortak gölge malzemesi iskeletli/iskeletsiz arasında gidip gelmesin
+  const R = RENK[rol], can = createChibi({ ...look, rim: R.a, rimPower: .8 }), G = can.group; G.scale.setScalar(BOY); G.rotation.order = 'YXZ'; stage.scene.add(G); const derin = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); can.mesh.customDepthMaterial = derin; // ortak gölge malzemesi iskeletli/iskeletsiz arasında gidip gelmesin
   const golge = blobShadow({ size: 1.0, opacity: .55 }); stage.scene.add(golge);
-  const B = {}; for (const n of KEM) B[n] = can.bone(n); B.head.scale.setScalar(BAS);
+  const B = {}; for (const n of KEM) B[n] = can.bone(n); B.head.scale.setScalar(BAS); T1 = B.shinL.position.length(); T2 = B.footL.position.length();
   const r0 = {}, yon = {}; for (const s of 'LR') { const a = B['arm' + s].userData.r, f = B['fore' + s].userData.r, h = B['hand' + s].userData.r; yon['a' + s] = f.clone().sub(a).normalize(); yon['f' + s] = h.clone().sub(f).normalize(); r0['f' + s] = B['fore' + s].position.clone(); r0['h' + s] = B['hand' + s].position.clone(); yon['l' + s] = r0['f' + s].length() + r0['h' + s].length(); }
   // tozluk + eldiven
   const boya = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = C(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }, tm = new THREE.MeshLambertMaterial({ vertexColors: true }), tg = mergeGeometries([boya(new THREE.CylinderGeometry(.052, .043, .125, 12).translate(0, -.098, 0), R.f), boya(new THREE.CylinderGeometry(.0545, .053, .022, 12).translate(0, -.043, 0), R.b)]); for (const s of 'LR') B['shin' + s].add(new THREE.Mesh(tg, tm));

@@ -38,7 +38,7 @@ export function createInsa(ada, E) {
   const FILM = 6.4; function oynat(a, eski) {
     const P = E.P, bx = P.odalar.reduce((s, o) => [min(s[0], o.x0), min(s[1], o.z0), max(s[2], o.x1), max(s[3], o.z1)], [99, 99, -99, -99]), mx = (bx[0] + bx[2]) / 2, mz = (bx[1] + bx[3]) / 2, ust = max(...P.cati.map(c => Y0 + (c.k + 1) * KH + 2.4)), poz = new THREE.Vector3(), bak = new THREE.Vector3(mx, Y0 + (ust - Y0) * .42, mz), w = max(bx[2] - bx[0], 8);
     if (ben.durum !== 'gez') ada.kalk(); kayit.enCokYaz('ev/gor/' + ctx.role, a); ada.kilit = true; hud.gizle(true); film = { t: 0, a, ust, bx, mx, mz, is: eski?.is, sal: 0 }; E.mat.uniforms.uHam.value = Y0 - .6; E.mat.uniforms.uIns.value.w = 1; E.dis = true;
-    kamera.ozel(() => { const k = min(1, film ? film.t / FILM : 1), s = k * k * (3 - 2 * k), A = .72 - s * .95, d = w * 1.02 + 5 - s * 1.4; poz.set(mx + sin(A) * d, Y0 + 2.6 + s * 2.4, mz + cos(A) * d); poz.y = max(poz.y, arazi.toprak(poz.x, poz.z) + 1); return { poz, bak, fov: 40 }; }, .8);
+    kamera.ozel(() => { const k = min(1, film ? film.t / FILM : 1), s = k * k * (3 - 2 * k), A = .74 - s * .66, d = w * 1.02 + 5 - s * 1.4; poz.set(mx + sin(A) * d, Y0 + 2.6 + s * 2.4, mz + cos(A) * d); poz.y = max(poz.y, arazi.toprak(poz.x, poz.z) + 1); return { poz, bak, fov: 40 }; }, .8);
     [523, 659, 784, 1046, 1318].forEach((f, i) => { ses.ton(f, f, .5, .5 + i * .14, .06); ses.ton(f / 2, f / 2, .6, .5 + i * .14, .05, 'triangle'); });
   }
   function bitir() { if (!film) return; const f = film; film = null; E.mat.uniforms.uHam.value = 99; E.mat.uniforms.uIns.value.w = 0; if (f.is) { stage.scene.remove(f.is); f.is.geometry.dispose(); } E.dis = false; ada.kilit = false; hud.gizle(false); kamera.ozel(null, 1.1); const a = f.a; hud.bildir(`${EVRE[a].ad} hazır, içeri buyurun`, 'kalp', 3.4); ada.modul('ciftlik')?.xp?.(20 * a); ada.olay.emit('evBuyudu', a); }
@@ -63,7 +63,7 @@ export function createInsa(ada, E) {
   const rozet = v => { if (!v) { if (cip) { cip.remove(); cip = null; } return; } if (!cip) { cip = h('button.ev-cip', h('i', { html: hud.simge('cekic', 18) }), h('b'), h('u')); hud.bas(cip, panel); hud.rozet.append(cip); } const t = oran >= 1 ? 'Açılışa hazır' : `${EVRE[S.a].ad} %${floor(oran * 100)}`; if (cip._t !== t) { cip._t = t; cip.children[1].textContent = t; cip.children[2].style.transform = `scaleX(${oran.toFixed(3)})`; } };
 
   const X = {
-    panel, tozAc() { sonT = 4; }, get film() { return !!film; }, get acik() { return !!S; }, toz, kalp, kontrol,
+    panel, tozAc() { sonT = 4; }, get film() { return !!film; }, get filmT() { return film ? film.t : -1; }, get acik() { return !!S; }, toz, kalp, kontrol,
     kare(dt) {
       if (S) {
         const g = 1 - exp(-3 * dt); gos += (oran - gos) * g; G.uniforms.uIns.value.set(Y0 - .4 + (S.ust - Y0 + .6) * (.10 + .90 * gos), -99, .55 * abs(oran - gos) * 8 + .12, 0); const v = !E.ic && !E.serbest; S.m.visible = v; S.is.visible = v; const T = U.uT.value; for (let i = 0; i < 2; i++) { const o = halka[i]; o.visible = v && !(i && oran >= 1); const s = 1 + sin(T * 3 + i) * .07; o.scale.setScalar(s * (oran >= 1 ? 1.5 : 1)); o.material.opacity = .65 + sin(T * 3 + i) * .25; }

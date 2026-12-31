@@ -71,7 +71,7 @@ bond.pulse();                  // aynı anda dokunuş: iki uçtan ortaya nabız
 ```js
 import { loadChibi, createChibi, pair } from '../../shared/chibi.js';
 import { lookFor } from '../../shared/looks.js';
-await loadChibi();                                     // ≈ 0,72 MB, bir kez
+await loadChibi();                                     // ≈ 0,9 MB, bir kez
 const can = createChibi(lookFor('boy', 'gezgin'));     // çiftin seçtiği görünümü adadan okuyorsan onu ver
 scene.add(can.group); can.group.position.set(-1, 0, 0);
 can.play('walk', { speed: .8 });                       // hız birim/sn → ayak kaymaz; can.setSpeed(v) ile canlı
@@ -89,8 +89,8 @@ Ayaklar `y=0`, yüz `+Z`, boy ≈ 1,45 birim; yön için `group.rotation.y`. Kü
 **Seçme:** `stage.pick(x, y, can.group)` ucuz kutu testi kullanır. **Etiket:** `stage.label(el, () => can.headTop())`.
 **Işık:** hologram dışındakiler sahne ışığına bağlıdır; `HemisphereLight(…, 1.5) + sun(2–2.6)` iyi başlangıçtır. Kontur ışığı rengi: `createChibi({rim:'#ffb27a', rimPower:.7})`. Varsayılan olarak gölge düşürür, almaz (`receiveShadow:true` ile alır).
 
-Karakter başına 1 çizim çağrısı (+1 gölge), ~8 bin üçgen, 21 kemik. Gölge geçişi kendiliğinden ~1 bin üçgenlik seyrek dizini kullanır.
-**Küçük görünen karakter** (ekranda ~90 pikselden kısa): `createChibi({ …, lod: 1 })` → ~4 bin üçgen, aynı kemikler ve pozlar. Seyrek dizinler `assets/shared/chibi-seyrek.bin` (üretim: `tools/uretim/chibi-seyrek.mjs`); dosya yoksa tam model çizilir.
+Karakter başına 1 çizim çağrısı (+1 gölge), 9–11 bin üçgen, 21 kemik. Gölge geçişi kendiliğinden ~1,3 bin üçgenlik seyrek dizini kullanır.
+**Küçük görünen karakter** (ekranda ~90 pikselden kısa): `createChibi({ …, lod: 1 })` → ~4,5 bin üçgen, aynı kemikler ve pozlar. Seyrek dizinler `assets/shared/chibi-seyrek.bin` (üretim: `tools/uretim/chibi-seyrek.mjs`); dosya yoksa tam model çizilir.
 
 ### Görünüm ve mağaza (`looks.js`)
 `OUTFITS.boy / .girl` (10'ar kombin: `{id, name, price, look}`), `HAIR_STYLES`, `ACCESSORIES`, `HAIRS`, `SKINS`, `EYES`, `lookFor(kind, kombinId, {hairStyle, hair, skin, eyes, accessory})`.
@@ -98,9 +98,10 @@ Mağaza küçük resimleri: `const [url…] = await portraits([lookFor('girl','l
 
 Parçaları elle de kurabilirsin:
 `top.type`: `tisort kazak kapuson ceket gomlek` + kızda `elbise bluz hirka` · `bottom.type`: `kot sort bol` + `etek` · `shoes.type`: `spor bot babet` · `accessory`: `gozluk kulaklik bere atki canta tac` + erkekte `sapka`, kızda `kurdele cicek kedi kanat`.
-Renk alanları: `color color2 trim accent inner`; `pattern`: `orgu cizgi kot kalp kareli yildiz puan degrade bant`; `print` (göğüste): `kalp yildiz ay hedef`.
+Renk alanları: `color color2 trim accent inner`; `pattern`: `orgu cizgi kot kalp kareli yildiz puan degrade bant`; `print` (göğüste): `kalp yildiz ay hedef`. Kapüşonun ve düz tişörtün sırtında iki kalpli amblemimiz vardır (tişörtte rengi `top.arma`). At kuyruğunun tokası: `tie`.
+**Ölçüler:** `chibi-anim.js` içindeki `BOY` (bacak uzatması) ve `KAFA` (baş ölçeği) bütün pozlara ve eklere işler; modelin kendisi eski ölçüdedir.
 
-Model kaynağı: SDF heykel + marching cubes; `assets/shared/chibi-*.bin` (gzip, delta kodlu). Kendi üretimimiz, lisans yükümlülüğü yok.
+Model kaynağı: beden, giysi, aksesuar SDF heykel + marching cubes (`tools/uretim/kit3d/sculpt.py`); saçlar tutam tutam ağ (`sac.py`, modeller `saclar.py`; köşe başına saç yönü ve tutam bilgisi taşır, parıltı ve tel deseni ondan çizilir); `assets/shared/chibi-*.bin` (gzip, delta kodlu). Kendi üretimimiz, lisans yükümlülüğü yok.
 
 ## fx.js
 

@@ -62,7 +62,7 @@ Gün batımında iskelede oturan iki kişi, yanlarında köpekleri, karşıda ad
 | `dizi.webp` | üstteki ampul dizisi |
 | Pakette değil: `android/app/src/main/res/drawable-nodpi/kapak.webp` | katmanların birleşmiş ilk karesi; sayfa yüklenene dek Android gösterir |
 
-Karakterler, ada yapıları ve hayvanlar oyunun kendi modelleridir (`disaaktar.mjs`, `hayvan.mjs` paketten çıkarır); saç ve tüy telleri render sırasında eklenir. Üretim: `tools/uretim/acilis/` → `gok.py`, `ada.py`, `cift.py`, `dizi.py`, sonra `paketle.py` ve `html.py`. Katman değişirse kapak da yenilenmelidir (`paketle.py` ikisini birlikte yazar).
+Karakterler, ada yapıları ve hayvanlar oyunun kendi modelleridir (`disaaktar.mjs`, `hayvan.mjs` paketten çıkarır); saçlar oyundaki tutamların sık halkalı hâlidir (`tools/uretim/kit3d/saclar.py`), üstlerine saç ve tüy telleri render sırasında eklenir. Üretim: `tools/uretim/acilis/` → `gok.py`, `ada.py`, `cift.py`, `dizi.py`, sonra `paketle.py` ve `html.py`. Katman değişirse kapak da yenilenmelidir (`paketle.py` ikisini birlikte yazar).
 
 ## Avatarlar: `assets/art/avatars/`
 
