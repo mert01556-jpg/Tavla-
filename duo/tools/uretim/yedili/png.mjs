@@ -1,0 +1,4 @@
+// node png.mjs in.svg out.png w h
+import { createRequire } from 'module'; import fs from 'fs'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const [,, inp, out, w, h] = process.argv, F = 'file://' + fs.realpathSync('web') + '/assets/fonts/'; const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: +w, height: +h } });
+fs.writeFileSync('_p.html', `<style>@font-face{font-family:Baloo;font-weight:400 800;src:url(${F}baloo-2-latin-ext-wght-normal.woff2)}@font-face{font-family:Baloo;font-weight:400 800;src:url(${F}baloo-2-latin-wght-normal.woff2);unicode-range:U+0-24F}*{margin:0}svg{display:block}</style>` + fs.readFileSync(inp, 'utf8')); await p.goto('file://' + process.cwd() + '/_p.html'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400); await p.screenshot({ path: out, omitBackground: true }); await b.close();

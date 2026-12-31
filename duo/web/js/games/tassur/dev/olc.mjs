@@ -1,0 +1,12 @@
+// Taş Sür ölçümü: node web/js/games/tassur/dev/olc.mjs [el sayısı] — başlama avantajı, süre, zincir, takasın değeri, geri dönüş
+import * as M from '../motor.js'; import { sec } from '../zeka.js';
+const N = +process.argv[2] || 4000;
+function el(o, zor, hak = [2, 2]) {
+  const s = M.yeni(o); s.hak = hak.slice(); const zl = [], ks = []; let karar = 0, sn = 0;
+  while (s.faz !== 'son') { if (s.faz === 'ac') { M.ac(s, M.cek(s)); continue; } const z = zor[s.sira]; if (M.takasOlur(s)) { karar++; sn += 1.3; } const m = sec(s, z), e = M.uygula(s, m); if (m.t === 'it') sn += 1.75; else if (m.t === 'ver') { sn += .9; zl.push(e.zincir); } else sn += 2; if (e.kilit) ks.push([s.n, e.alan]); if (s.n > 5000) throw Error('bitmedi'); }
+  return { w: s.kazanan, n: s.ist.it[0] + s.ist.it[1], zl, ks, tur: s.ist.tur, tak: s.ist.tak, karar, sn, son: [M.kilitli(s, 0), M.kilitli(s, 1)], zin: Math.max(...s.ist.zin) };
+}
+function olc(ad, o, zor, hak) { let w = 0, n = 0, sn = 0, SN = [], z3 = 0, z5 = 0, zm = 0, tur = 0, ge = 0, gd = 0, ys = 0, ilkK = 0, tk = 0; for (let i = 0; i < N; i++) { const r = el({ ...o, bas: 0 }, zor, hak); w += r.w === 0; n += r.n; sn += r.sn; SN.push(r.sn); z3 += r.zl.filter(x => x >= 3).length; z5 += r.zl.filter(x => x >= 5).length; zm += r.zin; tur += r.tur; tk += r.tak[0] + r.tak[1]; ilkK += r.ks[0][0]; const f = [0, 0], g = [0, 0]; for (const [, q] of r.ks) { f[q]++; if (f[q] - f[1 - q] >= 2) g[1 - q] = 1; } if (g[0] || g[1]) { ge++; if (g[r.w]) gd++; } if (r.son[1 - r.w] === o.G - 1) ys++; }
+  SN.sort((a, b) => a - b); const y = x => (100 * x / N).toFixed(1); console.log(ad.padEnd(30), `başlayan %${y(w)}  itiş ${(n / N).toFixed(0)}  sıra ${(tur / N).toFixed(0)}  süre ${(sn / N / 60).toFixed(1)} dk [${(SN[N * .05 | 0] / 60).toFixed(1)}–${(SN[N * .95 | 0] / 60).toFixed(1)}]  3+ zincir ${(z3 / N).toFixed(1)}  5+ ${(z5 / N).toFixed(1)}  en uzun ${(zm / N).toFixed(1)}  ilk kilit ${(ilkK / N).toFixed(0)}. hamle  takas ${(tk / N).toFixed(1)}  2 geriden dönüş %${(100 * gd / Math.max(1, ge)).toFixed(0)}  son sütunda biten %${y(ys)}`); }
+const K8 = { K: 8, G: 6 }, K6 = { K: 6, G: 4 };
+olc('klasik orta-orta', K8, ['orta', 'orta']); olc('hızlı orta-orta', K6, ['orta', 'orta']); olc('klasik zor-orta', K8, ['zor', 'orta']); olc('klasik orta-zor', K8, ['orta', 'zor']); olc('klasik zor-kolay', K8, ['zor', 'kolay']); olc('klasik orta-kolay', K8, ['orta', 'kolay']); olc('hızlı zor-kolay', K6, ['zor', 'kolay']); olc('takas 2-0 (orta)', K8, ['orta', 'orta'], [2, 0]); olc('takas 0-0', K8, ['orta', 'orta'], [0, 0]);

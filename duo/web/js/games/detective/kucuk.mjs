@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// Arşiv ve masa kartları için küçük görseller: a/t/<sahne>.webp, a/t/p-<kişi>.webp. Sanat değişince yeniden çalıştırın:  node kucuk.mjs   (ImageMagick gerekir)
+import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url'; const H = path.dirname(fileURLToPath(import.meta.url)), R = path.join(H, '../../../assets/games/detective/'), M = await import(path.join(R, 'manifest.js')), T = path.join(H, 'a/t'); fs.mkdirSync(T, { recursive: true }); let n = 0, yok = 0;
+const yap = (src, out, a) => { const s = path.join(R, src), o = path.join(T, out); if (!fs.existsSync(s)) { yok++; return; } if (fs.existsSync(o) && fs.statSync(o).mtimeMs > fs.statSync(s).mtimeMs) return; execFileSync('convert', [s, '-limit', 'thread', '2', ...a, '-quality', '74', o]); n++; };
+for (const [id, s] of Object.entries(M.scenes)) yap(s.img, id + '.webp', ['-resize', '320x180^', '-gravity', 'center', '-extent', '320x180']); for (const [id, p] of Object.entries(M.people)) yap(p.img.normal, `p-${id}.webp`, ['-resize', '220x220']); console.log(`${n} küçük görsel yapıldı, ${yok} kaynak yok.`);

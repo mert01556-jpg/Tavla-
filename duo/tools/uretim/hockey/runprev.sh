@@ -1,0 +1,1 @@
+for a in sehir lav uzay kutup; do nice -n 2 ../../venv/bin/python -W ignore table.py $a base 360 750 6 ../out 2>&1 | grep -E "OK|Error|error|Trace|line"; done; nice -n 2 ../../venv/bin/python -W ignore table.py kutup me,op,dec 480 1000 16 ../out 2>&1 | grep -E "OK|Error|error"

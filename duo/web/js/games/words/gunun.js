@@ -1,0 +1,5 @@
+// Günün kelimesi: çiftin her gün değişen altın sözü. Kısa, tanıdık, ucuz harfli; içinde geçen her kelime sayılır (DENİZ → DENİZLER).
+import { rng, dayKey } from '../../core/util.js';
+import { coupleSeed } from '../../core/session.js';
+export const LISTE = 'ANNE ARI ASLAN AYNA AYLA BAL BAKIŞ BALIK BERE BİZİM BULUT CAN ÇAY ÇİÇEK DENİZ DERE DİLEK DUA ELMA ERİK ESER GECE GEL GEMİ GÜL GÜN HAYAT İLK İNCİ İPEK İYİ KALEM KALP KARE KAR KAYIK KEDİ KEMAN KIŞ KİRAZ KOKU KUM KUŞ LALE LİMAN MASAL MAVİ MELEK MEKTUP NANE NAR NEFES OYUN ÖMÜR PERİ RÜYA SABAH SAÇ SAKIN SARI SENİN SES SICAK SİMİT SON SOY SÖZ SU ŞANS ŞARKI ŞEKER TARAK TATLI TATİL TEK UMUT UYKU ÜZÜM YAKIN YAR YAZ YEMİN YILDIZ YOL YUVA ZAMAN KAHVE KAPI KİTAP MİNİK NİSAN RENK SARAY SEVGİ SEVİNÇ TANE TEN YANAK YELKEN AKŞAM ALTIN BAHAR ÇİLEK DALGA EKMEK FENER GÖLGE'.split(' ').filter(k => k.length >= 3 && k.length <= 5 && !['AYLA', 'YAR', 'SOY', 'TEN', 'SU'].includes(k));
+export const gunun = (gun = dayKey()) => rng(coupleSeed() + ':gk:' + gun).pick(LISTE);

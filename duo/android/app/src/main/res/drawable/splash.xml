@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kapak resmi çizilene dek görünen ilk kare: açılış sahnesinin göğüyle aynı renkler, düğümler arası siyahlık yok -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#45327F" android:centerColor="#B05F9C" android:endColor="#3A1F2C" android:type="linear"/>
+        </shape>
+    </item>
+</layer-list>

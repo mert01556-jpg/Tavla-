@@ -1,0 +1,1 @@
+for a in kutup sehir uzay lav; do ../../venv/bin/python -W ignore table.py $a me,op,dec 840 1750 40 ../fin 2>&1 | grep -E "OK|rror|line"; ../../venv/bin/python -W ignore table.py $a base 840 1750 40 ../fin 2>&1 | grep -E "OK|rror|line"; done

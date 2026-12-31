@@ -1,0 +1,9 @@
+[
+  { "what": "kelime.bin: Zemberek / Zeyrek Türkçe sözlüğü ve kelime sıklıkları (çekimli biçimlerle genişletildi, elendi, sıkıştırıldı)", "author": "Olga Bulat (Zeyrek); Ahmet A. Akın, Mehmet D. Akın (Zemberek)", "license": "Apache-2.0 / MIT", "url": "https://github.com/obulat/zeyrek" },
+  { "what": "kelime.bin: dictionary-tr yazım sözlüğü (türemiş kelimelerin doğrulanması)", "author": "Harun Reşit Zafer", "license": "MIT", "url": "https://github.com/wooorm/dictionaries" },
+  { "what": "isim.json: turkish-names, Türkçe adlar", "author": "turkish-names katkıcıları", "license": "Apache-2.0", "url": "https://www.npmjs.com/package/turkish-names" },
+  { "what": "isim.json: turkey-neighbourhoods, il ve ilçe adları", "author": "turkey-neighbourhoods katkıcıları", "license": "MIT", "url": "https://www.npmjs.com/package/turkey-neighbourhoods" },
+  { "what": "isim.json: GeoNames dünya şehirleri (geonamescache üzerinden, sadeleştirildi)", "author": "GeoNames", "license": "CC BY 4.0", "url": "https://www.geonames.org" },
+  { "what": "isim.json: i18n-iso-countries, Türkçe ülke adları", "author": "Andreas ve Michael Wittig", "license": "MIT", "url": "https://github.com/michaelwittig/node-i18n-iso-countries" },
+  { "what": "Çark bulmacaları, çizim kelimeleri ve öteki İsim Şehir listeleri", "author": "DUO ekibi", "license": "Bu oyun için hazırlandı", "url": "" }
+]

@@ -1,0 +1,40 @@
+// Yandan görünüşlü kaya: karo maskesinden 3B yoğunluk alanı → surface nets ağı (16 karelik dilimler hâlinde). Üstü tam karo hizasında düz, önü yumuşak ve pürüzlü, altı sarkıtlı.
+import { THREE } from '../../shared/gfx3d.js';
+import { T } from './engine.js';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const hs = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1609587929) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const n3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let a = x - i, b = y - j, c = z - k; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); const L = (p, q, t) => p + (q - p) * t; return L(L(L(hs(i, j, k), hs(i + 1, j, k), a), L(hs(i, j + 1, k), hs(i + 1, j + 1, k), a), b), L(L(hs(i, j, k + 1), hs(i + 1, j, k + 1), a), L(hs(i, j + 1, k + 1), hs(i + 1, j + 1, k + 1), a), b), c); };
+export const noise3 = n3;
+export const ZF = .62, ZB = -1.75, LOW = 3.4;
+
+/** Karo kaya mı (kenar sütunu yanlara, alt sıra aşağıya uzar) */
+export function rockAt(L) { const { W, H, t } = L; return (x, y) => { x = clamp(x, 0, W - 1); if (y >= H) return false; y = Math.max(0, y); return t[y * W + x] === T.ROCK; }; }
+
+/** → [BufferGeometry] ; res: ızgara aralığı. Kameraya hiç dönmeyen arka yüzler çizilmez; gölge için iki kat seyrek bütün ağ dizinin sonunda durur (userData.golge = [başlangıç, adet]; shadow: false → yok) */
+export function buildTerrain(L, { res = .2, seed = 1, pad = 7, mask, low = LOW, zb = ZB, shadow = true } = {}) {
+  const { W, H } = L, rock = mask || rockAt(L), dx = res, X0 = -pad, X1 = W + pad, Y0 = -low, Y1 = H + .4, nx = Math.ceil((X1 - X0) / dx) + 1, ny = Math.ceil((Y1 - Y0) / dx) + 1, Z0 = zb - .5, nz = Math.ceil((ZF + .45 - Z0) / dx) + 1, A = nx * ny;
+  const D = new Float32Array(A), DP = new Float32Array(A); // 2B imzalı uzaklık (içeride +) ve üst yüzeye derinlik
+  const top = new Map(), topOf = (cx, cy) => { const k = cy * 4096 + cx + 64; let r = top.get(k); if (r === undefined) { r = cy; while (rock(cx, r + 1) && r < H) r++; r = r >= H ? 1e3 : r + 1; top.set(k, r); } return r; };
+  for (let j = 0; j < ny; j++) { const y = Y0 + j * dx; for (let i = 0; i < nx; i++) { const x = X0 + i * dx, cx = Math.floor(x + 1e-6), cy = Math.floor(y + 1e-6), inn = rock(cx, cy); let m = 2.6; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { if (rock(cx + p, cy + q) === inn) continue; const a = Math.max(0, cx + p - x, x - cx - p - 1), b = Math.max(0, cy + q - y, y - cy - q - 1); const r = a * a + b * b; if (r < m * m) m = Math.sqrt(r); } let d = inn ? m : -m; if (Math.abs(d) < 1e-4) d = inn ? 1e-4 : -1e-4;
+    if (y < 0) { const k = -y / low, nn = n3(x * .55 + seed, 1.5, 7) * .75 + n3(x * 1.7, 4, seed) * .35; d = Math.min(d, (nn * 1.02 - k * 1.05) * 2.2); const e = Math.min(x - X0, X1 - x); if (e < 3) d = Math.min(d, 9); } D[j * nx + i] = d; DP[j * nx + i] = inn ? Math.max(0, topOf(clamp(cx, 0, W - 1), Math.max(0, cy)) - y) : 0; } }
+  const N = A * nz, F = new Float32Array(N);
+  for (let k = 0; k < nz; k++) { const z = Z0 + k * dx; for (let j = 0; j < ny; j++) { const y = Y0 + j * dx; for (let i = 0; i < nx; i++) { const a = j * nx + i, d = D[a]; let f = d; if (d > -.35) { const x = X0 + i * dx, dep = Math.min(1, DP[a] * 1.3), nn = n3(x * .85 + seed, y * .8, z * .8 + 3) * .7 + n3(x * 2.3, y * 2.1 + seed, z * 2.3) * .3, bul = (nn - .42) * .62 * dep, back = z - zb - (y < 0 ? -y * .22 : 0) + bul * .6, front = ZF - z + bul * .75 - (y < 0 ? -y * .16 : 0), e = Math.min(front, back), h = clamp(.5 + .5 * (e - d) / .16, 0, 1); f = e + (d - e) * h - .16 * h * (1 - h) * (d > .5 ? 1 : .8); } F[(k * A) + a] = f; } } }
+  const at = (x, y, z) => { const i = Math.round((x - X0) / dx), j = Math.round((y - Y0) / dx), k = Math.round((z - Z0) / dx); return i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz ? -1 : F[k * A + j * nx + i]; };
+  const ed = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], out = [], step = Math.round(8 / dx) * 2;
+  // yüzey ağı: a adımlı ızgarada (a = 2: gölge için seyrek); köşeler P'ye, derinlikleri dep'e, üçgenler ix'e eklenir
+  const ag = (c0, c1, a, P, dep, ix) => {
+    const X = a, Y = a * nx, Z = a * A, cor = [0, X, Y, Y + X, Z, Z + X, Z + Y, Z + Y + X], id = new Map(), w = dx * a, mz = nz - a, my = ny - a;
+    for (let k = 0; k < mz; k += a) for (let j = 0; j < my; j += a) for (let i = Math.max(0, c0 - a); i < c1; i += a) { if (i + a >= nx) break; const b = k * A + j * nx + i; let m = 0; for (let c = 0; c < 8; c++) if (F[b + cor[c]] > 0) m |= 1 << c; if (m === 0 || m === 255) continue; let x = 0, y = 0, z = 0, n = 0; for (let h = 0; h < 12; h++) { const p = ed[h][0], q = ed[h][1]; if (((m >> p) & 1) === ((m >> q) & 1)) continue; const f = F[b + cor[p]], g = F[b + cor[q]], t = f / (f - g); x += (p & 1) + ((q & 1) - (p & 1)) * t; y += (p >> 1 & 1) + ((q >> 1 & 1) - (p >> 1 & 1)) * t; z += (p >> 2) + ((q >> 2) - (p >> 2)) * t; n++; } id.set(b, P.length / 3); P.push(X0 + i * dx + x / n * w, Y0 + j * dx + y / n * w, Z0 + k * dx + z / n * w); const e = j * nx + i; dep.push(Math.max(DP[e], DP[e + X], DP[e + Y], DP[e + Y + X])); }
+    const quad = (b, s, n, u, v) => { if ((F[b + n] > 0) === s) return; const a = id.get(b), p = id.get(b - u), q = id.get(b - u - v), r = id.get(b - v); if (a === undefined || p === undefined || q === undefined || r === undefined) return; s ? ix.push(a, p, q, a, q, r) : ix.push(a, q, p, a, r, q); };
+    for (let k = a; k < mz; k += a) for (let j = a; j < my; j += a) for (let i = Math.max(a, c0); i < c1; i += a) { if (i + a >= nx) break; const b = k * A + j * nx + i, s = F[b] > 0; quad(b, s, X, Y, Z); quad(b, s, Y, Z, X); quad(b, s, Z, X, Y); }
+  };
+  for (let c0 = 0; c0 < nx - 1; c0 += step) {
+    const c1 = Math.min(nx - 1, c0 + step), P = [], dep = [], hep = [], gi = []; ag(c0, c1, 1, P, dep, hep); if (shadow) ag(c0, c1, 2, P, dep, gi); const ix = hep;
+    if (!ix.length) continue; const nv = P.length / 3, pos = new Float32Array(P), nor = new Float32Array(nv * 3), col = new Uint8Array(nv * 4), am = new Float32Array(nv * 2);
+    for (let i = 0; i < nv; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], e = dx; let a = at(x - e, y, z) - at(x + e, y, z), b = at(x, y - e, z) - at(x, y + e, z), c = at(x, y, z - e) - at(x, y, z + e); const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l; nor[i * 3] = a; nor[i * 3 + 1] = b; nor[i * 3 + 2] = c; let o = 0, n = 0; for (let u = 0; u < 7; u++) { const t = u * .9 + i, r = .3 + (u % 3) * .3; n++; if (at(x + a * r * .8 + Math.cos(t) * r * .7, y + b * r * .8 + Math.sin(t * 1.7) * r * .5, z + c * r * .8 + Math.sin(t) * r * .7) > 0) o++; } const pv = clamp(1.15 - Math.abs(z - .02) / .55, 0, 1) * clamp(n3(x * .33 + seed, 9, 2) * 2.4 - .55, 0, 1); col[i * 4] = 255 * (1 - .66 * o / n); col[i * 4 + 1] = 255 * pv; col[i * 4 + 2] = 255 * clamp(dep[i], 0, 3) / 3; am[i * 2] = 6; }
+    // görünmeyen arka yüzler: kamera hep öndedir, en geniş bakış açısında bile sırtını gösterenler atılır
+    let n = 0; for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; if (nor[a + 2] + nor[b + 2] + nor[c + 2] + .62 * Math.abs(nor[a] + nor[b] + nor[c]) + .72 * Math.abs(nor[a + 1] + nor[b + 1] + nor[c + 1]) < 0) continue; ix[n++] = ix[i]; ix[n++] = ix[i + 1]; ix[n++] = ix[i + 2]; } ix.length = n; for (let i = 0; i < gi.length; i++) ix.push(gi[i]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aC', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(am, 2)); g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); if (shadow) { g.setDrawRange(0, n); g.userData.golge = [n, gi.length]; } g.computeBoundingSphere(); out.push(g);
+  }
+  return out;
+}

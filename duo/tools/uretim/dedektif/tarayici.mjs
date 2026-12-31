@@ -1,0 +1,17 @@
+import { open } from '../../duo.mjs';
+const S=process.argv.slice(2); const T=await open(); try{
+ const p=await T.ctx.newPage(); p.on('pageerror',e=>console.log('HATA',e.message)); await p.goto(T.base+'assets/games/detective/CREDITS.json');
+ const r=await p.evaluate(async()=>{ const M=await import('/assets/games/detective/manifest.js'); const R='/assets/games/detective/'; const J=[],bad=[]; let bytes=0;
+  for(const [k,s] of Object.entries(M.scenes)){ J.push([k,s.img,2400,1350]); s.fg&&J.push([k+' fg',s.fg,2400,1350]); s.uv&&J.push([k+' uv',s.uv]); if(s.anchors.length<18||s.anchors.some(a=>a.gecici)) bad.push(k+' nokta '+s.anchors.length); }
+  for(const [k,s] of Object.entries(M.items)){ J.push([k,s.img,s.w,s.h]); s.close&&J.push([k+' close',s.close]); }
+  for(const [k,s] of Object.entries(M.people)) for(const [e,f] of Object.entries(s.img)) J.push([k+' '+e,f,600,600]);
+  let i=0; await Promise.all([1,2,3,4,5,6].map(async()=>{ while(i<J.length){ const [k,f,w,h]=J[i++]; try{ const b=await (await fetch(R+f)).blob(); bytes+=b.size; const m=await createImageBitmap(b); if(w&&(m.width!==w||m.height!==h)) bad.push(`${k} ${m.width}x${m.height}, beklenen ${w}x${h}`); m.close(); }catch(e){ bad.push(k+' '+f+' '+e.message); } } }));
+  return {n:J.length,mb:(bytes/1048576).toFixed(1),scenes:Object.keys(M.scenes).length,items:Object.keys(M.items).length,people:Object.keys(M.people).length,uv:Object.values(M.scenes).filter(s=>s.uv).length,min:Math.min(...Object.values(M.scenes).map(s=>s.anchors.length)),bad}; });
+ console.log(JSON.stringify(r,null,1));
+ for(const [vw,vh] of [[390,844],[360,640]]){ await p.setViewportSize({width:vw,height:vh});
+  for(const id of S){ await p.evaluate(async([id,vw,vh])=>{ const M=await import('/assets/games/detective/manifest.js'); const R='/assets/games/detective/'; const L=f=>new Promise((o,n)=>{const m=new Image;m.onload=()=>o(m);m.onerror=n;m.src=R+f;});
+    const s=M.scenes[id]; document.body.innerHTML=''; if(!document.querySelector('meta')){const mt=document.createElement('meta');mt.name='viewport';mt.content='width=device-width,initial-scale=1';document.head.append(mt);} document.body.style.cssText='margin:0;background:#1a1830;overflow:hidden'; const c=document.createElement('canvas'); c.width=2400;c.height=1350; c.style.cssText=`position:absolute;height:${vh}px;left:50%;top:0;transform:translateX(-50%)`; document.body.append(c); const g=c.getContext('2d');
+    g.drawImage(await L(s.img),0,0,2400,1350); const I=Object.values(M.items); let n=0; const ciz=async a=>{ const du=a.tag==='duvar'; const P=I.filter(i=>du?i.tags[1]==='belge':a.z?1:true); const it=P[(n++*37+11)%P.length]; const m=await L(it.img); const t=document.createElement('canvas'); t.width=m.width;t.height=m.height; const q=t.getContext('2d'); q.drawImage(m,0,0); if(a.c){q.globalCompositeOperation='multiply';q.fillStyle=Array.isArray(a.c)?`rgb(${a.c.map(v=>v<=1?v*255:v)})`:a.c;q.fillRect(0,0,t.width,t.height);q.globalCompositeOperation='destination-in';q.drawImage(m,0,0);} const w=it.w*a.s,h=it.h*a.s; g.save(); g.translate(a.x*2400,a.y*1350); if(it.tags[0]==='duz'){g.rotate(a.rot*Math.PI/180);g.drawImage(t,-w/2,-h/2,w,h);}else g.drawImage(t,-w/2,-h,w,h); g.restore(); };
+    for(const a of s.anchors.filter(a=>a.z===1)) await ciz(a); if(s.fg) g.drawImage(await L(s.fg),0,0,2400,1350); for(const a of s.anchors.filter(a=>a.z!==1)) await ciz(a); },[id,vw,vh]);
+   await p.screenshot({path:`../cache/tel_${id}_${vw}.png`}); } }
+}finally{ await T.close(); }
