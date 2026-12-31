@@ -80,13 +80,14 @@ public class MainActivity extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(7, 11, 30));
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v, in) -> applyInsets(in));
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         voice = new VoiceAudio(this, m -> { if (web != null) web.evaluateJavascript("window.__duoAudio&&__duoAudio('" + m + "')", null); });
         zil = new ZilKopru(this, k -> { if (web != null) web.evaluateJavascript(k, null); });
-        if (zil.niyet(getIntent())) basla = START + "#davet"; // bildirime dokunularak açıldı
+        if (b != null) { // Android süreci kapatmış, “son kullanılanlar”dan geri geldik: ilk açılıştaki niyet yine burada durur, o eski daveti yeniden işleme. Yan ekranda kapandıysa istek sistemde yan kalmıştır: menü dik başlar
+            if (getRequestedOrientation() != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); getIntent().removeExtra("zil"); basla = START + "#hizli";
+        } else if (zil.niyet(getIntent())) basla = START + "#davet"; // bildirime dokunularak açıldı
         createWeb();
         kapakKoy();
         if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setOnExitAnimationListener(v -> { // sistem simgesi büyüyerek söner, altından kapak resmi çıkar
@@ -101,7 +102,7 @@ public class MainActivity extends Activity {
     private void createWeb() {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(7, 11, 30));
+        web.setBackgroundColor(GOK); // boş sayfa beyaz ya da siyah parlamasın; kapak kalkınca geceye döner (zemin)
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -119,20 +120,22 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
+        if (Build.VERSION.SDK_INT >= 35) web.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH); // değişken hızlı ekranlar (Android 15+) belirtmeyen görünümü 60'ta tutabilir
         web.addJavascriptInterface(new Bridge(), "DuoNative");
         web.addJavascriptInterface(zil, "DuoZil"); // bildirimler
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.loadUrl(basla);
+        sayfaVar = false; web.loadUrl(basla);
     }
 
     // ---------- açılış kapağı ----------
-    private static final long KAPAK_EN_COK = 9000;
-    private ImageView kapak;
+    private static final long KAPAK_EN_COK = 9000, KAPAK_SAYFASIZ = 45000;
+    private static final int GECE = Color.rgb(7, 11, 30), GOK = Color.rgb(69, 50, 127);
+    private ImageView kapak; private boolean sayfaVar; private long kapakAt;
     /** Sayfa ilk karesini çizene dek ekranda duran resim: web'deki açılış sahnesinin birebir ilk karesi (css/acilis.css .ac-r ile aynı yerleşim). Siyah ya da boş kare görünmez. */
     private void kapakKoy() {
-        if (kapak != null) return;
+        if (kapak != null) { kapak.bringToFront(); return; } // sayfa kapak dururken yeniden kurulduysa üstüne çıkmasın
         kapak = new ImageView(this) {
             @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
                 super.onSizeChanged(w, h, ow, oh); Drawable d = getDrawable(); if (d == null || w == 0 || h == 0) return;
@@ -143,11 +146,17 @@ public class MainActivity extends Activity {
         kapak.setClickable(true); // altındaki sayfa daha hazır değil: dokunuşlar geçmesin
         try { kapak.setImageResource(R.drawable.kapak); } catch (Throwable t) { kapak.setBackgroundResource(R.drawable.splash); }
         root.addView(kapak, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        final ImageView bu = kapak; root.postDelayed(() -> { if (kapak == bu) kapakKaldir(); }, KAPAK_EN_COK); // sayfa hiç haber veremezse takılı kalmasın
+        zemin(GOK); kapakAt = android.os.SystemClock.uptimeMillis(); final ImageView bu = kapak; root.postDelayed(() -> kapakBak(bu), KAPAK_EN_COK);
     }
+    /** Sayfa hiç haber veremezse kapak takılı kalmasın. Ama ağır telefonda sayfa daha ilk karesini çizmediyse altı boştur: erken kalkarsa ekran kararır, o yüzden sayfa görünene dek beklenir */
+    private void kapakBak(ImageView bu) {
+        if (kapak != bu) return; if (sayfaVar || android.os.SystemClock.uptimeMillis() - kapakAt > KAPAK_SAYFASIZ) kapakKaldir(); else root.postDelayed(() -> kapakBak(bu), 1000);
+    }
+    /** Pencerenin ve boş sayfanın zemini: açılışta gün batımı moru, sonra gece */
+    private void zemin(int c) { root.setBackgroundColor(c); if (web != null) web.setBackgroundColor(c); }
     private void kapakKaldir() {
         final ImageView k = kapak; if (k == null) return; kapak = null; k.setClickable(false);
-        k.animate().alpha(0f).setDuration(200).withLayer().withEndAction(() -> { root.removeView(k); k.setImageDrawable(null); }).start();
+        k.animate().alpha(0f).setDuration(200).withLayer().withEndAction(() -> { root.removeView(k); k.setImageDrawable(null); if (kapak == null) zemin(GECE); }).start();
     }
 
     /** Görünüm Chrome 111+ ister (color-mix); eski WebView'da bozuk ekran yerine açıklama göster. */
@@ -179,13 +188,14 @@ public class MainActivity extends Activity {
         if (getRequestedOrientation() != y) setRequestedOrientation(y);
     }
     /** Dönünce çubuklar geri gelebilir, çentik başka kenara geçer */
-    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); immersive(); root.requestApplyInsets(); }
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); immersive(); enYuksekHiz(); root.requestApplyInsets(); }
     /** 90/120 Hz ekranda en yüksek hız: çözünürlüğü değiştirmeden en hızlı ekran kipini iste (bazı telefonlar uygulamaları 60'ta tutar). Pil tasarrufunda sistem yine düşürebilir. */
     @SuppressWarnings("deprecation") private void enYuksekHiz() {
         try {
             Display e = getWindowManager().getDefaultDisplay(); Display.Mode simdi = e.getMode(), iyi = simdi;
             for (Display.Mode m : e.getSupportedModes()) if (m.getPhysicalWidth() == simdi.getPhysicalWidth() && m.getPhysicalHeight() == simdi.getPhysicalHeight() && m.getRefreshRate() > iyi.getRefreshRate() + 1 && m.getRefreshRate() < 145) iyi = m;
-            WindowManager.LayoutParams p = getWindow().getAttributes(); p.preferredDisplayModeId = iyi.getModeId(); getWindow().setAttributes(p);
+            WindowManager.LayoutParams p = getWindow().getAttributes(); if (p.preferredDisplayModeId != iyi.getModeId()) { p.preferredDisplayModeId = iyi.getModeId(); getWindow().setAttributes(p); } // çözünürlük ayarı sonradan değişirse eski kipte takılı kalma
+            if (Build.VERSION.SDK_INT >= 35) getWindow().setFrameRatePowerSavingsBalanced(false);
         } catch (Exception ignored) { }
     }
     /** Klavyeyi biz yer açarak karşılarız; WebView'a (139+) sıfırlanmış gider, yoksa o da aynı kadar küçülür ve sayfa iki kat daralır */
@@ -207,7 +217,7 @@ public class MainActivity extends Activity {
     private void pushInsets() {
         if (web == null) return;
         float d = getResources().getDisplayMetrics().density;
-        web.evaluateJavascript("(function(s){s.setProperty('--nat-top','" + Math.round(insetTop / d) + "px');s.setProperty('--nat-bottom','" + Math.round(insetBottom / d) + "px');s.setProperty('--nat-left','" + Math.round(insetLeft / d) + "px');s.setProperty('--nat-right','" + Math.round(insetRight / d) + "px')})(document.documentElement.style);window.__duoInset&&__duoInset()", null);
+        web.evaluateJavascript("document.documentElement&&(function(s){s.setProperty('--nat-top','" + Math.round(insetTop / d) + "px');s.setProperty('--nat-bottom','" + Math.round(insetBottom / d) + "px');s.setProperty('--nat-left','" + Math.round(insetLeft / d) + "px');s.setProperty('--nat-right','" + Math.round(insetRight / d) + "px')})(document.documentElement.style);window.__duoInset&&__duoInset()", null);
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
 
@@ -240,14 +250,22 @@ public class MainActivity extends Activity {
         }
         if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
     }
+    private boolean soruluyor; private Runnable sirada; private final Map<String, Boolean> onceReddetti = new HashMap<>();
+    /** Sistem aynı anda tek izin penceresi açar, ikinci isteği sessizce boş sonuçla döndürür (mikrofon ile bildirim izni çakışınca “reddedildi” sanılırdı): ikincisi sıraya girer */
+    void izinIste(int code, String... p) {
+        if (soruluyor) { sirada = () -> izinIste(code, p); return; }
+        soruluyor = true; for (String x : p) onceReddetti.put(x, shouldShowRequestPermissionRationale(x)); requestPermissions(p, code);
+    }
+    /** Sistem artık sormuyor mu? Yalnız daha önce bir kez reddedilmiş izin kalıcı kapanır; pencereyi yanıtsız kapatmak ret değildir, sonra yeniden sorulur */
+    boolean kalici(String p, boolean zaten) { return !has(p) && !shouldShowRequestPermissionRationale(p) && (zaten || Boolean.TRUE.equals(onceReddetti.get(p))); }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+        soruluyor = false;
         if (code == ZilKopru.IZIN) zil.izinSonucu(p, g);
         if (code == REQ_PERM) {
-            for (int i = 0; i < p.length && i < g.length; i++) if (Manifest.permission.RECORD_AUDIO.equals(p[i])) // sistem artık sormuyorsa “ayarlardan aç” diyebilelim
-                getPreferences(MODE_PRIVATE).edit().putBoolean("micNo", g[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(p[i])).apply();
+            for (String x : p) if (Manifest.permission.RECORD_AUDIO.equals(x)) { android.content.SharedPreferences s = getPreferences(MODE_PRIVATE); s.edit().putBoolean("micNo", kalici(x, s.getBoolean("micNo", false))).apply(); } // “ayarlardan aç” diyebilelim
             settle();
         }
-        immersive();
+        immersive(); Runnable r = sirada; sirada = null; if (r != null) root.post(r);
     }
     @Override protected void onActivityResult(int code, int res, Intent data) {
         super.onActivityResult(code, res, data);
@@ -264,7 +282,7 @@ public class MainActivity extends Activity {
                     if (x.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE) && !has(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
                     if (x.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE) && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
                 }
-                if (need.isEmpty()) settle(); else requestPermissions(need.toArray(new String[0]), REQ_PERM);
+                if (need.isEmpty()) settle(); else izinIste(REQ_PERM, need.toArray(new String[0]));
             });
         }
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -311,15 +329,25 @@ public class MainActivity extends Activity {
             if ("https".equals(u.getScheme()) && q.hasGesture()) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
             return true;
         }
+        @Override public void onPageCommitVisible(WebView v, String url) { root.postDelayed(() -> { if (v == web) sayfaVar = true; }, 15000); } // betikler çalışıyorsa sahneHazir bundan çok önce gelir
         @Override public void onPageFinished(WebView v, String url) { pushInsets(); root.requestApplyInsets(); }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // bellek baskısı vb.: çökmek yerine yeniden kur
             voiceMode(false); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); pending = null; fileCb = null;
             root.removeView(v); v.destroy(); web = null;
             ekranYonu(false, "#070B1E"); // sayfa menüden başlar
             basla = START + "#hizli"; // yeniden kurulan sayfa kısa açılır
+            long t = android.os.SystemClock.elapsedRealtime(); cokme = t - sonCokme < 45000 ? cokme + 1 : 1; sonCokme = t;
+            if (front && cokme > 3) { yenidenSor(); return true; } // açılır açılmaz çöküyorsa sonsuza dek deneyip telefonu ısıtma
             if (front) { createWeb(); kapakKoy(); } // arkadayken bellek için kapatıldıysa hemen yeniden açıp yine kapattırmayalım: dönünce kurulur
             return true;
         }
+    }
+
+    private int cokme; private long sonCokme;
+    private void yenidenSor() {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this).setTitle("DUO açılamadı").setMessage("Telefonun “Android System WebView” parçası arka arkaya durdu. Play Store’dan güncelleyip yeniden dene. Kayıtların yerinde duruyor.").setCancelable(false)
+            .setPositiveButton("Yeniden dene", (d, i) -> { cokme = 0; if (web == null && !isDestroyed()) { createWeb(); kapakKoy(); } }).setNegativeButton("Kapat", (d, i) -> finish()).show();
     }
 
     // ---------- JS köprüsü ----------
@@ -369,7 +397,9 @@ public class MainActivity extends Activity {
                 try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(text.getBytes("UTF-8")); } return true; } catch (Exception e) { return false; }
         }
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "1"; } }
-        @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
+        @JavascriptInterface public void exit() { runOnUiThread(() -> { // son kayıt diske yazılsın, sonra kapan (sayfa yanıt vermezse bekleme)
+            if (web == null) { finishAndRemoveTask(); return; } web.evaluateJavascript("window.__duoYedek&&__duoYedek()", r -> finishAndRemoveTask()); root.postDelayed(MainActivity.this::finishAndRemoveTask, 700);
+        }); }
     }
     private void shareFile(String name, String mime, String title) {
         Uri u = Uri.parse("content://" + ShareProvider.AUTH + "/" + name); Intent i = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri(name, u));

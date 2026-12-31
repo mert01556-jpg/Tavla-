@@ -67,7 +67,7 @@ export default {
     function addMark(p, r) { if (!started || over || !Number.isFinite(p?.x) || !Number.isFinite(p.y)) return; const mine = marks.filter(m => m.r === r); if (mine.length >= 3) marks.splice(marks.indexOf(mine[0]), 1); marks.push({ r, x: p.x, y: p.y, n: mine.length ? mine.at(-1).n % 9 + 1 : 1, id: ++markId, t: 6, sx: 0, sy: 0 }); sfx('pop', { vol: r === me ? .4 : .7, pitch: 1.4 + (mine.length % 4) * .12 }); buzz('tap'); }
     const mark = (x, y) => { if (!started || over || introOn) return; const [X, Y] = view.world(x, y); if (X < -1 || X > L.W + 1 || Y < -1 || Y > L.H + 2) return; const p = { x: Math.round(X * 10) / 10, y: Math.round(Y * 10) / 10 }; addMark(p, me); ctx.send('w:im', p); };
     const act = () => { if (started && !over) acted = true; }; let acted = false;
-    const retry = () => { if (!started || over) return; sfx('tap'); buzz('tap'); tip = false; calm = 0; const mine = w.net.get('again.' + me) === w.ep; w.net.set('again.' + me, mine ? -1 : w.ep); if (!mine && w.net.get('again.' + you) !== w.ep) hud.say('Yeniden deneme istendi', `${ad} de onaylayınca son ateşten başlarsınız.`, { pri: 3, t: 3.5 }); };
+    const retry = () => { if (!started || over) return; sfx('tap'); buzz('tap'); tip = false; calm = 0; const mine = w.net.get('again.' + me) === w.ep; w.net.set('again.' + me, mine ? -1 : w.ep); if (!mine && w.net.get('again.' + you) !== w.ep) hud.say('Yeniden deneme istendi', `${ek(ad, 'da')} onaylayınca son ateşten başlarsınız.`, { pri: 3, t: 3.5 }); };
     // ───────── kare ─────────
     const near = o => Math.abs(o.x + .5 - w.c.x) < 2.6 && Math.abs(o.y - w.c.y) < 3;
     function play(dt, t) {

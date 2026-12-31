@@ -1,5 +1,5 @@
 // Oyun çalıştırıcısı: davet → hazır → geri sayım → oyun → duraklatma/kopma → sonuç. İki telefonu aynı adımda tutar.
-import { Emitter, h, rng, uid, hash, dayKey, clamp, ek } from './util.js';
+import { Emitter, h, rng, uid, hash, dayKey, clamp, ek, mono, uykudan, sustur } from './util.js';
 import { session } from './session.js';
 import { store, local, blobs } from './store.js';
 import { audio } from './audio.js';
@@ -11,8 +11,8 @@ import { surumUyari } from './surum.js';
 import { yon } from './yon.js';
 
 const BOT = { kolay: 'Acemi Bot', orta: 'Usta Bot', zor: 'Canavar Bot' }, partnerAdi = () => session.partner?.name || 'Partnerin';
-/** Yazılıp henüz kaydedilmemiş bir metin var mı (açık sayfadaki alanlar, yazılmakta olan alan) */
-const yaziyor = () => { const s = topSheet()?.el, a = document.activeElement, m = 'textarea,input:not([type=range],[type=checkbox],[type=radio],[type=file],[type=button])'; return [...(s?.querySelectorAll(m) || []), ...(a?.matches?.(m) ? [a] : [])].some(e => e.value.trim()); };
+/** Henüz kaydedilmemiş bir şey var mı: açık sayfadaki yazı, yazılmakta olan alan, iğnelenmeyi bekleyen fotoğraf, süren ya da yeni biten ses kaydı */
+const yaziyor = () => { const s = topSheet()?.el, a = document.activeElement, m = 'textarea,input:not([type=range],[type=checkbox],[type=radio],[type=file],[type=button])'; return !!s?.matches('.rec') || !!s?.querySelector('.ab-prev,.vp') || [...(s?.querySelectorAll(m) || []), ...(a?.matches?.(m) ? [a] : [])].some(e => e.value.trim()); };
 
 /** Oyuna özel ortak sözlük (LWW, lamport saatli). İki telefonda da aynı içerik; kopma/yeniden açılmada geri yüklenir. */
 class Shared extends Emitter {
@@ -74,7 +74,7 @@ export const runtime = new (class extends Emitter {
       send, on: (t, f) => add(ep.em.on(t, f)),
       state, onState: (ch, f) => { ep.hook?.(ch); return add(ep.st.on(ch, f)); }, lastState: ch => { ep.hook?.(ch); return ep.last[ch]; },
       shared: ep.shared,
-      now: () => session.link && !d.solo ? session.now() : performance.timeOrigin + performance.now(),
+      now: () => session.link && !d.solo ? session.now() : mono(),
       /** Yan ekran (docs/GAME_API.md): oyun şu an yan düzende mi; ölçü {w,h,yatay,st,sr,sb,sl}; ölçü ya da yön değişince fn(ölçü) */
       get yatay() { return !!d.yatay; }, get size() { return yon.boyut(d); }, onResize: fn => { if (isBot) return () => {}; d.boyutlar.add(fn); return add(() => d.boyutlar.delete(fn)); },
       time: () => rt.gameTime(), get running() { return rt.phase === 'play'; }, get rtt() { return d.solo ? 0 : session.rtt; },
@@ -122,7 +122,7 @@ export const runtime = new (class extends Emitter {
   pause() { const d = this.cur; if (this._freeze('me') && !d.solo && !d.hub) session.send('g:pause', { id: d.id }); }
   resume() { const d = this.cur; if (!d || this.phase !== 'pause') return; if (!d.solo && !d.hub && !session.online) return; audio.pauseMusic?.(false); if (d.hub) return this._start(d, d.ctx.now(), d.gt); if (d.solo || session.isHost) this._go(d.gt, 3000); else session.send('g:resume', { id: d.id }); }
   leave(silent) { const d = this.cur; if (!d) return; if (d.hub) session.send('g:hub', { game: d.game, here: 0 }); else if (!d.solo) { this._left.add(d.id); if (!silent) session.send('g:quit', { id: d.id }); } this._teardown(); this.emit('leave', d); }
-  _teardown() { const d = this.cur; if (!d) return; this.cur = null; clearInterval(d.iv); for (const c of [d.botCtx, d.ctx]) if (c) { c._timers.clear(); for (const f of c._off) try { f(); } catch {} } try { d.bot?.destroy?.(); d.view?.destroy?.(); } catch (e) { console.error(e); } d.root?.remove(); keepAwake(false); audio.stopMusic?.(); this._ph('idle'); }
+  _teardown() { const d = this.cur; if (!d) return; this.cur = null; clearInterval(d.iv); for (const c of [d.botCtx, d.ctx]) if (c) { c._timers.clear(); for (const f of c._off) try { f(); } catch {} } try { d.bot?.destroy?.(); d.view?.destroy?.(); } catch (e) { console.error(e); } if (d.root) { sustur(d.root); d.root.remove(); } keepAwake(false); audio.stopMusic?.(); this._ph('idle'); }
 
   // ---------- sonuç ----------
   /** r: {win, stars:0..3, score, sync:0..100, stats:[{label,value}], title?, text?} */
@@ -146,7 +146,7 @@ export const runtime = new (class extends Emitter {
   /** Botla oynarken ya da bir şey yazarken partner çağırırsa önce sor */
   async _mayJoin(x, m) {
     const bot = this.cur?.solo && ['play', 'count', 'pause'].includes(this.phase), yazi = !bot && !this.cur && yaziyor(); if (!bot && !yazi) return true; this._askKapat(); if (bot && this.phase !== 'pause') this.pause(); this._ask = x.id;
-    const soru = confirmBox(`${partnerAdi()} seni çağırıyor`, bot ? `${m.title} oynamak istiyor. Bu oyunu bırakıp katılmak ister misin?` : `${m.title} oynamak istiyor. Şimdi katılırsan yazdığın yarım kalır.`, { yes: 'Katıl', no: 'Sonra' }); this._askS = topSheet(); const yes = await soru; if (this._ask !== x.id) return false; this._ask = null; if (!yes) { this._left.add(x.id); session.send('g:quit', { id: x.id }); } return yes;
+    const soru = confirmBox(`${partnerAdi()} seni çağırıyor`, bot ? `${m.title} oynamak istiyor. Bu oyunu bırakıp katılmak ister misin?` : `${m.title} oynamak istiyor. Şimdi katılırsan buradaki işin yarım kalır.`, { yes: 'Katıl', no: 'Sonra' }); this._askS = topSheet(); const yes = await soru; if (this._ask !== x.id) return false; this._ask = null; if (!yes) { this._left.add(x.id); session.send('g:quit', { id: x.id }); } return yes;
   }
   /** Yalnız çağrı sorusunu kapat; altındaki sayfa (yazılan not) yerinde kalır */
   _askKapat() { this._ask = null; this._askS?.close(); this._askS = null; }
@@ -184,6 +184,8 @@ export const runtime = new (class extends Emitter {
       else if (this.phase === 'ready') { session.send('g:invite', { id: d.id, game: d.game, level: d.level, params: d.params, seed: d.seed }); if (d.loaded.me) session.send('g:loaded', { id: d.id, yon: yon.donecek(d) }); if (d.ready.me) session.send('g:ready', { id: d.id, v: true, yon: yon.donecek(d) }); }
       else if (['play', 'count', 'pause'].includes(this.phase)) { this._freeze('net'); this._rejoin(d); } });
     // Uygulama arkaya düşerse (telefon, ekran kapanması) oyun iki tarafta da dursun: partner boşluğa oynamasın
+    // Telefon oyunun ortasında uyuyup uyandı (saat ileri alındı): oyun saati uykuyu saymasın. Partnerle oynarken birkaç saniyelik uyku sayılır (iki telefon aynı anda kalsın), uzunu oyunu durdurur
+    uykudan(ms => { const d = this.cur; if (!d || d.t0 == null || !['play', 'count'].includes(this.phase) || !d.solo && !d.hub && ms < 8000) return; d.t0 += ms; d.at += ms; if (!d.solo && !d.hub) setTimeout(() => this.cur === d && this.pause(), 0); /* saat bir oyunun karesi içinde okunmuş olabilir */ });
     let arka; document.addEventListener('visibilitychange', () => { clearTimeout(arka); if (document.hidden) arka = setTimeout(() => { const d = this.cur; if (document.hidden && d && !d.hub && this.phase === 'play') this.pause(); }, 900); });
     // Tek mesaj kaybolursa oyun askıda kalmasın: kopma duraklaması sürdükçe yeniden iste
     setInterval(() => { const d = this.cur; if (d && !d.solo && !d.hub && !d.done && this.phase === 'pause' && this.why === 'net' && session.online) this._rejoin(d); }, 3000);

@@ -18,7 +18,7 @@ const K = [
   { h: 21.4, w: [0, .9, 0, 0], d: [.28, .62, -.42], g: '#5470bc', gk: .85, k: '#36477f', y: '#22274a', u: '#41508e', ug: '#54609e', o: '#2a3878', t: '#0e1744', n: 1, yl: 1, b: '#5a6cb0', bg: '#2a3468', s: .0060, e: .74 },
   { h: 28, w: [0, 1, 0, 0], d: [.30, .60, -.44], g: '#5a78c4', gk: .95, k: '#384a86', y: '#22284a', u: '#3e4c8a', ug: '#48589a', o: '#293878', t: '#0d1643', n: 1, yl: 1, b: '#5a6cb0', bg: '#2a3468', s: .0060, e: .74 },
 ].map(k => ({ ...k, w: new THREE.Vector4(...k.w), d: new THREE.Vector3(...k.d).normalize(), g: C(k.g), k: C(k.k), y: C(k.y), u: C(k.u), ug: C(k.ug), o: C(k.o), t: C(k.t), b: C(k.b), bg: C(k.bg) })); K.push({ ...K[0], h: 29.2 });
-export const EVRE = h => h < 7 ? 'sabah' : h < 11 ? 'sabah' : h < 16.6 ? 'gunduz' : h < 20.4 ? 'aksam' : h < 29 ? 'gece' : 'sabah';
+export const EVRE = h => h < 7 ? 'sabah' : h < 11 ? 'sabah' : h < 16.6 ? 'gunduz' : h < 20.4 ? 'aksam' : h < 29.9 ? 'gece' : 'sabah';
 const kar = x => { x = Math.sin(x * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export function createGun({ ctx, stage, U, kayit }) {

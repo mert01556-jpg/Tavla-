@@ -41,7 +41,7 @@ export function balikci(X, { tekne }) {
   // ───────── giriş ve çıkış ─────────
   function basla(ad, i = 0) {
     yer = ad; spot = NOKTA[ad] || null; if (spot) { const p = spot.y[i]; su = spot.su; Object.assign(D, { x: p[0], z: p[1], y: arazi.yer(...p), yaw: spot.yaw }); ben.yerles({ x: D.x, y: D.y, z: D.z, yaw: D.yaw, durum: 'poz', poz: 'adaTut' }); } else { su = 0; const k = tekne.neresi(); Object.assign(D, { x: ben.x, z: ben.z, y: ben.y, yaw: k.yaw + (tekne.yanim() > 0 ? PI / 2 : -PI / 2) }); }
-    bak = 0; uz0 = kamera.uz; kip = X.kip({ ad: 'Balık tut', tus: ['olta', 'At'], bas, birak, kapaninca: () => { kip = null; bitir(); }, yan: [['carpi', 'Bırak', () => kip?.kapat()]] }); H.ben.ac(true); for (const b of B) dogur(b); G.visible = true; nisan(); kilk = true; kamera.ozel(kadraj, .8); X.ilk?.('olta');
+    bak = 0; uz0 = kamera.uz; kip = X.kip({ ad: 'Balık tut', tus: ['olta', 'At'], bas, birak, kapaninca: () => { kip = null; bitir(); }, yan: [['carpi', 'Bitir', () => kip?.kapat()]] }); H.ben.ac(true); for (const b of B) dogur(b); G.visible = true; nisan(); kilk = true; kamera.ozel(kadraj, .8); X.ilk?.('olta');
   }
   function bitir() { faz = ''; H.ben.ac(false); G.visible = hal.visible = false; tutulan[0].visible = false; elBirak(); kamera.ozel(null, .8); ctx.state('b', 0); imza = ''; if (spot) ben.kalk(); else tekne.don?.(); yer = null; X.kartKapat(); }
   const elBirak = () => { ben.c.reach('L', null); ben.c.reach('R', null); ben.c.setEmotion?.('neutral'); };

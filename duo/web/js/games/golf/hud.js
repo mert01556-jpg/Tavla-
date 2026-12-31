@@ -1,5 +1,6 @@
 // Arayüz: oyuncu plakaları (süre halkası, puan, bu delikteki vuruş), delik künyesi, durum satırı, şakalar, puan kartı, ipuçları.
 import { h } from '../../core/util.js';
+import { adOturt, ilkAd } from '../../shared/ad.js';
 import { avatar, icon } from '../../core/ui.js';
 import { SINIR } from './kural.js';
 import { DELIKLER, TEMALAR } from './parkur.js';
@@ -11,7 +12,7 @@ const S_RUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 export function kurHud(ctx, cb) {
   if (!document.querySelector('link[data-golf]')) document.head.append(h('link', { rel: 'stylesheet', href: 'js/games/golf/style.css', dataset: { golf: 1 } }));
   const kok = ctx.root, pl = {}, mod = ctx.params.duzen || 'sira';
-  for (const r of ['A', 'B']) { const p = ctx.players[r], hl = h('span.gf-h', { html: `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/><circle class="s" cx="28" cy="28" r="25" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>` }), av = h('div.gf-av', avatar(p, 38), hl), pu = h('b.gf-pu', '0'), vu = h('span.gf-vu'); pl[r] = { el: h('div.gf-p', { class: r }, av, h('div.gf-bi', h('b.gf-ad', p.name), vu), pu), halka: hl.querySelector('.s'), pu, vu, av }; }
+  for (const r of ['A', 'B']) { const p = ctx.players[r], hl = h('span.gf-h', { html: `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/><circle class="s" cx="28" cy="28" r="25" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>` }), av = h('div.gf-av', avatar(p, 38), hl), pu = h('b.gf-pu', '0'), vu = h('span.gf-vu'); let adE; pl[r] = { el: h('div.gf-p', { class: r }, av, h('div.gf-bi', adE = h('b.gf-ad', p.name), vu), pu), adE, halka: hl.querySelector('.s'), pu, vu, av }; }
   const no = h('b'), da = h('span'), dev = h('i'), kun = h('button.gf-kun', { 'aria-label': 'Deliğin tamamını göster', onclick: () => cb.kus?.() }, no, da, dev, icon('eye', 17)), ust = h('div.gf-ust', h('div.gf-pl', pl.A.el, pl.B.el), kun);
   const durT = h('span'), dur = h('div.gf-dur', { dataset: { atismaKacin: 1 } }, durT);
   const jb = {}, dug = (k, svg, ad, etk) => jb[k] = h('button.gf-j', { dataset: { k }, 'aria-label': etk || ad, onclick: () => cb.saka?.(k) }, h('i', { html: svg }), h('small', ad));
@@ -19,6 +20,7 @@ export function kurHud(ctx, cb) {
   const alt = h('div.gf-alt', { dataset: { atismaKacin: 1 } }, dug('a', S_AGIR, 'Ağır Top'), dug('m', S_MIK, 'Mıknatıs'), id, rs, rr); rs.querySelector('i').style.transform = 'scaleX(-1)';
   const gy = h('b.gf-gy'), ip = h('div.gf-ip'), kart = h('div.gf-kart'), tan = h('div.gf-tan'), et = {}, iptal = h('div.gf-ipt', 'Bırakırsan vuruş iptal'); for (const r of ['A', 'B']) et[r] = h('span.gf-et', { class: r }, ctx.players[r].name);
   kok.append(ust, dur, alt, gy, iptal, ip, kart, tan, et.A, et.B); if (ctx.params.saka === 'kapali' || mod === 'tek') alt.classList.add('yok');
+  adOturt(ctx, ['A', 'B'].map(r => ({ el: pl[r].adE, ad: ctx.players[r].name })), 15);
   let sonDur = '', ipT;
   const H = {
     pl, ust, alt, dur, kart, tan, et, ip, kok, jb,
@@ -35,7 +37,7 @@ export function kurHud(ctx, cb) {
     /** Delik künyesi (tanıtım turu sırasında) */
     tanit(D) { if (!D) { tan.classList.remove('on'); return; } const T = DELIKLER[D.delikler[D.no]], M = TEMALAR[T.tema]; tan.className = 'gf-tan t-' + T.tema; tan.replaceChildren(h('small', icon(M.ic, 16), D.altin ? 'En yakına bırakan kazanır' : M.ad), h('h2', D.altin ? 'Altın Vuruş' : T.ad), h('p', D.altin ? 'Birer vuruş hakkınız var' : T.fikir), h('div.gf-tb', h('span', `${D.no + 1}. delik`), h('span', `Par ${T.par}`), mod !== 'tek' && h('span.p', `${D.devir + 1} puan`))); void tan.offsetWidth; tan.classList.add('on'); },
     /** Puan kartı */
-    kartAc(D, baslik, alt2, w) { const n = D.delikler, K = no => D.kart.filter(k => k.no === no); const hucre = (i, k) => k ? h('td', { class: k.w === i ? 'k' : k.w == null ? 'e' : '' }, h('b', String(k.v[i])), k.w === i && mod !== 'tek' ? h('small', '+' + k.n) : null) : h('td', '·'); const sat = (r, i) => h('tr', { class: r }, h('th', ctx.players[r].name), n.map((_, j) => hucre(i, K(j).find(k => !k.altin))), h('td.t', String(D.puan[i]))); kart.replaceChildren(h('div.gf-kk', { class: w == null ? '' : 'AB'[w] }, h('h2', baslik), h('p', alt2), h('table', { class: n.length > 6 ? 'cok' : '' }, h('thead', h('tr', h('th', 'Par'), n.map(d => h('td', String(DELIKLER[d].par))), h('td.t', mod === 'tek' ? '' : 'Puan'))), h('tbody', mod === 'tek' ? h('tr.A', h('th', 'Siz'), n.map((_, j) => { const k = K(j)[0]; return h('td', { class: k ? k.v[0] <= k.v[1] ? 'k' : '' : '' }, h('b', k ? String(k.v[0]) : '·')); }), h('td.t', '')) : [sat('A', 0), sat('B', 1)])), h('small.gf-dv', 'Dokun, sürsün'))); void kart.offsetWidth; kart.classList.add('on'); }, kartKapat() { kart.classList.remove('on'); },
+    kartAc(D, baslik, alt2, w) { const n = D.delikler, K = no => D.kart.filter(k => k.no === no); const hucre = (i, k) => k ? h('td', { class: k.w === i ? 'k' : k.w == null ? 'e' : '' }, h('b', String(k.v[i])), k.w === i && mod !== 'tek' ? h('small', '+' + k.n) : null) : h('td', '·'); const sat = (r, i) => h('tr', { class: r }, h('th', ilkAd(ctx.players[r].name)), n.map((_, j) => hucre(i, K(j).find(k => !k.altin))), h('td.t', String(D.puan[i]))); kart.replaceChildren(h('div.gf-kk', { class: w == null ? '' : 'AB'[w] }, h('h2', baslik), h('p', alt2), h('table', { class: n.length > 6 ? 'cok' : '' }, h('thead', h('tr', h('th', 'Par'), n.map(d => h('td', String(DELIKLER[d].par))), h('td.t', mod === 'tek' ? '' : 'Puan'))), h('tbody', mod === 'tek' ? h('tr.A', h('th', 'Siz'), n.map((_, j) => { const k = K(j)[0]; return h('td', { class: k ? k.v[0] <= k.v[1] ? 'k' : '' : '' }, h('b', k ? String(k.v[0]) : '·')); }), h('td.t', '')) : [sat('A', 0), sat('B', 1)])), h('small.gf-dv', 'Dokun, sürsün'))); void kart.offsetWidth; kart.classList.add('on'); }, kartKapat() { kart.classList.remove('on'); },
     karart(on) { kok.classList.toggle('gf-sessiz', !!on); },
   }; return H;
 }

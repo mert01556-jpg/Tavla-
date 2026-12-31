@@ -14,9 +14,10 @@ const Y = 'assets/games/ada/'; let P = null, atlas = null;
 const TOPLU = /^(d_|o_|mantar|kristal|tumsek|zarf|tomar|buket|hediye|ortu|gramofon|fisek|dilek|masa)/;
 export default {
   id: 'kesif',
-  async yukle(ada) { const [p, a] = await Promise.all([paketYukle(Y + 'kesif.bin'), fetch(Y + 'kesif.json').then(r => r.json()), document.fonts?.load?.('800 16px sans-serif')]); P = p; atlas = a; await ada.yerlesim.topla(P, ad => TOPLU.test(ad)); },
+  async yukle(ada) { const [p, a] = await Promise.all([paketYukle(Y + 'kesif.bin'), fetch(Y + 'kesif.json').then(r => r.json()), document.fonts?.load?.('800 16px sans-serif')]); P = p; atlas = a; await ada.yerlesim.topla(P, ad => TOPLU.test(ad)); await ada.yerlesim.katalog(Y + 'iskele.bin'); },
   kur(ada) {
-    const X = araclar(ada, P, atlas), { ctx } = ada; X.al = {}; X.balikVar = () => ada.kayit.say('kesif/oltasayi') > 0;
+    const X = araclar(ada, P, atlas), { ctx } = ada; X.al = {}; { /* iskele kumdan 0,8 m yüksek: kum tarafında tahta basamak */ const a = 53 * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), x = 15.4, z = 24.4; ada.yerlesim.ekle({ id: 'ks-basamak', tur: 'iskelebasamak', x, z, y: .15, r: a, engel: false }); ada.arazi.zemin({ x: x - s * .8, z: z - c * .8, w: 1.9, d: 1.4, aci: a, y: .28, y2: 1.02, gecit: true }); for (const u of [-1.02, 1.02]) ada.arazi.engel({ x: x - s * .42 + c * u, z: z - c * .42 - s * u, w: .1, d: .75, aci: a }); }
+    X.balikVar = () => ada.kayit.say('kesif/oltasayi') > 0;
     ctx.on('ks', m => { try { X.al[m?.t]?.(m); } catch (e) { console.error('keşif', e); } });
     X.tekne = tekneci(X); X.balik = balikci(X, X); X.manzara = manzaraci(X); X.sir = sirci(X); X.masa = masaci(X); X.keyif = keyifci(X); X.foto = fotocu(X); X.defter = defterci(X);
     const L = [X.tekne, X.balik, X.manzara, X.sir, X.masa, X.keyif, X.foto, X.defter];

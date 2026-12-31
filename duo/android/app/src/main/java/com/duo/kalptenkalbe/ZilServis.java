@@ -3,8 +3,11 @@ package com.duo.kalptenkalbe;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -13,6 +16,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Binder;
 import android.os.PowerManager;
 import android.os.SystemClock;
@@ -30,44 +34,53 @@ import org.json.JSONObject;
  */
 public class ZilServis extends Service implements MqttHat.Dinleyici, Zil.Cikis {
     static volatile ZilServis canli;
-    private static final long DK = 60000, EN_AZ = 4 * DK, ILK = 9 * DK, EN_COK = 20 * DK; private static final int CANLI_SN = 1500;
+    private static final long DK = 60000, EN_AZ = 4 * DK, ILK = 9 * DK, EN_COK = 20 * DK; private static final int CANLI_SN = 1500, KISA = 25000; private static final String KISACA = "kisa";
     private static final long[] BEKLE = {3000, 8000, 20000, DK, 2 * DK, 5 * DK, 10 * DK, 15 * DK};
     private HandlerThread ip; private Handler el; private PowerManager.WakeLock kilit; private AlarmManager alarm; private PendingIntent nabizNiyeti; private ConnectivityManager ag;
     private final Zil zil = new Zil(this); private JSONObject ayar = new JSONObject(); private String ayarMetni = "";
-    private MqttHat hat; private Network sebeke; private boolean hucresel, onde, bitti; private int deneme, sira; private long acilis, sonIs; private String durum = "bekliyor", hata = "";
+    private MqttHat hat; private Network sebeke; private boolean hucresel, onde, bitti; private volatile boolean onPlanda; private int deneme, sira; private long acilis, sonIs; private String durum = "bekliyor", hata = "";
     private final long[] aralik = {ILK, ILK}, tavan = {EN_COK, EN_COK}; // [wifi, hücresel]
     private final List<String[]> bekleyen = new ArrayList<>();
 
     /** Gerekliyse çalıştır, değilse durdur. Her yerden çağrılabilir. */
-    static void baslat(Context c) {
-        Intent i = new Intent(c, ZilServis.class); if (!ZilAyar.gerekli(c)) { c.stopService(i); return; }
+    static boolean baslat(Context c) {
+        Intent i = new Intent(c, ZilServis.class); if (!ZilAyar.gerekli(c)) { c.stopService(i); return true; }
         // Önce süresiz yol: startForegroundService, servis birkaç saniyede bildirimini göstermezse süreci çökertir (yavaş telefonda ilk açılış). Uygulama ekrandayken startService yeter.
-        try { c.startService(i); } catch (RuntimeException e) { try { c.startForegroundService(i); } catch (RuntimeException x) { Log.w("DUO", "zil başlamadı: " + x.getMessage()); } } // Android 12+: arkadayken izin verilmeyebilir; uygulama bir daha açılınca başlar
+        try { c.startService(i); } catch (RuntimeException e) { try { c.startForegroundService(i); } catch (RuntimeException x) { Log.w("DUO", "zil başlamadı: " + x.getMessage()); return false; } } return true; // Android 12+: arkadayken izin verilmeyebilir (alarmda kisa() devreye girer)
     }
+    /** Telefon servisi öldürmüş, alarmdan da yeniden başlatılamıyor (Android 12+). Bağlanmak (bind) yasak değildir: alarm yayını açık tutulurken bir kez bağlan, saklı davetleri al, kapan; sonraki alarmda yine. Uygulama açılınca ya da telefon yeniden başlayınca sürekli hâline döner. */
+    static void kisa(Context c, BroadcastReceiver.PendingResult p) {
+        planla(c, ILK); ServiceConnection b = new ServiceConnection() { @Override public void onServiceConnected(ComponentName n, IBinder i) { } @Override public void onServiceDisconnected(ComponentName n) { } }; Handler h = new Handler(Looper.getMainLooper());
+        boolean oldu = false; try { oldu = c.bindService(new Intent(c, ZilServis.class).setAction(KISACA), b, Context.BIND_AUTO_CREATE); } catch (RuntimeException e) { Log.w("DUO", "kısa bağ: " + e.getMessage()); }
+        if (!oldu) { p.finish(); return; } h.postDelayed(() -> { try { c.unbindService(b); } catch (RuntimeException ignored) { } h.postDelayed(p::finish, 700); }, KISA);
+    }
+    private static PendingIntent nabizNiyeti(Context c) { return PendingIntent.getBroadcast(c, 0, new Intent(c, ZilAlici.class).setAction(ZilAlici.NABIZ), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
+    private static void planla(Context c, long ms) { try { ((AlarmManager) c.getSystemService(ALARM_SERVICE)).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + ms, nabizNiyeti(c)); } catch (RuntimeException ignored) { } }
 
     private boolean onPlan() {
         try { if (Build.VERSION.SDK_INT >= 34) startForeground(Haberci.SERVIS, Haberci.servis(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(Haberci.SERVIS, Haberci.servis(this)); return true; }
         catch (RuntimeException e) { Log.w("DUO", "zil ön plana geçemedi: " + e.getMessage()); return false; }
     }
     @Override public void onCreate() {
-        super.onCreate(); onPlan(); canli = this; ip = new HandlerThread("zil"); ip.start(); el = new Handler(ip.getLooper()); alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
+        super.onCreate(); onPlanda = onPlan(); canli = this; ip = new HandlerThread("zil"); ip.start(); el = new Handler(ip.getLooper()); alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
         kilit = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "duo:zil"); kilit.setReferenceCounted(false);
-        nabizNiyeti = PendingIntent.getBroadcast(this, 0, new Intent(this, ZilAlici.class).setAction(ZilAlici.NABIZ), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        nabizNiyeti = nabizNiyeti(this);
         ag = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         el.post(() -> { String[] g = ZilAyar.oku(this, "zil-gor").split("\n"); zil.gorulenler(java.util.Arrays.asList(g)); JSONObject d = ZilAyar.nesne(ZilAyar.oku(this, "zil-durum.json")); for (int i = 0; i < 2; i++) { long v = d.optLong("aralik" + i); if (v >= EN_AZ && v <= EN_COK) aralik[i] = v; } sira = d.optInt("sira"); });
         try { ag.registerDefaultNetworkCallback(sebekeDinle, el); } catch (RuntimeException e) { hata = String.valueOf(e.getMessage()); }
     }
     @Override public int onStartCommand(Intent i, int f, int no) {
-        if (!onPlan()) { stopSelf(); return START_NOT_STICKY; }
-        el.post(this::yukle); return START_STICKY;
+        onPlanda = onPlan(); el.post(this::yukle); if (onPlanda) return START_STICKY;
+        // başladı ama ön plana geçemedi: bir kez bağlan, kapan, sonra yeniden bak
+        el.postDelayed(() -> { if (!onPlanda && !onde) stopSelf(no); }, KISA); return START_NOT_STICKY;
     }
     private final IBinder bag = new Binder();
-    @Override public IBinder onBind(Intent i) { el.post(() -> { onde = true; uyu("onde"); }); return bag; }
+    @Override public IBinder onBind(Intent i) { if (KISACA.equals(i.getAction())) el.post(() -> { if (hat == null) yukle(); }); else el.post(() -> { onde = true; uyu("onde"); }); return bag; }
     @Override public void onRebind(Intent i) { onBind(i); }
-    @Override public boolean onUnbind(Intent i) { el.post(() -> onde = false); el.postDelayed(() -> { if (!onde) yukle(); }, 1200); return true; } // kısa sekme değişiminde boşuna bağlanma
+    @Override public boolean onUnbind(Intent i) { if (KISACA.equals(i.getAction())) return true; kilit.acquire(6000); /* çoğu zaman ekran kapandığı için çağrılır: kilitsiz, işlemci bağlanamadan uyur ve davetler telefon uyanana dek gelmez */ el.post(() -> onde = false); el.postDelayed(() -> { if (!onde) yukle(); }, 1200); return true; } // kısa sekme değişiminde boşuna bağlanma
     @Override public void onDestroy() {
         canli = null; try { ag.unregisterNetworkCallback(sebekeDinle); } catch (RuntimeException ignored) { }
-        el.post(() -> { bitti = true; uyu("kapali"); if (kilit.isHeld()) kilit.release(); }); ip.quitSafely(); super.onDestroy();
+        el.post(() -> { bitti = true; uyu("kapali"); if (!onPlanda && ZilAyar.gerekli(this)) planla(ILK); if (kilit.isHeld()) kilit.release(); }); ip.quitSafely(); super.onDestroy();
     }
     @Override public void onTaskRemoved(Intent i) { el.post(() -> planla(DK)); } // bazı telefonlar “son kullanılanlar”dan atınca servisi de öldürür: bir dakika sonra kendini yoklasın
 
@@ -84,7 +97,7 @@ public class ZilServis extends Service implements MqttHat.Dinleyici, Zil.Cikis {
         if (onde || bitti) return; el.removeCallbacksAndMessages(DENE); if (hat != null) { hat.kapat(); hat = null; } List<String> l = ZilAyar.aracilar(ayar), k = zil.konular(); if (l.isEmpty() || k.isEmpty()) return; if (sebeke == null) { durum = "agyok"; durumYaz(); planla(15 * DK); return; }
         kilit.acquire(35000); acilis = 0; MqttHat h = hat = new MqttHat(l.get(sira % l.size()), CANLI_SN, k, this); h.baslat(); planla(DK); el.postDelayed(() -> { if (hat == h && !h.hazir()) h.kes(); }, 32000);
     }
-    private void planla(long ms) { try { alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + ms, nabizNiyeti); } catch (RuntimeException ignored) { } }
+    private void planla(long ms) { planla(this, ms); }
     private int tasima() { return hucresel ? 1 : 0; }
 
     /** Alarm çaldı: bağ sağlam mı bak, değilse yeniden kur */

@@ -1,5 +1,5 @@
-// Uyuyan telefonun saati. Android uykuda performance.now'ı durdurur: uygulama kapanmadan bir gece bekleyen telefonda ctx.now saatlerce geride kalır,
-// ekinler "hiç büyümemiş" görünür. Burada gerçek saate göre fark bulunur (90 sn'den küçükse dokunulmaz) ve ada her yerde bu düzeltilmiş ctx.now'ı kullanır.
+// Adanın saati: ekinler, fırın ve günlük ödüller GERÇEK zamanla yaşar. Uyuyan telefonun saatini artık core düzeltir (util.js mono); burada yalnız geriye kalan fark kapatılır:
+// saatini elle değiştirmiş telefon ya da partnerin yanlış saati (90 sn'den küçükse dokunulmaz). Ada her yerde bu ctx.now'ı kullanır.
 // İki telefon birlikteyken A'nın farkı geçerlidir (`zs` iletisi), böylece saat ortak kalır.
 export function saatli(c) {
   const ctx = Object.create(c), A = c.role === 'A'; let kay = 0;

@@ -8,7 +8,7 @@ export default {
     ihbar: [
       { k: 'telefon', m: 'Galeri Lale… Garsonum ben, şemsiyemi almaya geldim. Lale Hanım tablonun önünde yatıyor. Randevu defteri açık. İçinde bir polisin adı var.' },
       { k: 'mudur', yuz: 'gergin', m: 'Defterde “21.30, Dedektif {A}” yazıyor. Masadaki kadehte {A.in} parmak izi var. Yerdeki saatin arkasında da “{A}” yazıyor.' },
-      { k: 'A', m: 'Ben o galeriye bir kere gittim. Salı günü, açılışta. {B} de yanımdaydı.' },
+      { k: 'A', m: 'Ben o galeriye bir kere gittim. Salı günü, açılışta. {B.da} yanımdaydı.' },
       { k: 'mudur', yuz: 'uzgun', m: 'Biliyorum. Ama İçişleri bilmiyor. Ortağın tanıklığını saymıyorlar. Sabah sekize kadar dosya bende. Yani hiç kimsede. Anladınız mı?' },
       { k: 'B', m: 'Anladık. Sabah sekize kadar kimse bize dosyaya bakmayın dememiş.' },
       { k: 'A', m: '{B}, ya yanlış bir şey bulursan?' },

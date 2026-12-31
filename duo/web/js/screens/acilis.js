@@ -98,7 +98,7 @@ function burada(ad) {
 
 // ---------- akış ----------
 const hazirSahne = !kok ? null : (async () => {
-  await Promise.race([Promise.all([...[...kok.querySelectorAll('img')].map(i => i.decode().catch(() => {})), document.fonts.load('800 40px "Baloo 2"', 'DUO').catch(() => {})]), bekle(2500)]); kok.classList.add('hazir'); await iki(); acilis.t0 = simdi(); try { N?.sahneHazir?.(); } catch {} // buradan sonra kapak kalkar
+  await Promise.race([Promise.all([...[...kok.querySelectorAll('img')].map(i => i.decode().catch(() => {})), document.fonts.load('800 40px "Baloo 2"', 'DUO').catch(() => {})]), bekle(N?.sahneHazir ? 8000 : 2500)]); /* kabukta kapak resmi örtüyor: ağır telefonda katmanlar çözülmeden kalkarsa sahne eksik görünür */ kok.classList.add('hazir'); await iki(); acilis.t0 = simdi(); try { N?.sahneHazir?.(); } catch {} // buradan sonra kapak kalkar
   try { sessionStorage.setItem('duo.acildi', 1); } catch {}
   sahne(); yuzler(); yazar.sira = sozSec(3); setTimeout(() => yazar.basla(), 260); cubuk.bitir('resim'); const say = () => { if (!kok.isConnected) return; cubuk.yaz(); setTimeout(say, 90); }; say();
 })();
@@ -147,7 +147,7 @@ async function gir({ app, runtime, audio, ilk }) {
   const o = (ms, delay = 0, easing = 'cubic-bezier(.55,0,.55,1)') => ({ duration: ms, delay, easing, fill: 'forwards' }), git = (e, k, op) => { const c = getComputedStyle(e), bas = {}; for (const n in k) bas[n] = c[n]; const a = e.animate([bas, k], op); canli.push(a); return a; }; // başlangıç açıkça verilir: süren kamera hareketinden sıçramasız devralır
   // ilk açılışta logo sönmez: karşılama ekranındaki yerine uçar (yerler #app büyütülmeden ölçülür)
   const L = $('.logo'), hedef = ilk && V.querySelector('.screen .logo .lg-1'); let ucus; if (hedef) { const a = L.querySelector('.lg-1').getBoundingClientRect(), b = hedef.getBoundingClientRect(), t = L.getBoundingClientRect(); hedef.parentNode.style.visibility = 'hidden'; L.classList.add('ucar'); L.style.transformOrigin = `${a.left + a.width / 2 - t.left}px ${a.top - t.top}px`; ucus = `translate3d(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top - a.top}px,0) scale(${b.height / a.height})`; }
-  const oyunda = runtime.active; V.animate([{ transform: oyunda ? 'none' : 'scale(1.22)' }, { transform: 'none' }], { duration: 900, delay: 160, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+  const oyunda = runtime.active; V.animate([{ transform: oyunda ? 'none' : 'scale(.93)' }, { transform: 'none' }], { duration: 900, delay: 160, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
   git($('.ac-ui'), { opacity: 0, transform: 'translate3d(0,26px,0)' }, o(300)); git($('.ac-golge'), { opacity: 0 }, o(420)); 
   if (hedef) git(L, { transform: ucus }, o(820, 0, 'cubic-bezier(.45,0,.2,1)')); else git(L, { opacity: 0, transform: 'translate3d(0,-60px,0) scale(1.12)' }, o(420));
   git($('.ac-dizi'), { opacity: 0, transform: 'translate3d(0,-60%,0)' }, o(520));

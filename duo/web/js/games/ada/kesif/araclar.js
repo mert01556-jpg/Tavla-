@@ -24,7 +24,7 @@ export function araclar(ada, P, atlas) {
   const { ctx, stage, dunya, hud, kayit } = ada, kok = hud.kok, G = new Map(), dg = document.querySelector('.game') || kok;
   const geo = ad => { let g = G.get(ad); if (!g) G.set(ad, g = P.geo(ad + '.k')); return g; };
   const X = {
-    ada, ctx, kayit, stage, geo, OLCEK, ben0: ctx.role, o0: ctx.partnerRole, adi: () => ctx.partner?.name || 'Partnerin', ek: t => ctx.partner?.name ? ctx.ek(t) : { in: 'Partnerinin', i: 'Partnerini', e: 'Partnerine', le: 'Partnerinle' }[t],
+    ada, ctx, kayit, stage, geo, OLCEK, ben0: ctx.role, o0: ctx.partnerRole, adi: () => ctx.partner?.name || 'Partnerin', ek: t => ctx.partner?.name ? ctx.ek(t) : { in: 'Partnerinin', i: 'Partnerini', e: 'Partnerine', le: 'Partnerinle', da: 'Partnerin de' }[t],
     /** Ayrı ağ (eğilebilen, elde taşınan, uzakta duran şeyler). Paylaşılan malzemeyi kullanır */ ag(ad, { v = false, k = 1, golge = false } = {}) { const m = new THREE.Mesh(geo(ad), dunya.M.kati); m.scale.setScalar(OLCEK * k); m.visible = v; m.castShadow = golge; stage.scene.add(m); return m; },
     /** Tek parçacık havuzu: bütün keşif ışıltıları buradan */ p: createParticles(stage, { max: 420 }), kalp: createParticles(stage, { max: 60, map: 'heart', additive: false }),
     para(n, x, z) { ada.modul('ciftlik')?.kazan?.(n, x, z); return !!ada.modul('ciftlik')?.kazan; }, paraVar: () => !!ada.modul('ciftlik')?.kazan,

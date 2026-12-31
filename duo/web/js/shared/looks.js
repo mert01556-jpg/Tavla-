@@ -1,5 +1,5 @@
 // Hazır görünümler: ada mağazası ve oyunlar buradan okur. price: kalp puanı, 0 = baştan açık.
-//   createChibi({ kind:'girl', ...lookFor('girl','gunluk',{ hairStyle:'topuz', hair:'#d9a55a' }) })
+//   createChibi({ kind:'girl', ...lookFor('girl','kapuson',{ hairStyle:'topuz', hair:'#d9a55a' }) })
 export const SKINS = ['#fbdcc6', '#f8d0b6', '#f2c39f', '#dfa67c', '#b97b53', '#7f5136'];
 export const HAIRS = [{ id: 'kahve', name: 'Koyu kahve', color: '#3f2c24' }, { id: 'kestane', name: 'Kestane', color: '#6a3b25' }, { id: 'siyah', name: 'Gece siyahı', color: '#1e1a26' }, { id: 'sari', name: 'Bal sarısı', color: '#dba458' }, { id: 'kizil', name: 'Kızıl', color: '#a8452a' }, { id: 'kul', name: 'Küllü', color: '#a89a92' }, { id: 'pembe', name: 'Pembe', color: '#f08bb8', price: 300 }, { id: 'mavi', name: 'Gece mavisi', color: '#3f5fb8', price: 300 }, { id: 'mor', name: 'Lavanta', color: '#a588e0', price: 300 }];
 export const EYES = ['#5b3a24', '#6b4226', '#3f6fa8', '#4f8a5b', '#7a6a4a', '#4a4a58'];
@@ -35,4 +35,4 @@ export const OUTFITS = {
 export const BASE = { boy: { skin: '#f2c39f', hair: '#3f2c24', eyes: '#5b3a24', hairStyle: 'dalgali' }, girl: { skin: '#f8d0b6', hair: '#4c3228', eyes: '#6b4226', hairStyle: 'uzun' } };
 export const outfit = (kind, id) => OUTFITS[kind].find(o => o.id === id) || OUTFITS[kind][0];
 /** Kombin + yüz ayarları → createChibi'ye verilecek görünüm */
-export const lookFor = (kind, id = 'gunluk', over = {}) => ({ kind, ...BASE[kind], accessory: [], ...outfit(kind, id).look, ...over });
+export const lookFor = (kind, id = 'kapuson', over = {}) => ({ kind, ...BASE[kind], accessory: [], ...outfit(kind, id).look, ...over });

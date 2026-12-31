@@ -42,13 +42,15 @@ Aracı ne yazıldığını göremez; yalnız rastgele bir konuya ne zaman, kaç 
 
 Boşta tek iş, alarmla 9 dakikada bir 8 baytlık yoklamadır. Bağ sağlam kaldıkça aralık 20 dakikaya uzar, ağ sessiz bağları koparıyorsa 4 dakikaya kadar iner. Ağ yokken hiç denenmez. Aracı yanıt vermezse bekleme 3 saniyeden 15 dakikaya uzar ve sıradaki aracıya geçilir. Servis türü `specialUse`: `dataSync` günde 6 saatle sınırlı ve Android 15'te telefon açılışında başlatılamaz.
 
+Telefon servisi öldürürse sistem onu kendisi geri kurar. Kurmazsa (bazı markalar) Android 12'den beri alarmdan ön plan servisi başlatılamaz: o zaman alarm 9-15 dakikada bir servise 25 saniyeliğine bağlanır (`ZilServis.kisa`), saklı davetler alınır ve kapanır; uygulama açılınca ya da telefon yeniden başlayınca sürekli dinlemeye döner. Uygulamadan çıkılırken (çoğu zaman ekran kapanırken) servis bağlanana dek işlemciyi kısa süre uyanık tutar.
+
 "Ayarlar > Uygulamalar > Durmaya zorla" yapılırsa hiçbir yöntem (Firebase de) uygulama yeniden açılana dek haber getiremez. Xiaomi, Samsung, Huawei, Oppo ve vivo için Ayarlar > Bildirimler > "Haber gelmiyorsa" yol gösterir.
 
 ## Sınama
 
 `JSON_JAR=<org.json jar> NODE_MODULES=<aedes, ws> node tools/test-bildirim.mjs [resim klasörü]` gerçek sayfayı, JVM'de çalışan gerçek Java kodunu ve yerel bir aracıyı birlikte dener (JDK 17).
 
-Android 14 öykünücüsünde (yerel aracıyla) görüldü: bildirimin görünüşü ve düğmeleri, derin uykuda (Doze) davet, bağlantı kopunca ve süreç öldürülünce kendini toplama, uygulama öne gelince susma, arkaya gidince yeniden bağlanma, bildirime dokununca uygulamanın açılması. Orada görülemeyenler: telefon yeniden başladıktan sonra kendiliğinden bağlanma ve WebView ile birlikte uçtan uca akış (öykünücü ikisini de kaldırmadı).
+Android 14 öykünücüsünde (yerel aracıyla) görüldü: bildirimin görünüşü ve düğmeleri, derin uykuda (Doze) davet, bağlantı kopunca ve süreç öldürülünce kendini toplama, uygulama öne gelince susma, arkaya gidince yeniden bağlanma, bildirime dokununca uygulamanın açılması. 2.1.0'da WebView 113 ile uçtan uca da görüldü: 2.0.1 üstüne güncelleme (kayıt yerinde, zil kendiliğinden başlar), izin penceresi, uygulama kapalıyken davet ve dokununca davete varma, ekran kapanınca bağlanma, telefon yeniden başlayınca uygulama açılmadan bağlanıp davet alma.
 
 Yalnız gerçek telefonda görülebilecekler: gece boyu gecikme (Doze), üretici pil kısıtlamaları, saatlik pil payı, operatör ağının sessiz bağı ne kadar tuttuğu, açık aracıların o günkü durumu. Kontrol listesi: (1) iki telefonda "Bildirimi dene" yeşil, (2) uygulama son kullanılanlardan atılmışken davet, (3) ekran kapalı 1 saat sonra davet, (4) telefon yeniden başlatılıp uygulama açılmadan davet, (5) Wi-Fi'dan mobil veriye geçince davet.
 
@@ -61,4 +63,4 @@ Açık aracılar teslim sözü vermez ve Google, `specialUse` servisini bir oyun
 3. **Android:** `android.useAndroidX=true`, `google-services` eklentisi, `firebase-messaging`. `FirebaseMessagingService` türeten küçük bir sınıf yaz; gelen `govde` için `zil.duy(konu, govde)` çağır, `Zil.Cikis.yayinla` yanıtı Worker'a yollasın. `ZilServis`, `MqttHat`, onların manifest satırları ve `FOREGROUND_SERVICE*`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` izinleri kalkar. `Zil`, `Haberci`, `Muhur`, `ZilAyar`, `ZilKopru` kalır.
 4. **Adres:** Her telefon kendi Firebase kurulum kimliğini (FID) bağlanınca partnerine yollar (`session.send`), partner deftere yazar.
 5. **JS:** `bildirim.js` içindeki `Tasiyici` yerine aynı işlevleri taşıyan, `gonder` içinde Worker'a `fetch` yapan sınıf. Ekranlar ve `bildirim` nesnesi değişmez. Google servisleri olmayan telefonlar (yeni Huawei) için MQTT taşıyıcısı yedek kalabilir.
-6. **Play Console:** hesap 25 dolar (bir kez); yeni kişisel hesapta 14 gün süren 12 kişilik kapalı deneme istenir; `targetSdk` 36 gerekir. `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izni ekleme.
+6. **Play Console:** hedef API 36, ön plan servisi beyanı, veri güvenliği ve öteki formlar: [MAGAZA.md](MAGAZA.md).

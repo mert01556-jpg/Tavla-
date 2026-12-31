@@ -12,7 +12,7 @@
 .kk-pb{min-width:0;flex:1;display:block;line-height:1}.kk-pb>b{display:block;font-size:14px;font-weight:700;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kk-pb>span{display:flex;align-items:center;gap:5px;height:26px}.kk-pb strong{font:800 25px/1 var(--display);transform-origin:0 60%}.kk-pl.onde strong{color:var(--gold)}
 .kk-pl.zip strong{animation:kk-zip .6s var(--pop)}.kk-pl.dus strong{animation:kk-dus .5s}
 .kk-se{display:none;align-items:center;gap:1px;font:800 14px/1 var(--display);font-style:normal;color:#ffb06a}.kk-se.on{display:inline-flex}.kk-se svg{fill:#ff8a3c;stroke:none}
-.kk-dr{display:flex;margin-left:auto}.kk-ik{display:inline-block;flex:none;background:url(../../../assets/games/words/surpriz.webp) 0 0/500% 200% no-repeat}
+.kk-dr{position:absolute;right:14px;bottom:-9px;display:flex;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}.kk-pb strong,.kk-se{flex:none}.kk-ik{display:inline-block;flex:none;background:url(../../../assets/games/words/surpriz.webp) 0 0/500% 200% no-repeat}
 .kk-mn{position:absolute;top:calc(var(--st) + 70px);left:calc(8px + (100% - 86px)/2 + 6px);width:calc((100% - 86px)/2);height:22px;display:flex;justify-content:center;gap:2.5px}.kk-mn i{width:16px;height:18px;border-radius:4px;background:linear-gradient(180deg,#d9a354,#a8702c);box-shadow:inset 0 1px 0 rgba(255,240,200,.7),0 2px 0 var(--k),0 4px 6px -2px #000;transition:transform .25s var(--pop),opacity .25s}.kk-mn.A{--k:#2f9fe0}.kk-mn.B{--k:#ee4f95}.kk-mn .kalk{transform:translateY(-6px) rotate(-6deg)}.kk-mn .git{opacity:.22;transform:scale(.8)}.kk-mn .yok{opacity:0;transform:scale(.4)}
 /* orta satır */
 .kk-s2{position:absolute;top:calc(var(--st) + 70px);left:8px;display:flex;align-items:center;gap:6px}

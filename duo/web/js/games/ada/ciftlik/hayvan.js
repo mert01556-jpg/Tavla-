@@ -8,7 +8,7 @@ export function createHayvan(ada, O) {
   // merada durulabilecek noktalar ve birbirini görenler
   { const Q = veri.mera, ic = (x, z) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if (Q[i][1] > z !== Q[j][1] > z && x < (Q[j][0] - Q[i][0]) * (z - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c; return c; }; for (let x = -45; x < -28; x += 1.7) for (let z = 9; z < 22.6; z += 1.7) { const a = x + V.zar(x * 10, z * 10) * .9, b = z + V.zar(z * 10, x * 10) * .9; if (ic(a, b) && arazi.acik(a, b) > .85) { P.push([a, b]); if (hypot(a - KUMES[0], b - KUMES[1]) < 6.5) PK.push([a, b]); } } }
   const ARA = [[-36, 14], [-36, 19.5], [-40, 13], [-32, 13]].filter(p => arazi.acik(p[0], p[1]) > .4);
-  const bas = { h1: { tur: 'tavuk', ad: 'Pamuk', renk: 1, t: 0 }, h2: { tur: 'tavuk', ad: 'Gıdık', renk: 0, t: 0 }, h3: { tur: 'tavuk', ad: 'Limon', renk: 3, t: 0 } };
+  const bas = { h1: { tur: 'tavuk', ad: 'Pamuk', renk: 1, t: 0 }, h2: { tur: 'tavuk', ad: 'Gıdık', renk: 0, t: 0 }, h3: { tur: 'tavuk', ad: 'Susam', renk: 3, t: 0 } };
   const yasi = h => h.v.y ? max(0, min(1, (ctx.now() - h.v.t) / V.BUYUME)) : 1;
   const boyla = h => { const b = yasi(h), k = h.tur === 'tavuk' ? 1 : V.HAYVAN[h.tur].k; if (h.tur === 'tavuk' && b < 1) { h.o.model('civciv'); h.o.boya(V.RENK.civciv[0]); h.o.k = .9 + b * .5; } else { if (h.tur === 'tavuk') { h.o.model('tavuk'); h.o.boya(V.RENK.tavuk[h.v.renk % 4]); } h.o.k = k * (.50 + .50 * b); h.o.kafa = 1.32 - .32 * b; } h.b = b; if (h.tur === 'koyun') O.modelle(h); };
   /** Yeni yünü çıkana dek kırkık görünür */ O.modelle = h => { if (h.tur !== 'koyun') return; const u = K.al(U_ + h.id, 0); h.o.model(u && ctx.now() - u < 6 * V.SAAT ? 'koyunk' : 'koyun'); };

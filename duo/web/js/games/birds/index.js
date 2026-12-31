@@ -1,5 +1,5 @@
 // Işık Kuşları: iki kuş, tek ışık bağı. Kural: core.js + world.js · bölümler: maps.js, chunks.js · çizim: scene.js · bot: auto.js · belge: docs/oyunlar/birds.md
-import { h, fmt } from '../../core/util.js';
+import { h, fmt, kareSaati } from '../../core/util.js';
 import { local } from '../../core/store.js';
 import { createAtisma } from '../../shared/atisma.js';
 import { chapters } from './levels.js';
@@ -68,9 +68,9 @@ function create(ctx) {
   };
 
   // ---------- kare ----------
-  let idleT = 0; ctx.loop((dt, t) => {
-    if (dead || !scene) return; const now = performance.now(), run = ctx.running; if (run) { advance(core, auto); tips(); if (scene.pace) scene.pace(now); } else { idleT += dt; if (idleT < .06) return; dt = Math.min(.1, idleT); idleT = 0; scene._pt = 0; }
-    scene.draw(dt, run ? ses.beat() : 0); { const p = scene.P(my), on = !!core.run?.n && !core.over && core.lt - core.lt0 < (core.run.n === 1 ? 4.2 : 2.2) && !core.me.limp; if (on || hud.tagOn) { hud.tagOn = on; hud.mark(p.x, p.y, on); } } if (now - hudT > 90) { hudT = now; hud.tick(best); if (run) extra(t); }
+  const saat = kareSaati(); let idleT = 0; ctx.loop((dt, t) => {
+    if (dead || !scene) return; const now = performance.now(), run = ctx.running; if (run) { advance(core, auto, saat(dt, t)); tips(); if (scene.pace) scene.pace(now); } else { idleT += dt; if (idleT < .06) return; dt = Math.min(.1, idleT); idleT = 0; scene._pt = 0; }
+    scene.draw(dt, run ? ses.beat(dt) : 0); { const p = scene.P(my), on = !!core.run?.n && !core.over && core.lt - core.lt0 < (core.run.n === 1 ? 4.2 : 2.2) && !core.me.limp; if (on || hud.tagOn) { hud.tagOn = on; hud.mark(p.x, p.y, on); } } if (now - hudT > 90) { hudT = now; hud.tick(best); if (run) extra(t); }
   }, { always: true });
   function tips() { const T = core.L.tips, cam = core.cam; while (tipI < T.length && T[tipI].x < cam) { const q = T[tipI++]; if (cam - q.x < 260) hud.hint(q.k); } }
   const ESIK = [[400, 'İlk yıldız sizin'], [1000, 'İkinci yıldız da geldi'], [2000, 'Üç yıldız! Artık efsanesiniz'], [3000, 'Haritada yeri yok'], [4000, 'Mağara sizden korkuyor']]; let es = -1;

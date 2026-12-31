@@ -13,6 +13,15 @@ export const ease = {
 export const uid = (n = 10) => { const a = crypto.getRandomValues(new Uint8Array(n)); let s = ''; for (const b of a) s += 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]; return s; };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// ── Uykuya dayanıklı tekdüze saat ──
+// Android derin uykuda performance.now'ı durdurur: bir gece bekleyen telefonun saati saatlerce geride kalırdı. İki okuma arasında duvar saati ondan 1,5 sn'den çok
+// ileri gittiyse telefon uyumuştur; fark saate eklenir. Hiç geri gitmez (duvar saati geri alınırsa dokunulmaz), küçük ağ saati düzeltmelerine karışmaz.
+const UYKU = new Set(); let uykuFark = 0, uykuTaban = Date.now() - performance.now();
+/** Ortak saatin temeli (ms). Link.now / session.now / ctx.now hep bunu okur */
+export function mono() { const p = performance.now(), f = Date.now() - p, d = f - uykuTaban; if (d) { uykuTaban = f; if (d > 1500) { uykuFark += d; for (const g of UYKU) try { g(d); } catch (e) { console.error(e); } } } return performance.timeOrigin + p + uykuFark; }
+/** fn(ms): telefon uyuyup uyandı ve saat ms kadar ileri alındı → aboneliği bırakan işlev */
+export const uykudan = fn => { UYKU.add(fn); return () => UYKU.delete(fn); };
+
 /** String/sayı tohumundan 32 bit hash */
 export function hash(s) { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /** Deterministik rastgele: iki telefonda aynı tohum → aynı dizi. r(), r.int(a,b) (b dahil), r.pick(arr), r.shuffle(arr) */
@@ -57,18 +66,23 @@ export class Emitter {
   emit(t, ...a) { for (const f of [...(this._m.get(t) || [])]) try { f(...a); } catch (e) { console.error('[emit ' + t + ']', e); } }
 }
 
+/** Kalkacak ekranın bütün canlandırmalarını bitir: sonsuz dönen bir animate(), öğesi kaldırılsa da belgenin zaman çizgisinde yaşar ve ekranın tamamını bellekte tutar */
+export const sustur = el => { for (const a of el.getAnimations?.({ subtree: true }) || []) a.cancel(); };
+
 /** Türkçe biçimler */
 export const fmt = n => Math.round(n).toLocaleString('tr-TR');
 export const mmss = s => { s = Math.max(0, Math.ceil(s)); return String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 export const trUpper = s => s.toLocaleUpperCase('tr-TR');
 export const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 export const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
-/** Türkçe ek: ek('Elif','in') → "Elif'in", ek('Can','e') → "Can'a", ek('Ayşe','i') → "Ayşe'yi", ek('Elif','le') → "Elif'le", 'de','den' */
+/** Türkçe ek: ek('Elif','in') → "Elif'in", ek('Can','e') → "Can'a", ek('Ayşe','i') → "Ayşe'yi", ek('Elif','le') → "Elif'le", 'de','den'. 'da': ayrı yazılan bağlaç, ek('Can','da') → "Can da", ek('Elif','da') → "Elif de" */
 export function ek(ad, tur) {
   const low = ad.toLocaleLowerCase('tr-TR'), V = 'aıoueiöü', m = [...low].filter(c => V.includes(c)).pop() || 'e', last = low.slice(-1), sesli = V.includes(last);
-  const kalin = 'aıou'.includes(m), dar = { a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' }[m], ae = kalin ? 'a' : 'e', sert = 'fstkçşhp'.includes(last);
+  const kalin = 'aıou'.includes(m), dar = { a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' }[m], ae = kalin ? 'a' : 'e', sert = 'fstkçşhp'.includes(last); if (tur === 'da') return ad + ' d' + ae;
   const s = { in: (sesli ? 'n' : '') + dar + 'n', i: (sesli ? 'y' : '') + dar, e: (sesli ? 'y' : '') + ae, le: (sesli ? 'y' : '') + 'l' + ae, de: (sert ? 't' : 'd') + ae, den: (sert ? 't' : 'd') + ae + 'n' }[tur];
   return ad + '’' + s;
 }
 /** Yazıyı kutusuna sığdır: enÇok'tan enAz'a inen basamaklardan ilk sığanı ikiye bölerek bulur (20 basamak ≤ 5 düzen hesabı). koy(px) yazar, sigar() ölçer; döner: px */
 export function sigdir(enCok, enAz, adim, koy, sigar) { koy(enCok); if (enCok <= enAz || sigar()) return enCok; let a = 1, b = Math.ceil((enCok - enAz) / adim - 1e-6); const n = b, px = i => i >= n ? enAz : enCok - i * adim; let son = 0; while (a < b) { const m = a + b >> 1; koy(px(son = m)); if (sigar()) b = m; else a = m + 1; } if (son !== a) koy(px(a)); return px(a); }
+/** Ekran karesiyle akan oyun saati: f(dt, t) → pürüzsüz t. Kare çağrısının birkaç ms gecikmesi görüntüye titreme olarak geçmez; gerçek saate yumuşakça yaklaşır, takılmada hemen yetişir, küçük farklarda geri gitmez */
+export function kareSaati() { let c = null; return (dt, t) => { if (c == null) return c = t; const o = c, e = t - (c += dt); if (e > .035 || e < -.5) return c = t; c += e * (1 - Math.exp(-(e < -.02 ? 12 : 3) * dt)); return c = Math.max(o, c); }; }

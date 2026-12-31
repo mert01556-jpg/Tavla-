@@ -1,7 +1,6 @@
 // Görüntü: tek sahne, iki karakter, yankılar, ikizler, kamera, partnerin hâlesi (öteki boyut), parçacıklar, final.
 import { THREE, createStage, createParticles, dust, glowSprite, blobShadow, loadTexture } from '../../shared/gfx3d.js';
 import { loadChibi, createChibi } from '../../shared/chibi.js';
-import { lookFor } from '../../shared/looks.js';
 import { lookOf } from '../../shared/items.js';
 import { store } from '../../core/store.js';
 import { rng, clamp, smooth } from '../../core/util.js';
@@ -9,8 +8,8 @@ import { loadKit } from './kit.js';
 import { C } from './mat.js';
 import { LOOKS } from './looks.js';
 import { Scene, lensRing, HUE } from './scene.js';
-const dress = (r, avatar, kind) => store.get('isl/look/' + r) ? lookOf(store, r, avatar) : lookFor(kind, 'gezgin'); // mağazadan giyinildiyse o kıyafet
-const KIND = { can: 'boy', deniz: 'boy', elif: 'girl', mira: 'girl' }, CS = 1, opp = r => r === 'A' ? 'B' : 'A', damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const dress = (r, avatar) => lookOf(store, r, avatar); // mağazada giydiği kıyafet; giyinmemişse kapüşon
+const CS = 1, opp = r => r === 'A' ? 'B' : 'A', damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** Kritik sönümlü takip: hız sürekli kalır, kamera hiç sarsılmaz. o[k] konum, o['v'+k] hız */
 const ease = (o, k, to, T, dt) => { const w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = o[k] - to, vk = 'v' + k, q = ((o[vk] || 0) + w * d) * dt; o[vk] = ((o[vk] || 0) - w * q) * e; o[k] = to + (d + q) * e; };
 /** Karakterin ışıklı kenarı: aynı iskeletle bir tık şişirilmiş arka yüz */
@@ -26,7 +25,7 @@ export async function createView(ctx, L, world) {
   const DAY = { A: ['#03318c', '#0b8df0', '#c4f4ff'], B: ['#7a0c56', '#ff2aa6', '#ffd6ee'] };
   const holo = (ch, r) => { const m = ch.material; if (me === 'A') { m.fragmentShader = m.fragmentShader.replace('float a=.46+', 'float a=.93+').replace('c2*smoothstep(.62,.98,f)*1.0', 'c2*smoothstep(.55,.95,f)*.45'); ['c0', 'c1', 'c2'].forEach((k, i) => m.uniforms[k].value.set(DAY[r][i])); } else m.fragmentShader = m.fragmentShader.replace('float a=.46+', 'float a=.66+'); m.uniforms.uVis = { value: 1 }; m.fragmentShader = m.fragmentShader.replace('uniform float uGlow;', 'uniform float uGlow,uVis;').replace('vec4(c*uGlow,a)', 'vec4(c*uGlow,a*uVis)'); };
   const depth = () => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), depI = depth(), depS = depth();
-  const make = (r, gh) => { const kind = KIND[ctx.players[r].avatar] || (r === 'A' ? 'boy' : 'girl'), ch = createChibi({ ...dress(r, ctx.players[r].avatar, kind), holo: gh ? r === 'A' ? 'cyan' : 'pink' : null, rim: HUE[r], rimPower: 1.5, lod: 1 }); ch.group.scale.setScalar(CS); ch.group.rotation.order = 'ZYX'; scene.add(ch.group); if (!gh) { ch.shell = shell(ch, C(me === 'A' ? DAY[r][1] : HUE[r]).multiplyScalar(me === 'A' ? 1.15 : 1.5), r === me ? .03 : .024); return ch; } holo(ch, r); ch.group.traverse(o => { if (o.isSkinnedMesh && o.material.colorWrite === false) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 }); }); return ch; };
+  const make = (r, gh) => { const ch = createChibi({ ...dress(r, ctx.players[r].avatar), holo: gh ? r === 'A' ? 'cyan' : 'pink' : null, rim: HUE[r], rimPower: 1.5, lod: 1 }); ch.group.scale.setScalar(CS); ch.group.rotation.order = 'ZYX'; scene.add(ch.group); if (!gh) { ch.shell = shell(ch, C(me === 'A' ? DAY[r][1] : HUE[r]).multiplyScalar(me === 'A' ? 1.15 : 1.5), r === me ? .03 : .024); return ch; } holo(ch, r); ch.group.traverse(o => { if (o.isSkinnedMesh && o.material.colorWrite === false) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 }); }); return ch; };
   const act = {}; for (const r of [me, you]) { const ch = make(r), g = glowSprite({ color: HUE[r], size: 1.9, opacity: .3 }), sh = blobShadow({ size: .85, opacity: r === me ? .5 : .32 }); scene.add(g, sh); act[r] = { ch, g, sh, p: new THREE.Vector3(), f: 1, a: 1, st: '', k: 1, sq: 0, sv: 0, up: 0, ln: 0, pv: 0, fv: 0, trail: 0, hold: 0, hL: new THREE.Vector3(), hR: new THREE.Vector3(), eye: new THREE.Vector3() }; }
   for (const r of [me, you]) act[r].ch.setLook(() => act[r].st === 'idle' && act[opp(r)].k > .5 && act[r].p.distanceToSquared(act[opp(r)].p) < 30 ? act[r].eye.copy(act[opp(r)].p).setY(act[opp(r)].p.y + 1).setZ(.5) : null);
   const ghosts = {}; if (L.echo || L.mirror.length) for (const r of [me, you]) { const list = []; if (L.echo) list.push('echo'); if (L.mirror.length) list.push('twin'); for (const k of list) { const ch = make(r, 1); ch.group.visible = false; ch.material.uniforms.uGlow.value = .6; ghosts[k + r] = { ch, k: 0, f: 1, a: 1, x: 0, r, kind: k, st: '' }; } }

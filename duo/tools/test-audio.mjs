@@ -2,7 +2,7 @@
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright'); const here = path.dirname(fileURLToPath(import.meta.url)), web = path.join(here, '../web');
 const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) process.exitCode = 1; };
-const port = 20000 + Math.floor(Math.random() * 30000), srv = spawn('node', [path.join(here, 'serve.mjs'), port], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => srv.stdout.once('data', r));
+const srv = spawn('node', [path.join(here, 'serve.mjs'), 0], { stdio: ['ignore', 'pipe', 'inherit'] }), port = await new Promise(r => srv.stdout.once('data', d => r(+/:(\d+)/.exec(d)[1])));
 const browser = await chromium.launch(); // otomatik çalma izni YOK: kilit gerçekten dokunuşla açılmalı
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errs = [];

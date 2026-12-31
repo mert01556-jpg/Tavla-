@@ -1,5 +1,7 @@
 # DUO: Kalpten Kalbe
 
+Sürüm **2.1.0** (Android sürüm kodu 5; `android/app/build.gradle`). İki telefonda da 2.1 kurulu olmalı: 2.0 ile oyunlar birlikte açılmaz, uygulama bunu söyler.
+
 İki telefonda, iki kişi için oyun koleksiyonu. Kapışmalar (Son Kat, tavla, okey, pişti, pis yedili, bilardo, mini golf, masa hokeyi, yarış…), takım oyunları (dedektif, boyutlar arası, ışık kuşları…) ve çift köşesi (telepati, sırlar defteri, ortak ada). Bütün görsel, ses ve sözlük paketin içindedir; internet yalnız iki telefonu buluşturmak için gerekir.
 
 ## Klasörler
@@ -13,7 +15,7 @@
 | `web/js/shared` | 3B kit, karakterler, atışma, sözlük |
 | `android/` | WebView kabuğu ve paketleme |
 | `tools/` | Denetim ve iki telefonlu testler; `tools/uretim/` görsel, ses ve sözlük üreticileri |
-| `docs/` | `GAME_API.md` oyun sözleşmesi, `SANAT.md` görsel dil, `KIT.md` ortak kitler, `BILDIRIM.md` bildirimler ve Firebase adımları, `oyunlar/*.md` oyun oyun ayrıntı |
+| `docs/` | `GAME_API.md` oyun sözleşmesi, `SANAT.md` görsel dil, `KIT.md` ortak kitler, `BILDIRIM.md` bildirimler ve Firebase adımları, `MAGAZA.md` Google Play öncesi yapılacaklar, `oyunlar/*.md` oyun oyun ayrıntı |
 
 ## Çalıştırma
 

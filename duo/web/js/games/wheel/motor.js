@@ -9,7 +9,7 @@ export const CARK = [{ t: 'buyuk', v: 3000 }, { t: 'puan', v: 200 }, { t: 'cal' 
 export const SEG = TAU / CARK.length, SESLI_FIYAT = 250, CEZA = 500, JOKER_EN = 2, HIZ_ADIM = 1.7, HAK = 3;
 export const KEHANET = { dusuk: { t: 'Düşük', d: '200–400', p: 150 }, yuksek: { t: 'Yüksek', d: '500 ve üstü', p: 200 }, surpriz: { t: 'Sürpriz', d: 'Özel dilim', p: 150 }, batak: { t: 'Batar', d: 'İflas ya da pas', p: 300 } };
 /** Çark durunca ikinci tahmin: söylenecek harf panoda çıkar mı */
-export const HARFTAH = { var: { t: 'Tutar', d: 'Harf panoda var', p: 50 }, yok: { t: 'Iskalar', d: 'Harf panoda yok', p: 200 } };
+export const HARFTAH = { var: { t: 'Tutar', d: 'Panoda var', p: 50 }, yok: { t: 'Iskalar', d: 'Panoda yok', p: 200 } };
 export const SERI_EN = 3;
 /** Üst üste tutan tahmin katlanır: ×1, ×2, ×3 */
 export const seriKat = (S, r) => Math.min(SERI_EN, 1 + S.seri[r]);

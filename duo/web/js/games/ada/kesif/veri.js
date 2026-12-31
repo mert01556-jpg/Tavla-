@@ -88,7 +88,7 @@ export const HIKAYE = [
   { gun: 2, yer: 'değirmen', x: 11.9, z: -12.4, ad: 'İlk ekmek', y: 'İlk ekmeğimiz taş gibiydi. Rıfat “çok güzel” dedi, üç dilim yedi.\nO gün anladım bu adada kalacağımızı.', im: 'Suna' },
   { gun: 4, yer: 'gölet kıyısı', x: -7.9, z: -10.2, ad: 'Küs taşı', y: 'Tartışınca ikimiz de bu taşa gelirdik.\nYer dar olduğundan barışmak zorunda kalırdık.', im: 'Suna' },
   { gun: 6, yer: 'orman', x: -33.6, z: -20.2, ad: 'Mantarların şarkısı', y: 'Mantarlara sırayla dokun: mavi, mor, turuncu, mor, mavi.\nBunu kimseye söyleme. Ona söyle.', im: 'Suna' },
-  { gun: 9, yer: 'şelale mağarası', x: .9, z: -24.6, ad: 'Duvardaki resim', y: 'Bir kış geceleri uzundu, duvara ikimizi çizdim.\nSuna’nın burnu olmadı, hâlâ konuşur.', im: 'Rıfat' },
+  { gun: 9, yer: 'şelale mağarası', x: .9, z: -24.6, ad: 'Duvardaki resim', y: 'O kış geceler uzundu, duvara ikimizi çizdim.\nSuna’nın burnu olmadı, hâlâ konuşur.', im: 'Rıfat' },
   { gun: 12, yer: 'gün batımı bankı', x: -50.2, z: -3.4, ad: 'Kırk yıl', y: 'Kırk yıl aynı banktan aynı güneşe baktık.\nHiçbiri ötekine benzemedi.', im: 'Rıfat' },
   { gun: 16, yer: 'fenerin tepesi', x: 47.6, z: -7.6, ad: 'Işığı size bırakıyoruz', y: 'Artık karşı kıyıda torunlara bakıyoruz.\nGece fenere çıkıp ışığı sallarsanız görürüz.\nAda sizin. Birbirinize iyi bakın.', im: 'Suna ve Rıfat' },
 ];
@@ -106,7 +106,7 @@ export const ADIM = [
   { id: 'mektup', ik: 'zarf', ad: 'Posta kutusunu aç', d: 'Sana bir mektup var', x: -9.6, z: 9.4 },
   { id: 'ev', ik: 'cekic', ad: 'Kulübenizi kurun', d: 'Çekiçler evin önünde', x: -11.7, z: 5.2 },
   { id: 'dost', ik: 'pati', ad: 'Köpekle tanış', d: 'Evin önünde seni bekliyor', x: -9.4, z: 6.6 },
-  { id: 'tarla', ik: 'filiz', ad: 'İlk tohumu ek', d: 'Tarla evin güneyinde', x: -5, z: 16.6 },
+  { id: 'tarla', ik: 'filiz', ad: 'İlk tohumu ek', d: 'Evin aşağısındaki çitli toprak', x: -6.7, z: 18.4 },
   { id: 'balik', ik: 'olta', ad: 'İlk balığını tut', d: 'İskelenin ucunda olta hazır', x: 29.5, z: 24.3 },
   { id: 'ates', ik: 'ates', ad: 'Ateşin başına otur', d: 'Marşmelovlar hazır', x: 9.6, z: 29.6 },
   { id: 'foto', ik: 'kamera', ad: 'Bir fotoğraf çek', d: 'Kalp düğmesi → Fotoğraf', x: 0, z: 0 },

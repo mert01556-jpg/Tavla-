@@ -48,7 +48,7 @@ export default {
 | `me`, `partner`, `players.A/B` | `{name, avatar, hue:'cyan'|'pink'}`. İsimleri asla sabit yazma. A daima camgöbeği, B daima pembe. `ctx.ek('in')` → “Elif’in” (in,i,e,le,de,den); `ek(ad,tur)` util.js |
 | `level`, `params`, `seed`, `rng(salt)` | iki telefonda aynı → bölümleri deterministik üret |
 | `time()` | **ortak oyun saati** (sn, iki telefonda <30 ms fark; duraklatmada durur; kopma sonrası birkaç sn geri sarabilir) |
-| `now()` | ortak duvar saati (ms) |
+| `now()` | ortak duvar saati (ms). Hiç geri gitmez; telefon uyuyup uyanınca uyuduğu süre kendiliğinden eklenir (`core/util.js mono`). Uzun uykudan sonra oyun duraklar ve oyun saati uykuyu saymaz. Doğrudan `performance.now()` ile ortak süre hesaplama: Android uykuda onu durdurur |
 | `running` | oyun akıyor mu |
 | `loop((dt,time)=>…, {always})` | RAF; yalnız oyun akarken (always: duraklatmada da; sonuç ekranı oturunca, bitişten 1,6 sn sonra, o da durur) |
 | `after(ms,fn)`, `every(ms,fn)` | duraklatmaya uyan zamanlayıcı; iptal fonksiyonu döner. Sayfa takılsa da gerçek süreyle ilerler (tek seferde en çok 3 sn), geç kalanlar vadesi sırasıyla çalışır |
@@ -109,6 +109,8 @@ await shot(A, '/…/a.png'); /* … */ await D.close();
 | `node tools/denetle.mjs [--ayrinti]` | Tarayıcısız denetim (birkaç saniye): modüller ve dışa verilen adlar, her varlık yolu birebir, bütün oyunların görsel/anlatım/müziği, JSON, dış adres, Chromium 113, başvurusuz dosyalar. **Her değişiklikten sonra çalıştır.** |
 | `node tools/test-oyunlar.mjs <oyun[:tür]> [--resim klasör]` | Oyunu iki telefonda doğal sonucuna kadar oynatır; kopma, yeniden açılma, sonuç eşitliği, rövanş, çıkış. Türler: `--liste` |
 | `node tools/olc.mjs <oyun[:tür],…> [--sure sn] [--profil] [--kaynak klasör]` | Akıcılık ölçümü: kare başına iş, uzun işler, çöp, çizim çağrısı, üçgen, oyun sırasında derlenen program. `--kaynak` ile eski sürüm aynı koşulda ölçülür |
+| `node tools/sizinti.mjs <oyun[:tür],…> [--kez n] [--yigin dosya]` | Bellek sızıntısı: aynı sayfada oyuna art arda girip çıkar; ziyaret başına kalan yığın, DOM düğümü, dinleyici, WebGL bağlamı ve sayaç. Düğüm, dinleyici, bağlam ve sayaç artışı 0 olmalı |
+| `node tools/test-uyku.mjs` | Telefon oyun sırasında ya da menüde uyuyunca ortak saat, oyun saati ve devam |
 | `node tools/test-yatay.mjs [oyun] [1,2,3]` | Yan ekran kabuğu: dönüş, tercih, kopma, uygulamanın kapanması, davet; örtüsüz yarım kare arar |
 | `node tools/test-kullanici.mjs [klasör]` | İlk açılıştan başlayan gerçek kullanıcı yolu, gerçek eşleşme sunucusuyla |
 | `node tools/test-defter.mjs [resim klasörü]` | Kişiye özel defterler: üç telefon, yabancı, yeni telefon, yedek ve 2.0 kaydı; hiçbir kişinin verisi öbürüne geçmemeli |

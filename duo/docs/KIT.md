@@ -64,7 +64,7 @@ bond.pulse();                  // aynı anda dokunuş: iki uçtan ortaya nabız
 **Parçacık:** `P.emit({pos, count, color|colors, speed:[1,3], size:[.08,.2], life:[.5,1], gravity, drag, dir, spread, spin})`, `P.success(pos, güç)`. Tür: `createParticles(stage,{map})`, map: `glow dot spark star heart smoke ring petal leaf streak note`. `dust()` ortam zerresi; karla/yaprakla: `dust(stage,{map:'petal', additive:false, intensity:1, spin:1, blink:0, drift:[.2,-.3,0]})`.
 **İz:** `const t = createTrail(stage,{color,width}); t.push(pos)` (ışınlanınca `t.reset(pos)`).
 **Gök:** `sun:{dir,color,size,glow,power}`, `clouds:{amount,color,shade,speed,height}`, `aurora`; canlı: `sky.set({stops, sun, aurora})`.
-**Yükleyiciler:** `loadGLTF` / `loadTexture` önbelleklidir; oyuna özel olanlar dispose'da bırakılır, `assets/shared/` kalır.
+**Yükleyiciler:** `loadGLTF` / `loadTexture` önbelleklidir; oyuna özel olanlar dispose'da bırakılır, `assets/shared/` kalır. Önbellekte kalan doku, geometri ve malzemeler kapanan sahneyi tutmaz: three'nin taktığı 'dispose' dinleyicilerini `shared/bag.js` söker. Kendi `WebGLRenderer`'ını açan kod da `const birak = bagla(renderer)` alıp kapatırken çağırmalı.
 
 ## chibi.js
 
@@ -72,7 +72,7 @@ bond.pulse();                  // aynı anda dokunuş: iki uçtan ortaya nabız
 import { loadChibi, createChibi, pair } from '../../shared/chibi.js';
 import { lookFor } from '../../shared/looks.js';
 await loadChibi();                                     // ≈ 0,9 MB, bir kez
-const can = createChibi(lookFor('boy', 'gezgin'));     // çiftin seçtiği görünümü adadan okuyorsan onu ver
+const can = createChibi(lookOf(store, rol, avatar));     // shared/items.js: çiftin mağazada seçtiği görünüm; hiç giyinmemişse kapüşon (tür verilmeyen lookFor da öyle)
 scene.add(can.group); can.group.position.set(-1, 0, 0);
 can.play('walk', { speed: .8 });                       // hız birim/sn → ayak kaymaz; can.setSpeed(v) ile canlı
 can.setLook(elif.group.position);                      // baş + göz takip eder (Vector3 | Object3D | fonksiyon | null)

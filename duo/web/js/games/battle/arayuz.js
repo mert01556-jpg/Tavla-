@@ -1,5 +1,5 @@
 // Köprü üstü: sıra göstergesi, filo siluetleri, silah rafı, ateş düğmesi, ipuçları. Yalnız DOM; kararları index.js verir.
-import { h } from '../../core/util.js';
+import { h, sigdir } from '../../core/util.js';
 import { icon } from '../../core/ui.js';
 import { audio } from '../../core/audio.js';
 import { haptic } from '../../core/native.js';
@@ -31,13 +31,13 @@ export function arayuzKur(root, { ben, o, A, renk, olay }) {
   const U = {
     ust, alt, diz, ates, ipucuEl: ipucu,
     kip(k) { root.dataset.kip = k; }, // dizilis | savas | son
-    sira(metin, kucuk, kim, vur) { siraB.textContent = metin; siraK.textContent = kucuk || ''; sira.dataset.kim = kim; if (vur) sar(sira, 'vur'); },
+    sira(metin, kucuk, kim, vur) { if (siraB.textContent !== metin) { siraB.textContent = metin; siraB.style.fontSize = ''; if (siraB.scrollWidth > siraB.clientWidth) sigdir(18, 12, 1, p => { siraB.style.fontSize = p + 'px'; }, () => siraB.scrollWidth <= siraB.clientWidth); } siraK.textContent = kucuk || ''; sira.dataset.kim = kim; if (vur) sar(sira, 'vur'); },
     sure(k, kritik) { halka.style.setProperty('--k', Math.max(0, Math.min(1, k)).toFixed(3)); sira.classList.toggle('kri', !!kritik); },
     /** Üstteki filo şeridi: hangi deniz, hangi gemiler battı (ve benimkilerden yaralılar) */
     filo(s, ad, bat, yara) { fKap.dataset.s = s; fAd.textContent = ad; const el = s ? fB : fO; [...el.children].forEach((x, i) => { const b = bat.includes(i); if (b && !x.classList.contains('bat') && son.filo) sar(x, 'yeni'); x.classList.toggle('bat', b); x.style.setProperty('--y', yara?.[i] ?? 0); }); son.filo = 1; },
     enerji(n, secili, acik, sisYok) { if (!A.silah) return; pil.querySelectorAll('div i').forEach((x, i) => x.classList.toggle('on', i < n)); pil.lastChild.textContent = n; if (son.en != null && n > son.en) sar(pil, 'art'); son.en = n; for (const b of raf.children) { const k = b.dataset.k, y = SILAH[k].en <= n && !(k === 'sis' && sisYok), y0 = b.classList.contains('var'); b.classList.toggle('var', y); if (y && !y0 && acik) sar(b, 'parla'); b.classList.toggle('sec', secili === k); b.disabled = !acik; b.setAttribute('aria-pressed', secili === k); } },
     /** Ateş düğmesi. durum: 'hazir' | 'sec' | 'bekle' */
-    dugme(durum, w, ust2, alt2) { ates.dataset.d = durum; ates.disabled = durum !== 'hazir'; ates.dataset.w = w; if (son.w !== w) { ates.firstChild.innerHTML = SIMGE[w] || SIMGE.top; son.w = w; } atB.textContent = ust2 || EYLEM[w]; atK.textContent = alt2 || ''; },
+    dugme(durum, w, ust2, alt2) { ates.dataset.d = durum; ates.disabled = durum !== 'hazir'; ates.dataset.w = w; if (son.w !== w) { ates.firstChild.innerHTML = SIMGE[w] || SIMGE.top; son.w = w; } const u = ust2 || EYLEM[w]; if (atB.textContent !== u) { atB.textContent = u; atB.style.fontSize = u.length > 17 ? '17px' : ''; } atK.textContent = alt2 || ''; },
     goz(simge, yazi2) { if (son.goz === simge + yazi2) return; son.goz = simge + yazi2; goz.replaceChildren(icon(simge, 22), h('small', yazi2)); goz.setAttribute('aria-label', yazi2); },
     /** Tahtanın altında kısa bilgi (radar/sonar sonucu, partnerin hamlesi) */
     yaz(metin, { ton = '', ms = 2200 } = {}) { clearTimeout(ytm); yazi.textContent = metin; yazi.dataset.ton = ton; sar(yazi, 'on'); ytm = setTimeout(() => yazi.classList.remove('on'), ms); },

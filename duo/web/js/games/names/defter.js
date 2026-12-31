@@ -9,6 +9,7 @@ import { GOREV, T, DUR, karsi, harfSay, ilkHarf, zincirHarf, yasakVar } from './
 import { KAT } from './kat.js';
 import { kIkon } from './ikon.js';
 import { ses } from './ses.js';
+import { ilkAd } from '../../shared/ad.js';
 
 const G = new URL('../../../assets/games/names/', import.meta.url).href;
 
@@ -18,7 +19,7 @@ export function createDefter(ctx, S, { at, fx, ipucu }) {
 
   // ---------- parçalar ----------
   const harf = h('b.nm-hr'), sure = h('b.nm-sn'), sureB = h('i.nm-sb', h('i')), gorev = h('span.nm-gr'), ust = h('div.nm-ust', h('div.nm-ro', harf), h('div.nm-sa', h('div', icon('timer', 19), sure), sureB, gorev));
-  const cub = K.map((k, i) => h('i', { style: { '--k': KAT[k].renk } }, h('u'), kIkon(k, 14))), oAd = h('b', P[o].name), oDu = h('span'), oAv = avatar(P[o], 44), es = h('div.nm-es.' + o, oAv, h('div.nm-ey', h('div', oAd, oDu), h('div.nm-cb', cub)));
+  const cub = K.map((k, i) => h('i', { style: { '--k': KAT[k].renk } }, h('u'), kIkon(k, 14))), oAd = h('b', ilkAd(P[o].name)), oDu = h('span'), oAv = avatar(P[o], 44), es = h('div.nm-es.' + o, oAv, h('div.nm-ey', h('div', oAd, oDu), h('div.nm-cb', cub)));
   const sat = K.map((k, i) => { const c = h('span.nm-ce'), e = h('button.nm-st', { style: { '--k': KAT[k].renk }, 'aria-label': KAT[k].ad }, h('i.nm-fs'), kIkon(k, 19), h('small', KAT[k].ad), c, h('em')); e.c = c; e.m = e.lastChild; return e; }), sayfa = h('div.nm-sy', h('i.nm-tel'), h('div.nm-sl', sat));
   const giris = h('input', { type: 'text', maxLength: 26, autocomplete: 'off', autocapitalize: 'words', spellcheck: false, enterKeyHint: 'next', inputMode: 'text', 'aria-label': 'Cevap' }); giris.setAttribute('autocorrect', 'off');
   const etiket = h('label.nm-et'), jk = h('button.nm-jk', { 'aria-label': 'Joker kullan' }, icon('star', 21)), ileri = h('button.nm-ile', { 'aria-label': 'Sıradaki sütun' }, icon('arrow-right', 25), h('b', 'DUR!')), serit = h('form.nm-sr', { autocomplete: 'off' }, etiket, giris, jk, ileri), uyari = h('div.nm-uy');

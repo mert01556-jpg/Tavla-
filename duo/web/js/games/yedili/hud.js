@@ -1,6 +1,7 @@
 // Pis Yedili arayüzü: levhalar, ceza rozeti, çek/pas/tek/rövanş düğmeleri, renk seçimi, amaç kartı, el sonu. Yalnız DOM; kural ve 3B bilmez.
 import { h, fmt } from '../../core/util.js';
 import { icon, avatar } from '../../core/ui.js';
+import { adSig } from '../../shared/adsig.js';
 import { SEMBOL, TAK, takim, sayi, deger } from './motor.js';
 
 export const TAKIM = ['M12 2C9 7 3 10 3 15a4.4 4.4 0 0 0 7.600 3L9.500 22h5l-1.100-4A4.400 4.400 0 0 0 21 15c0-5-6-8-9-13z', 'M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7-10 13z', 'M12 2a4.500 4.500 0 0 1 4 6.600A4.600 4.600 0 1 1 13.500 16l1.200 6H9.300l1.200-6A4.600 4.600 0 1 1 8 8.600 4.500 4.500 0 0 1 12 2z', 'M12 1.500 20 12l-8 10.500L4 12z'];
@@ -12,7 +13,7 @@ const R = 21, CEV = 2 * Math.PI * R;
 
 export function createHud(ctx, { K, on }) {
   const kok = h('div.yd-hud'), ben = ctx.role, o = ctx.partnerRole; ctx.root.append(kok);
-  const kisi = r => { const p = ctx.players[r], hal = h('span.yd-av', { html: `<svg viewBox="0 0 48 48"><circle class="z" cx="24" cy="24" r="${R}"/><circle class="s" cx="24" cy="24" r="${R}" stroke-dasharray="${CEV}" stroke-dashoffset="0"/></svg>` }, avatar(p, 38)), n = h('strong', '0'), pu = h('small'), el = h('div.yd-pl', { class: `${r} ${r === ben ? 'ben' : 'o'}` }, hal, h('div', r !== ben && h('b', p.name), h('span', n, h('em', 'kart')), pu)); return { el, hal, n, pu, halka: hal.querySelector('.s'), son: 0 }; };
+  const kisi = r => { const p = ctx.players[r], hal = h('span.yd-av', { html: `<svg viewBox="0 0 48 48"><circle class="z" cx="24" cy="24" r="${R}"/><circle class="s" cx="24" cy="24" r="${R}" stroke-dasharray="${CEV}" stroke-dashoffset="0"/></svg>` }, avatar(p, 38)), n = h('strong', '0'), pu = h('small'), el = h('div.yd-pl', { class: `${r} ${r === ben ? 'ben' : 'o'}` }, hal, h('div', r !== ben && adSig(h('b'), p.name, 77), h('span', n, h('em', 'kart')), pu)); return { el, hal, n, pu, halka: hal.querySelector('.s'), son: 0 }; };
   const L = { [o]: kisi(o), [ben]: kisi(ben) }, dug = (c, f) => h('button', { class: 'yd-b ' + c, onclick: f }), ipucu = h('div.yd-ip', { role: 'status' }), rozet = h('div.yd-cz', h('i', h('b'))), kenar = h('div.yd-kn'), amac = h('div.yd-am'), parmak = h('div.yd-pr', { html: '<svg viewBox="0 0 48 60"><path d="M17 27V9a5 5 0 0 1 10 0v15l11 3c4 1 6 4 5 8l-3 14c-1 5-4 8-9 8h-7c-4 0-7-2-9-5L6 40c-2-3 1-7 5-6l6 4z" fill="#fff" stroke="#1b1745" stroke-width="2.6" stroke-linejoin="round"/></svg>' });
   const bCek = dug('cek', () => on.cek()), bTek = dug('tek', () => on.tek()), bRov = dug('rov', () => on.rovans()), bDiz = h('button.yd-dz', { 'aria-label': 'Eli diz', onclick: () => on.diz() }, 'Diz'), bYaka = dug('yaka', () => on.yaka()), bBuyuk = dug('buyuk', () => on.tek()), kuyruk = h('div.yd-bn', L[ben].el, bDiz, bTek, bRov, bCek);
   bTek.append('TEK!'); bBuyuk.append(h('b', 'TEK!'), h('small', 'Çabuk söyle!')); bYaka.append(h('b', 'Yakaladım!'), h('small', '“Tek” demedi')); bRov.append(icon('swords', 18), h('span', 'Rövanş')); for (const b of [bCek, bTek, bRov, bDiz, bYaka, bBuyuk]) b.hidden = true;

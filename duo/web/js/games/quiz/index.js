@@ -6,6 +6,7 @@ import { haptic } from '../../core/native.js';
 import { local } from '../../core/store.js';
 import { session } from '../../core/session.js';
 import { createFx } from '../../shared/fx.js';
+import { ilkAd } from '../../shared/ad.js';
 import { createAtisma } from '../../shared/atisma.js';
 import { createSahne, RENK } from './sahne.js';
 import { createKart } from './kart.js';
@@ -170,7 +171,7 @@ function create(ctx) {
     if (E.faz === 'giris' && s >= (z.giris ?? .55)) faz('metin'); if (E.faz === 'metin' && s >= z.ac) faz('cevap');
     if (E.faz === 'cevap') { const a_ = E.a, t = s - z.ac, k = clamp(1 - t / z.sure), kal = Math.max(0, z.sure - t); sahne.sayac(k, kal, { buz: kart.donuk }); kart.sure(k); const ts = Math.ceil(kal); if (ts !== acilS && ts > 0) { acilS = ts; if (a_.t !== 'kat') nabiz(1 - kal / z.sure); if (ts <= 4) { audio.sfx('tick', { vol: .8, pitch: 1.35 - ts * .08 }); if (!kart.kilitli) { haptic(10); kart.acil(true); } } }
       if (t >= z.sure) sureDoldu(); saldiriBak(); const pc = oku(`${o_}.c/${n}`), bc = kart.kilitli; if (pc && E.pk !== n) { E.pk = n; if (pc.i != null) { sahne.kilit(o_, true); sahne.isilda(o_); sahne.hal(o_, 'goster', 1.2); audio.sfx('key', { vol: .55, pitch: .8 }); } jokerDurum(); }
-      kart.durum(bc && !pc ? P[o_].name + ' düşünüyor' : !bc && pc && pc.i != null ? P[o_].name + ' kilitledi' : bc && pc ? 'Cevaplar geliyor' : E.a.t === 'soru' ? `${E.a.no}/${toplamSoru(ay)}` : ''); }
+      kart.durum(bc && !pc ? ilkAd(P[o_].name) + ' düşünüyor' : !bc && pc && pc.i != null ? ilkAd(P[o_].name) + ' kilitledi' : bc && pc ? 'Cevaplar geliyor' : E.a.t === 'soru' ? `${E.a.no}/${toplamSoru(ay)}` : ''); }
   }
   ctx.onState('goz', m => { if (m && m.n === E.n && E.faz === 'cevap') kart.goz(m.v); });
   ctx.shared.on((k, v) => { if (k === o_ + '.g' && v === E.n && E.faz === 'sonuc') kart.gectiCiz(o_); if (typeof k === 'string' && k.includes('.j/')) jokerDurum(); });

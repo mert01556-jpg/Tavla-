@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { bagla } from './bag.js';
 import { local } from '../core/store.js';
 import { clamp, damp } from '../core/util.js';
 
@@ -88,6 +89,8 @@ export function guvenliPow(src) {
     if (d || v < 0) return src; const a = guvenliPow(src.slice(re.lastIndex, v)).trim(), b = guvenliPow(src.slice(v + 1, p - 1)).trim(); out += src.slice(i, m.index) + (/^2\.0*$/.test(b) ? `((${a})*(${a}))` : `pow(max(${a},0.),${b})`); i = p;
   } return out + src.slice(i);
 }
+/** Ayrı işlev: kapanışı sahneyi görmesin, yoksa kart bağlamı bütün sahneyi bellekte tutar */
+function gucluPow(gl) { const ss = gl.shaderSource; gl.shaderSource = function (sh, src) { return ss.call(this, sh, guvenliPow(src)); }; }
 
 // ───────────────────────── Son işlem (bloom + ton eşleme) ─────────────────────────
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -154,7 +157,7 @@ class Pipeline {
 export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov = 42, hfov = 0, exposure = 1, tone = 'soft', alpha = false, maxDpr = 2, near = .1, far = 200, vignette, saturation, contrast, background, className = '' } = {}) {
   const root = ctx.root || ctx, canvas = document.createElement('canvas'); canvas.className = 'gfx ' + className; Object.assign(canvas.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }); root.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha, premultipliedAlpha: true, stencil: false, depth: false, powerPreference: 'high-performance' });
-  { const gl = renderer.getContext(), ss = gl.shaderSource; gl.shaderSource = (sh, src) => ss.call(gl, sh, guvenliPow(src)); }
+  gucluPow(renderer.getContext()); const birak = bagla(renderer);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // sRGB dönüşümü son geçişte
   renderer.toneMappingExposure = exposure; renderer.setClearColor(0x000000, alpha ? 0 : 1); renderer.debug.checkShaderErrors = !!globalThis.__duo?.dev || location.search.includes('dev');
   const scene = new THREE.Scene(); if (background) scene.background = col(background);
@@ -229,7 +232,7 @@ export function createStage(ctx, { bloom = .55, threshold, shadows = true, fov =
     /** Shader'ları önceden derle, dokuları ve geometrileri karta yükle: sonradan görünecek (visible=false) nesneler de hazır olur. preload sonunda çağır; oyun içinde ilk kez çizilen şey takılmaz. {hepsi:false}: yalnız derle. */ async warm({ hepsi = true } = {}) { resize(); const tm = renderer.toneMapping; try { const mats = renderer.compile(scene, camera); // compileAsync'in aynısı; ama derleme sürerken oyundan çıkılırsa hata vermeden biter
         await new Promise(res => { const bak = () => { if (dead) return res(); for (const m of mats) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } mats.size ? setTimeout(bak, 10) : res(); }; setTimeout(bak, 10); }); } catch {} if (dead) return; renderer.toneMapping = tm; if (hepsi) await isit(); if (!dead) stage.render(0); },
     dispose() {
-      if (dead) return; dead = true; quality.stop(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); removeEventListener('resize', resize); ro?.disconnect(); offQ(); subs.forEach(f => f()); ticks.clear(); sizes.clear(); labels.clear(); restores.clear(); rig = null; disposeTree(scene); comp.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); purge();
+      if (dead) return; dead = true; quality.stop(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); removeEventListener('resize', resize); ro?.disconnect(); offQ(); subs.forEach(f => f()); ticks.clear(); sizes.clear(); labels.clear(); restores.clear(); rig = null; disposeTree(scene); comp.dispose(); renderer.dispose(); renderer.forceContextLoss(); birak(); delete renderer.getContext().shaderSource; canvas.remove(); purge();
     },
   };
   const onLost = e => { e.preventDefault(); lost = true; }, onBack = () => { lost = false; comp.key = ''; resize(true); for (const f of restores) f(); renderer.shadowMap.needsUpdate = true; stage.render(0); };

@@ -7,6 +7,7 @@ import { lookOf } from '../../shared/items.js';
 import { lookFor } from '../../shared/looks.js';
 import { store } from '../../core/store.js';
 import { avatar } from '../../core/ui.js';
+import { adOturt } from '../../shared/ad.js';
 
 const V = new URL('../../../assets/games/quiz/', import.meta.url).href;
 const CAMZ = 3.25, UZAK = 14, DH = 15.42, VH = 10.4, UFUK = .200 - (CAMZ - 2.22) / VH, EN = 960 / 1520; // DH: halkanın derinliği, VH: orada kadraj yüksekliği
@@ -21,6 +22,7 @@ export function createSahne(ctx, root) {
   el.bg = h('div.qz-bg', { style: { backgroundImage: `url(${V}sahne.webp)` } }); el.can = h('div.qz-3d'); el.isik = h('div.qz-isiklar', h('i.a'), h('i.b'));
   const kursu = r => { const p = h('div.qz-kursu', { class: r }, h('img', { src: V + `kursu-${r.toLowerCase()}.webp`, alt: '', draggable: false })), puan = h('b.qz-puan', '0'), seri = h('span.qz-seri'), kil = h('span.qz-kil'), ad = h('div.qz-ad', { class: r }, avatar(ctx.players[r], 24), h('span', ctx.players[r].name)); return { p, puan, seri, kil, ad, v: 0, hedef: 0 }; };
   const K = { A: kursu('A'), B: kursu('B') };
+  adOturt(ctx, ['A', 'B'].map(r => ({ el: K[r].ad.lastChild, ad: ctx.players[r].name })), 15);
   const halka = document.createElement('canvas'); halka.className = 'qz-halka'; const sayi = h('div.qz-sayi', { 'aria-hidden': 'true' });
   root.append(el.bg, el.isik, halka, el.can, K.A.p, K.B.p, K.A.puan, K.B.puan, K.A.ad, K.B.ad, K.A.seri, K.B.seri, K.A.kil, K.B.kil, sayi);
 
@@ -28,8 +30,8 @@ export function createSahne(ctx, root) {
   const stage = createStage({ root: el.can, onCleanup: ctx.onCleanup }, { alpha: true, bloom: .5, shadows: false, near: 1, far: 60 }), { scene, camera } = stage, HC = .46; // HC: 3B tuvalin resim yüksekliğine oranı
   camera.position.set(0, CAMZ, UZAK); camera.rotation.set(0, 0, 0);
   camera.updateProjectionMatrix = function () { const n = this.near, k = n / DH, w = (S.W || 390) / (S.Hi || 844) * VH / 2; this.projectionMatrix.makePerspective(-w * k, w * k, UFUK * VH * k, -(HC - UFUK) * VH * k, n, this.far); this.projectionMatrixInverse.copy(this.projectionMatrix).invert(); };
-  scene.add(new THREE.HemisphereLight('#a9a0ff', '#2b1450', 1.5)); stage.sun({ pos: [0, 5, 8], color: '#fff1e0', intensity: 1.9, shadow: false }); stage.env({ top: '#3a2a9a', mid: '#8a4ac0', bottom: '#120a30', intensity: .9 });
-  const L = { A: new THREE.PointLight('#6fdcf5', 14, 6, 1.6), B: new THREE.PointLight('#ff6fb0', 14, 6, 1.6) }; L.A.position.set(-2.7, 2.6, .9); L.B.position.set(2.7, 2.6, .9); scene.add(L.A, L.B);
+  scene.add(new THREE.HemisphereLight('#a9a0ff', '#2b1450', 1.5)); stage.sun({ pos: [0, 5, 8], color: '#ffe9d2', intensity: 1.7, shadow: false }); stage.env({ top: '#3a2a9a', mid: '#8a4ac0', bottom: '#120a30', intensity: .9 });
+  const L = { A: new THREE.PointLight('#6fdcf5', 6.5, 6, 1.6), B: new THREE.PointLight('#ff6fb0', 6.5, 6, 1.6) }; L.A.position.set(-2.7, 2.6, .9); L.B.position.set(2.7, 2.6, .9); scene.add(L.A, L.B);
   // soru kristali: çok yüzlü mücevher + içinde soru işareti
   const kris = new THREE.Group(); kris.position.set(0, 2.02, -.35); scene.add(kris);
   const gg = new THREE.IcosahedronGeometry(.56, 0).toNonIndexed(); gg.scale(.92, 1.18, .92); gg.computeVertexNormals(); const camMat = new THREE.MeshPhysicalMaterial({ color: '#9a6bff', roughness: .08, metalness: .1, transparent: true, opacity: .55, emissive: '#5a28d0', emissiveIntensity: .7, clearcoat: 1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }), cam = new THREE.Mesh(gg, camMat); kris.add(cam);
@@ -41,7 +43,7 @@ export function createSahne(ctx, root) {
   const chi = {}; let olu = false;
   async function kisiler() {
     const tur = r => KIND[ctx.players[r].avatar] || (r === 'A' ? 'boy' : 'girl'), kd = { A: tur('A'), B: tur('B') }; await loadChibi([...new Set(Object.values(kd))]); if (olu) return;
-    for (const r of 'AB') { const s = r === 'A' ? -1 : 1; let l; try { l = store.get('isl/look/' + r) ? lookOf(store, r, ctx.players[r].avatar) : lookFor(kd[r], r === 'A' ? 'gezgin' : 'lila'); if (!l) throw 0; } catch { l = lookFor(kd[r]); } const c = createChibi({ ...l, rim: RENK[r], rimPower: 1 }); c.group.position.set(s * 1.55, .80, .28); c.group.rotation.y = -s * .30; c.group.scale.setScalar(1.12); scene.add(c.group); chi[r] = { c, t: 0, kal: 'bos', s }; }
+    for (const r of 'AB') { const s = r === 'A' ? -1 : 1; let l; try { l = lookOf(store, r, ctx.players[r].avatar); } catch { l = lookFor(kd[r]); } const c = createChibi({ ...l, rim: RENK[r], rimPower: 1 }); c.group.position.set(s * 1.55, .80, .28); c.group.rotation.y = -s * .30; c.group.scale.setScalar(1.12); scene.add(c.group); chi[r] = { c, t: 0, kal: 'bos', s }; }
   }
   /** Tepki: sn kadar sürer, sonra kalıcı duruşa döner. sn yoksa kalıcı duruş */
   function hal(r, ad, sn = 0) { const c = chi[r]; if (!c) return; if (!sn) { if (c.kal === ad && c.t <= 0) return; c.kal = ad; if (c.t > 0) return; } c.t = sn; const [a, e] = HAL[ad]; c.c.play(a, a === 'jump' ? { height: .3 } : a === 'point' ? { dir: [-c.s * .8, .3, .4], arm: r === 'A' ? 'R' : 'L' } : {}); c.c.setEmotion(e, sn); }

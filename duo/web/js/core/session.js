@@ -3,13 +3,13 @@
 //  1) Karşıdaki telefonun kimliği (hi.device) defterin kişisiyle uyuşmadan hiçbir şey gönderilmez ve kabul edilmez; o ana dek online=false. Uymuyorsa 'yabanci' olayı gelir, kabul(true|false) beklenir.
 //  2) Defter değişirken önce bağlantı kapanır, sonra kayıt değişir (gec). Beklemeli bir işten dönen kod eski bağlantıya (l) bakar, this.link'e değil.
 // Eşleşme (kodla): hi ↔ hi → her telefon kendi defterini seçer (tanıdık cihazsa kendiliğinden, değilse 'kim' olayıyla sorulur) → kd ↔ kd {yan, sen} → pair {secret, yan} → pair-ok → kalıcı oda.
-import { Emitter, uid, hash, sleep } from './util.js';
+import { Emitter, uid, hash, sleep, mono } from './util.js';
 import { local, store, blobs, defterler } from './store.js';
 import { Link } from './net/link.js';
 import { appVersion } from './native.js';
 
-// Birlikte oynanabilirlik sürümü. İki telefonda aynı değilse oyunlar açılmaz, “ikiniz de güncelleyin” denir (surum.js). 1 = uygulama 1.x; oyunların ortak verisi uyumsuz değişince artır.
-export const PROTO = 2;
+// Birlikte oynanabilirlik sürümü. İki telefonda aynı değilse oyunlar açılmaz, “ikiniz de güncelleyin” denir (surum.js). 1 = uygulama 1.x, 2 = 2.0.x, 3 = 2.1 (yeni ada ve beş yeni oyun, 2.0 bunları tanımaz); oyunların ortak verisi uyumsuz değişince artır.
+export const PROTO = 3;
 /** Tanışma bitmeden geçebilen iletiler */
 const TANISMA = new Set(['hi', 'kd', 'pair', 'pair-ok']), TERS = { A: 'B', B: 'A' }, metin = (v, n = 40) => typeof v === 'string' ? v.slice(0, n) : '';
 /** Partnerin isteyebileceği/gönderebileceği büyük veri adı: yarım oyun kaydı ve taslaklar dışarı çıkmaz */
@@ -26,7 +26,7 @@ class Session extends Emitter {
   get side() { return !this._bt && this.link?.side || local.get('pair')?.side || 'A'; }
   get isHost() { return this.side === 'A'; }
   /** Oyunlarda A ve B oyuncusunun profili */
-  now() { return this.link ? this.link.now() : performance.timeOrigin + performance.now(); }
+  now() { return this.link ? this.link.now() : mono(); }
   get rtt() { return this.link?.rtt || 0; }
   /** Partnerin sürümü benimkinden eski (<0), aynı (0), yeni (>0). Çevrimdışıyken ya da henüz bilinmiyorken 0 */
   get surumFarki() { return this.online && this.peerProto ? this.peerProto - PROTO : 0; }

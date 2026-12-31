@@ -4,7 +4,7 @@ def ks = System.getenv('DUO_KEYSTORE')
 android {
     namespace 'com.duo.kalptenkalbe'
     compileSdk 36
-    defaultConfig { applicationId 'com.duo.kalptenkalbe'; minSdk 26; targetSdk 35; versionCode 4; versionName '2.1.0-deneme' }
+    defaultConfig { applicationId 'com.duo.kalptenkalbe'; minSdk 26; targetSdk 35; versionCode 5; versionName '2.1.0' }
     sourceSets { main { assets.srcDirs = ['build/web'] } }
     androidResources { noCompress += ['mp3', 'ogg', 'webp', 'png', 'jpg', 'glb', 'woff2', 'wasm']; ignoreAssetsPattern '!.git:!*.md:!_test' }
     signingConfigs { if (ks) { duo { storeFile file(ks); storePassword System.getenv('DUO_KEYPASS'); keyAlias 'duo'; keyPassword System.getenv('DUO_KEYPASS'); enableV1Signing true; enableV2Signing true; enableV3Signing true } } }

@@ -17,6 +17,7 @@ import { faceTextures, EYES, MOUTHS, FACE } from './chibi-face.js';
 import { CH, POSES, N as NP, BOY, KAFA, uzat } from './chibi-anim.js';
 import { damp, clamp } from '../core/util.js';
 import { shadowRange } from './golge.js';
+import { bagla } from './bag.js';
 
 const base = new URL('../../assets/shared/', import.meta.url).href, packs = {}, waiting = {};
 async function fetchPack(kind) {
@@ -207,9 +208,9 @@ export function pair(a, b, mode = 'hold', { pos = new THREE.Vector3(), yaw = 0, 
 }
 /** Mağaza/kart küçük resimleri. looks: createChibi seçenekleri dizisi (+ isteğe bağlı anim, emotion, frame:'full'|'bust'). Tek geçici WebGL bağlamı kullanır. */
 export async function portraits(looks, { w = 240, h = 320, bg = null } = {}) {
-  await loadChibi([...new Set(looks.map(l => l.kind || 'boy'))]); const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, w / h, .1, 20), out = []; if (bg) s.background = new THREE.Color(bg);
+  await loadChibi([...new Set(looks.map(l => l.kind || 'boy'))]); const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); const birak = bagla(r); r.setSize(w, h, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, w / h, .1, 20), out = []; if (bg) s.background = new THREE.Color(bg);
   s.add(new THREE.HemisphereLight('#cfd8ff', '#8a5a78', 1.9)); const k = new THREE.DirectionalLight('#ffe9d2', 3); k.position.set(-2, 3, 4); s.add(k);
   for (const l of looks) { const ch = createChibi(l); ch.play(l.anim || 'idle', { fade: 0 }); for (let i = 0; i < 6; i++) ch.update(.05); ch.group.rotation.y = l.turn ?? .28; s.add(ch.group); if (l.frame === 'bust') { const z = 2 * Math.max(1.18, 1.0 / Math.min(1, cam.aspect)); cam.position.set(0, 1.1, z); cam.lookAt(0, 1.08, 0); } else { cam.position.set(0, .95, 4.1); cam.lookAt(0, .74, 0); } r.render(s, cam); out.push(c.toDataURL('image/webp', .9)); ch.dispose(); await new Promise(f => setTimeout(f)); }
-  r.dispose(); r.forceContextLoss(); return out;
+  r.dispose(); r.forceContextLoss(); birak(); return out;
 }
 export { faceTextures };

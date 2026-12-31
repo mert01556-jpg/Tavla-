@@ -30,3 +30,4 @@
 @keyframes gf-iz{0%,14%{opacity:1;transform:scaleY(0)}60%,72%{opacity:1;transform:scaleY(1)}84%,100%{opacity:0;transform:scaleY(1)}}
 .game[data-game=golf]:has(.at-s) .gf-dur{opacity:0}
 @media (max-width:389px){.gf-kun{gap:6px;padding:0 10px;font-size:14px}.gf-kun span{font-size:12.5px}.gf-kun:has(i:not([hidden])){font-size:13px}.gf-kun:has(i:not([hidden])) span{font-size:12px}.gf-kun i{padding:5px 7px;font-size:12px}}
+@media(max-width:380px){.gf-p{gap:4px;padding:5px 8px 5px 4px}.gf-av{width:44px;height:44px}}

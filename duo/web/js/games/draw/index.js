@@ -1,5 +1,6 @@
 // Çiz Bakalım: akış. Kurucu adımı (`f`) ve sonuçları (`s/<n>`, `odul`) yazar; çizen kendi işlemlerini (`c/<n>/<i>`), tahminci kendi tahminlerini (`<rol>.t/<n>`) yazar.
 // Ekran her an bu kayıtlardan ve ortak saatten yeniden kurulur. Belge: docs/oyunlar/draw.md
+import { adOturt } from '../../shared/ad.js';
 import { h, clamp, fmt, trUpper, ek } from '../../core/util.js';
 import { icon, avatar } from '../../core/ui.js';
 import { audio } from '../../core/audio.js';
@@ -29,8 +30,8 @@ function create(ctx) {
   const ay = ayarla(ctx.params), ben = ctx.role, o_ = karsi(ben), P = ctx.players, hakem = ctx.isHost || ctx.solo, oku = (k, d) => ctx.shared.get(k, d), yaz = (k, v) => ctx.shared.set(k, v), root = ctx.root, seed = ctx.seed, TOP = ay.tur * 2, secenekAl = secenekUret(ctx, ay), ses = createSes();
   root.classList.add('dz'); root.append(h('div.dz-zemin', { style: { backgroundImage: `url(${varlik('zemin.webp')})` } })); const olcek = h('i.dz-olc'); root.append(olcek);
   // ---------- üst: skor, tur, zaman kalemi ----------
-  const kisaAd = a => a.length > 9 ? a.split(/\s+/)[0] : a, pl = {}; const levha = r => { const b = h('b', '0'), rz = h('i.dz-rz'), e = h('div.dz-lv', { class: r }, avatar(P[r], 40), h('div', h('span', r === ben ? {} : { style: { fontSize: Math.min(12.5, Math.max(10, 104 / kisaAd(P[r].name).length)) + 'px' } }, r === ben ? 'Sen' : kisaAd(P[r].name)), b), rz); pl[r] = { e, b, rz, v: 0 }; return e; };
-  const turY = h('div.dz-tur', h('b'), h('small')), ust = h('div.dz-ust', levha(ben), turY, levha(o_)), kalS = h('b'), kal = h('div.dz-kal', h('i.sg'), h('i.gv'), h('i.uc'), kalS); root.append(ust, kal);
+  const kisaAd = a => a.length > 9 ? a.split(/\s+/)[0] : a, pl = {}; const levha = r => { const b = h('b', '0'), rz = h('i.dz-rz'), e = h('div.dz-lv', { class: r }, avatar(P[r], 40), h('div', h('span', {}, r === ben ? 'Sen' : kisaAd(P[r].name)), b), rz); pl[r] = { e, b, rz, v: 0, ad: e.querySelector('div:not(.avatar) > span') }; return e; };
+  const turY = h('div.dz-tur', h('b'), h('small')), ust = h('div.dz-ust', levha(ben), turY, levha(o_)), kalS = h('b'), kal = h('div.dz-kal', h('i.sg'), h('i.gv'), h('i.uc'), kalS); root.append(ust, kal); adOturt(ctx, [{ el: pl[o_].ad, ad: kisaAd(P[o_].name) }], 12.5, 9.5);
   const kelS = h('div.dz-kel'), kagit = createKagit(ctx, root, { ses, akis: m => ctx.send('c', [E.n, ...m]), bitti: (i, op) => opYaz(i, op), kova: e => { const r = root.getBoundingClientRect(); fx.burst(e.clientX - r.left, e.clientY - r.top, { count: 9, shape: 'drop', colors: ['#8fdcff', '#ff9fcb', '#ffd27a'], speed: [60, 220], size: [6, 13], gravity: 420 }); }, dokunus: () => { if (E.ipc) ipucuKapat(); }, sor: (x, y) => { ctx.send('sor', [x, y]); soruGoster(x, y, ben); }, temiz: () => yaz(`${ben}.lk/${E.n}`, 1) }); root.append(kelS);
   const lamba = h('div.dz-lamba', lambaGor(), h('span', 'Yazı yok!')); kagit.el.append(lamba); const cimri = h('div.dz-cim', h('span', `+${CIMRI_P}`), Array.from({ length: CIMRI }, () => h('i'))); kagit.el.append(cimri);
   const notlar = h('div.dz-notlar'), sagD = h('div.dz-sag'), serit = h('div.dz-serit', notlar, sagD); root.append(serit);
@@ -67,8 +68,8 @@ function create(ctx) {
     const d = ctx.progress.get('defter'), y = defterEkle(d, w); if (y) { ctx.progress.set('defter', y); so.df = sayfa(y); if (rutbe(so.df).i > rutbe(sayfa(d)).i) so.ru = rutbe(so.df).ad; }
   }
   function bitir(f) {
-    if (bittiMi) return; bittiMi = true; const p = toplam(oku, f.n), d = { A: [], B: [] }, r = []; for (let i = 0; i < TOP; i++) { const s = oku('s/' + i); if (s?.ok != null) d[karsi(s.c)].push(s.ok); if (i % 2) { const a = oku('s/' + (i - 1)), b = s; r.push({ A: (a?.A || 0) + (b?.A || 0), B: (a?.B || 0) + (b?.B || 0) }); } } const en = r_ => d[r_].length ? Math.max(1, Math.round(Math.min(...d[r_]))) + ' sn' : '–', sb = r_ => [...Array(TOP).keys()].filter(i => oku(`${r_}.sab/${i}`)).length, o = oku('odul');
-    ctx.finish({ winner: p.A === p.B ? null : p.A > p.B ? 'A' : 'B', points: p, rounds: r, stats: [{ label: 'Bilinen resim', value: `${d.A.length} – ${d.B.length}` }, { label: 'En hızlı tahmin', value: `${en('A')} – ${en('B')}` }, ...(ay.sabotaj ? [{ label: 'Atılan tuzak', value: `${sb('A')} – ${sb('B')}` }] : []), ...(o?.n?.length ? [{ label: o.ort ? 'En komik çizim' : 'Ödüllü eser', value: guzel(oku('s/' + o.n[0])?.w || '') }] : [])] });
+    if (bittiMi) return; bittiMi = true; const p = toplam(oku, f.n), d = { A: [], B: [] }, r = []; for (let i = 0; i < TOP; i++) { const s = oku('s/' + i); if (s?.ok != null) d[karsi(s.c)].push(s.ok); if (i % 2) { const a = oku('s/' + (i - 1)), b = s; r.push({ A: (a?.A || 0) + (b?.A || 0), B: (a?.B || 0) + (b?.B || 0) }); } } const en = r_ => d[r_].length ? Math.max(1, Math.round(Math.min(...d[r_]))) : '–', sb = r_ => [...Array(TOP).keys()].filter(i => oku(`${r_}.sab/${i}`)).length, o = oku('odul');
+    ctx.finish({ winner: p.A === p.B ? null : p.A > p.B ? 'A' : 'B', points: p, rounds: r, stats: [{ label: 'Bilinen resim', value: `${d.A.length} – ${d.B.length}` }, { label: 'En hızlı (sn)', value: `${en('A')} – ${en('B')}` }, ...(ay.sabotaj ? [{ label: 'Atılan tuzak', value: `${sb('A')} – ${sb('B')}` }] : []), ...(o?.n?.length ? [{ label: o.ort ? 'En komik çizim' : 'Ödüllü eser', value: guzel(oku('s/' + o.n[0])?.w || '') }] : [])] });
   }
 
   // ---------- çizim kayıtları ----------

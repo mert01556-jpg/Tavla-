@@ -100,14 +100,14 @@ export const yon = new (class extends Emitter {
     this._ac(); setTimeout(() => taze() && this._iste(v, GECE), 400); // pencere zeminini geceye geri al
   }
   _kapa(v, ipucu, hemen) {
-    const m = this.d?.meta || this.sonM || {}, [a, b] = m.sky || ['#0b1230', '#231540']; this.sonM = m; this.renk = b; let o = this.ortu;
+    const m = this.d?.meta || this.sonM || {}, [a, b] = m.sky || ['#0b1230', '#231540']; this.sonM = m; this.renk = b; if (donebilir()) HTML.style.backgroundColor = b; /* dönüşte WebView eski boydaki karenin dışını sayfa zeminiyle boyar: örtüyle aynı renk olsun, köşe kararmasın */ let o = this.ortu;
     if (!o) { o = this.ortu = h('div.yn'); kok().append(o); audio.sfx('swoosh', { vol: .55, pitch: v ? 1 : .85 }); haptic(12); }
     o.className = 'yn' + (v ? '' : ' dik') + (hemen ? ' hemen' : ''); for (const [k, x] of [['--c1', m.c1 || '#6fdcf5'], ['--c2', m.c2 || '#ff8fc4'], ['--s0', a], ['--s1', b]]) o.style.setProperty(k, x);
     if (ipucu) local.set('yonIpucu', local.get('yonIpucu', 0) + 1);
     o.replaceChildren(h('div.yn-i', h('div.yn-r', h('i.yn-t.a'), m.id && h('img', { src: `assets/art/worlds/${m.id}.webp`, alt: '', onerror: e => e.target.remove() }), h('i.yn-t.b')), h('b', v ? 'Telefonu yan çevir' : 'Telefonu dik tut'), v && h('span', `${m.title || 'Oyun'} karşılıklı, yan ekranda oynanır`), ipucu && h('small', 'Dik oynamak istersen: Duraklat → Ekran')));
     clearTimeout(this._emniyet); this._emniyet = setTimeout(() => { const y = this.hedef && genis(); if (y !== this.yatay) this._uygula(y); this._bitir(); this._ac(); }, 7000); // ne olursa olsun örtü takılı kalmasın; açılmadan önce düzen ekrana uydurulur
   }
-  _ac() { const o = this.ortu; if (!o) return; this.ortu = null; clearTimeout(this._emniyet); o.classList.add('bye'); setTimeout(() => o.remove(), 340); }
+  _ac() { const o = this.ortu; if (!o) return; this.ortu = null; clearTimeout(this._emniyet); o.classList.add('bye'); setTimeout(() => { o.remove(); if (!this.ortu) HTML.style.backgroundColor = ''; }, 340); }
 
   // ---------- ekran kendiliğinden değişirse ----------
   /** Panelde yazı yazılırken klavye pencereyi küçültür: arkadaki oyun yeniden ölçülmesin, boyu sabit kalsın */

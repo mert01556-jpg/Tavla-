@@ -1,7 +1,7 @@
 // “Bu akşam ne oynasak?”: adalardan bir halka döner, öne gelen oyun başlar. İki telefon aynı dönüşü aynı anda görür:
 // yalnız dönüşün tarifi yollanır ('rl:spin'), konum iki tarafta da ortak saatten (session.now) hesaplanır.
 // Çeviren telefon oyunu başlatır. İletiler: rl:open {k} • rl:kind {k} • rl:spin {id,k,p0,win,at,by} • rl:go {id} • rl:stay {id} • rl:here (geldim) • rl:busy • rl:bye
-import { h, clamp, uid } from '../core/util.js';
+import { h, clamp, uid, ek } from '../core/util.js';
 import { icon, btn, ibtn, toast, topSheet, closeSheets } from '../core/ui.js';
 import { audio } from '../core/audio.js';
 import { haptic } from '../core/native.js';
@@ -59,7 +59,7 @@ export function openRulet({ kind = '', remote } = {}) {
   S.stay = (send = true) => { clearInterval(S.iv); clearTimeout(S.tm); S.iv = 0; S.end = 0; if (send && S.done) session.send('rl:stay', { id: S.done.id }); drawFoot(); };
   function drawFoot() {
     const on = session.online, p = pName(), bir = on && S.here && !S.busy; who.textContent = S.busy ? `${p} şu an bir oyunda` : bir ? `${pEk('le')} aynı göğe bakıyorsunuz` : on && S.cagir < 4 ? `${p} çağrılıyor…` : 'Çevirin, kararı yıldızlar versin'; who.className = 'rl-w' + (bir ? ' on' : '');
-    if (S.spin) return foot.replaceChildren(h('p.rl-c', lafOf(S.spin)), h('p.rl-h', on ? S.spin.by !== session.side ? `${p} çevirdi` : bir ? `${p} de aynı anda izliyor` : '' : ''));
+    if (S.spin) return foot.replaceChildren(h('p.rl-c', lafOf(S.spin)), h('p.rl-h', on ? S.spin.by !== session.side ? `${p} çevirdi` : bir ? `${ek(p, 'da')} aynı anda izliyor` : '' : ''));
     if (!S.done) return foot.replaceChildren(btn('Çevir', S.throw, { cls: 'primary block big', ic: 'refresh-cw', sfx: 'go' }), h('p.rl-h', 'ya da halkayı parmağınla fırlat'));
     const again = btn('Bir daha', S.throw, { cls: 'ghost grow', ic: 'refresh-cw' }); if (S.end && S.iv) return foot.replaceChildren(h('p.rl-c', 'Başlıyor ', h('b', S.n)), h('div.row', btn('Dur, bakalım', () => S.stay(), { cls: 'ghost grow', ic: 'hand' }), again));
     foot.replaceChildren(btn(S.done.g.vs ? 'Kapışalım' : 'Oynayalım', () => { S.done.mine || !session.online ? S.go() : session.send('rl:go', { id: S.done.id }); }, { cls: 'primary block big', ic: S.done.g.vs ? 'swords' : 'play' }), h('div.row', again));

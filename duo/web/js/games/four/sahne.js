@@ -8,7 +8,7 @@ import { clamp, damp, ease, lerp } from '../../core/util.js';
 import * as G from './glsl.js';
 
 export const TEMA = {
-  bahce: { c0: '#0a1a63', c1: '#2f6cff', k: '#a9ccff', metal: '#16245f', cizgi: '#ffc766', su: '#5f7fd8', al: '#101a48', isik: '#cfe0ff', dust: ['#ffd27a', '#8fe6ff', '#ffb0d8'], hemi: ['#a8c0ff', '#3a3a70'] },
+  bahce: { c0: '#0a1a63', c1: '#2f6cff', k: '#a9ccff', metal: '#16245f', cizgi: '#ffc766', su: '#5f7fd8', al: '#101a48', isik: '#ffeedd', dust: ['#ffd27a', '#8fe6ff', '#ffb0d8'], hemi: ['#b9bfff', '#3a3a70'] },
   kutup: { c0: '#0b3560', c1: '#5fc6f2', k: '#e6fbff', metal: '#2a5680', cizgi: '#d9f6ff', su: '#9fd6ff', al: '#123050', isik: '#e6f6ff', dust: ['#ffffff', '#d5efff', '#bfe4ff'], hemi: ['#cfe8ff', '#3a5a88'], kar: 1 },
   aksam: { c0: '#3a0e4a', c1: '#c0469c', k: '#ffd2e4', metal: '#5a2450', cizgi: '#ffc27a', su: '#d88a9c', al: '#3a1638', isik: '#ffe2cf', dust: ['#ffd27a', '#ffb0c8', '#ffd9a0'], hemi: ['#ffcfc4', '#5a3860'], yaprak: 1 },
 };
@@ -82,7 +82,7 @@ export function createSahne(ctx, { tema = 'bahce' } = {}) {
   // ───────── chibiler ─────────
   const chi = {}, bakV = new THREE.Vector3(0, 5, 1); async function chibiler() {
     const tur = r => KIND[ctx.players[r].avatar] || (r === 'A' ? 'boy' : 'girl'), kd = { 1: tur('A'), 2: tur('B') }; await loadChibi([...new Set(Object.values(kd))]);
-    for (const [r, p, s] of [['A', 1, -1], ['B', 2, 1]]) { let l; try { l = store.get('isl/look/' + r) ? lookOf(store, r, ctx.players[r].avatar) : lookFor(kd[p], p === 1 ? 'gezgin' : 'lila'); if (!l) throw 0; } catch { l = lookFor(kd[p]); }
+    for (const [r, p, s] of [['A', 1, -1], ['B', 2, 1]]) { let l; try { l = lookOf(store, r, ctx.players[r].avatar); } catch { l = lookFor(kd[p]); }
       const ch = createChibi({ ...l, rim: HUE[p], rimPower: .8 }); ch.group.position.set(s * 1.98, .12, 6); ch.group.rotation.y = -s * .34; ch.group.scale.setScalar(1.02); scene.add(ch.group); const g = blobShadow({ size: 1.1, opacity: .55 }); g.position.set(s * 1.98, .125, 6); scene.add(g); chi[p] = { ch, t: 0, ad: 'idle' }; }
   }
   const HAL = { bos: ['idle', 'neutral'], dusun: ['think', 'think'], sevin: ['cheer', 'happy'], alkis: ['clap', 'happy'], dans: ['dance', 'laugh'], uzul: ['sad', 'sad'], sasir: ['idle', 'surprised'], gul: ['idle', 'laugh'], salla: ['wave', 'happy'], zipla: ['jump', 'happy'], goster: ['point', 'wink'] };

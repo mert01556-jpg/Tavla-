@@ -32,7 +32,7 @@ export const kirar = (s, side, r, d) => { const t = r - d; return t >= 0 && s[(1
 
 const derin = new Map();
 function derinlik(s, side, left, V) {
-  if (!left.length) return 0; const k = side + '|' + left + '|' + s; let b = derin.get(k); if (b !== undefined) return b; b = 0;
+  if (!left.length) return 0; const k = V + '|' + side + '|' + left + '|' + s; let b = derin.get(k); if (b !== undefined) return b; b = 0;
   dis: for (const d of new Set(left)) { const kal = eksilt(left, d); for (let r = 24; r >= 0; r--) { const n = oyna(s, side, r, d, V); if (!n) continue; b = Math.max(b, 1 + derinlik(n, side, kal, V)); if (b === left.length) break dis; } }
   if (derin.size > 20000) derin.clear(); derin.set(k, b); return b;
 }

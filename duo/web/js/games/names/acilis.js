@@ -8,13 +8,15 @@ import { KAT } from './kat.js';
 import { kIkon } from './ikon.js';
 import { SAVUN, NOTLAR } from './sozler.js';
 import { ses } from './ses.js';
+import { adOturt, ilkAd } from '../../shared/ad.js';
 
 const RENK = { A: '#6fdcf5', B: '#ff8fc4' }, YOK = { bos: 'Boş', harf: 'Harf tutmadı', kisa: 'Çok kısa', yasak: 'Yasak harf', ayip: 'Bu olmaz', sor: 'Yok artık!' }, TUR = { tek: 'Tek başına!', fark: 'Farklı', ayni: 'Aynı kafa' };
 const boy = (x, w) => clamp(w / Math.max(4, Math.max(...(x.length > 13 ? x.split(' ') : [x]).map(s => s.length), x.length > 13 && x.includes(' ') ? x.length * .55 : 0)) / .48, 17, 40);
 
 export function createAcilis(ctx, S, { at, fx, ipucu }) {
   const me = ctx.role, o = karsi(me), P = ctx.players, K = S.a.kat, N = K.length, root = ctx.root; let f = null, yap = {}, c = null, fis = {}, shown = { A: 0, B: 0 }, hedef = { A: 0, B: 0 }, savS = [];
-  const sk = r => { const n = h('b', '0'), e = h('div.nm-sk.' + r, avatar(P[r], 40), h('div', h('span', P[r].name), n)); e.n = n; return e; }, skor = { A: sk('A'), B: sk('B') }, orta = h('div.nm-or'), bas = h('div.nm-sb2', skor.A, orta, skor.B);
+  const sk = r => { const n = h('b', '0'), e = h('div.nm-sk.' + r, avatar(P[r], 40), h('div', h('span', P[r].name), n)); e.n = n; e.ad = e.querySelector('span:not(.avatar)'); return e; }, skor = { A: sk('A'), B: sk('B') }, orta = h('div.nm-or'), bas = h('div.nm-sb2', skor.A, orta, skor.B);
+  adOturt(ctx, ['A', 'B'].map(r => ({ el: skor[r].ad, ad: P[r].name })), 14);
   const kurdele = h('div.nm-ku2'), fisler = h('div.nm-fi'), alt2 = h('div.nm-al'), ozet = h('div.nm-oz'), oyla = h('div.nm-oy'), karne = h('div.nm-kr'), tah = h('div.nm-ta'); alt2.append(ozet, oyla);
   const el = h('div.nm-ac', bas, kurdele, fisler, alt2, tah, karne);
   const yer = (e, x = .5, y = .5) => { const a = e.getBoundingClientRect(), b = root.getBoundingClientRect(); return [a.left - b.left + a.width * x, a.top - b.top + a.height * y]; };
@@ -40,7 +42,7 @@ export function createAcilis(ctx, S, { at, fx, ipucu }) {
 
   // ---------- fişler ----------
   function fisKur() {
-    fis = {}; fisler.replaceChildren(...['A', 'B'].map(r => { const x = c[r][f.k], y = h('div.nm-ya'), n = h('small'), d = h('div.nm-dm'), e = h('div.nm-f1.' + r, h('div.nm-fb', avatar(P[r], 26), h('span', P[r].name)), n, y, d, h('div.nm-ort', h('b', '?')), kalp(r, f.k) && h('i.nm-kp', { 'aria-label': 'Aynı şeyi yazdık dedi' }, kIkon('kalp', 30))); fis[r] = { e, y, n, d, x }; return e; }));
+    fis = {}; fisler.replaceChildren(...['A', 'B'].map(r => { const x = c[r][f.k], y = h('div.nm-ya'), n = h('small'), d = h('div.nm-dm'), e = h('div.nm-f1.' + r, h('div.nm-fb', avatar(P[r], 26), h('span', P[r].name.length > 13 ? ilkAd(P[r].name) : P[r].name)), n, y, d, h('div.nm-ort', h('b', '?')), kalp(r, f.k) && h('i.nm-kp', { 'aria-label': 'Aynı şeyi yazdık dedi' }, kIkon('kalp', 30))); fis[r] = { e, y, n, d, x }; return e; }));
   }
   function goster(r, hizli) {
     const q = fis[r], x = q.x; q.e.classList.add('acik'); if (x.d === 'bos') { q.y.replaceChildren(h('span.nm-bos', 'boş')); q.n.textContent = 'Kalem küsmüş'; if (!hizli) audio.sfx('back', { vol: .4 }); return; }

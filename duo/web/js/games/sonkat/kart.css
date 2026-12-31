@@ -40,3 +40,4 @@
 .pp-dugme,.pp-soz,.ck-pano,.bv-pano{visibility:hidden}.pp-dugme.on,.pp-soz.on,.ck-pano.on,.bv-pano.on{visibility:visible}
 .bv-et.kapali{opacity:.5}
 @media (max-height:700px){.sk:has(.sk-mini[data-oyun=bavul]):not(:has(.bv-et)) .sk-ipucu{top:39.5%;left:34px;right:34px}} /* kısa ekranda ipucu partnerin yüzünü örtmesin: masanın boş yerinde durur */
+@media (max-height:700px){.pp-dugme{bottom:calc(68px + env(safe-area-inset-bottom,0px))}} /* kısa ekranda düğme eldeki kartların altına inmesin */

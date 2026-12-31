@@ -7,9 +7,9 @@ export class Ses {
   music() { audio.music(this.track(), { vol: this.track().endsWith('.ogg') ? .62 : .8, fade: 1.4 }); }
   preload() { const t = this.track(); return t.endsWith('.ogg') ? audio.loadBuffer(t).catch(() => {}) : Promise.resolve(); }
   /** 0..1: bas vuruşu */
-  beat() {
+  beat(dt = 1 / 60) {
     if (!this.an) { const ac = audio.ctx, bus = audio.musicBus; if (!ac || !bus) return 0; this.an = ac.createAnalyser(); this.an.fftSize = 512; this.an.smoothingTimeConstant = .35; bus.connect(this.an); this.bus = bus; this.buf = new Uint8Array(this.an.frequencyBinCount); }
-    this.an.getByteFrequencyData(this.buf); let s = 0; for (let i = 0; i < 4; i++) s += this.buf[i]; s /= 1020; this.avg += (s - this.avg) * .025; const k = Math.max(0, Math.min(1, (s - this.avg) * 5)); this.v = Math.max(k, this.v * .86); return this.v;
+    this.an.getByteFrequencyData(this.buf); let s = 0; for (let i = 0; i < 4; i++) s += this.buf[i]; s /= 1020; this.avg += (s - this.avg) * (1 - Math.exp(-1.52 * dt)); const k = Math.max(0, Math.min(1, (s - this.avg) * 5)); this.v = Math.max(k, this.v * Math.exp(-9 * dt)); return this.v;
   }
   on(k, v) {
     const S = audio.sfx, c = this.c, now = performance.now(), mine = v?.who === this.role;

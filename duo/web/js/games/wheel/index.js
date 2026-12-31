@@ -1,4 +1,5 @@
 // Çarkıfelek: ekran ve akış. Kurallar motor.js, durum + hakem oyun.js, sözler sozler.js. Belge: docs/oyunlar/wheel.md
+import { ilkAd } from '../../shared/ad.js';
 import { h, clamp, fmt } from '../../core/util.js';
 import { icon, avatar } from '../../core/ui.js';
 import { audio } from '../../core/audio.js';
@@ -100,7 +101,7 @@ function create(ctx) {
   }
   function dilimRozet(y, M) { return h('em.ck-rz', { class: y.t }, y.t === 'puan' ? fmt(y.v * M) : y.t === 'buyuk' ? fmt(3000 * M) : y.t === 'cal' ? 'Çal' : 'Çift'); }
   function zilCiz() { const v = S.zil[ben] > 0, iki = S.zil[ben] > 1, t = ctx.time(), a = v && zilAcik(t) && (S.faz === 'karar' || S.faz === 'harf'); zil.classList.toggle('yok', !v); zil.classList.toggle('hazir', a); zil.classList.toggle('bas', bekle === S.hn); zil.querySelector('span').textContent = v ? 'Ben biliyorum!' + (iki ? ' ×2' : '') : 'Zilini kullandın'; durumCiz(); if (a && 1 - gizli(S).length / harfSayisi(S) > .5 && S.faz === 'karar' && t > S.bas) ipucu('zil', 'Bildiysen zile bas: kasanın yarısı da senin. Yanlışsa −500!', 6); }
-  let uzakTus = null; function durumCiz() { const n = ctx.partner.name; durum.textContent = S.donus && ctx.time() < S.donus.at + S.donus.D ? 'Çark dönüyor…' : S.faz === 'joker' ? n + ' jokerine bakıyor' : S.faz === 'harf' ? uzakTus ? `${n}: “${uzakTus}” mi desem?` : n + ' harf seçiyor' : cevirir(S) ? S.seri[ben] ? `Seri ×${seriKat(S, ben)}! Nerede duracak?` : 'Çark nerede duracak?' : n + ' düşünüyor'; }
+  let uzakTus = null; function durumCiz() { const n = ilkAd(ctx.partner.name); durum.textContent = S.donus && ctx.time() < S.donus.at + S.donus.D ? 'Çark dönüyor…' : S.faz === 'joker' ? n + ' jokerine bakıyor' : S.faz === 'harf' ? uzakTus ? `${n}: “${uzakTus}” mi desem?` : n + ' harf seçiyor' : cevirir(S) ? S.seri[ben] ? `Seri ×${seriKat(S, ben)}! Nerede duracak?` : 'Çark nerede duracak?' : n + ' düşünüyor'; }
   function kehCiz() {
     const t = ctx.time(), don = S.donus?.hn === S.hn && t < S.donus.at + S.donus.D, hf = S.faz === 'harf' && !don, a = !secili && !taze() && uygun(S, ay, ben, { t: 'kehanet', v: hf ? 'var' : 'dusuk', hn: S.hn }, t), x = seriKat(S, ben); pBek.classList.toggle('kacik', !a); pBek.classList.toggle('hft', hf); pBek.dataset.x = x;
     for (const k in KD) { KD[k].disabled = !a; KD[k].classList.toggle('on', secili === k); KD[k].querySelector('em').textContent = '+' + fmt((KEHANET[k] || HARFTAH[k]).p * carpan(S, ay) * x); } if (a && !don) ipucu(hf ? 'harftah' : 'kehanet', hf ? 'Bu harf panoda çıkar mı? Tahmin et' : 'Tahminin tutarsa puan doğrudan hanene yazılır', 4.5); if (a && x > 1) ipucu('seri', 'Üst üste tutan tahmin katlanır, serini bozma!', 4);

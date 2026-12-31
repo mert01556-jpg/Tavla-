@@ -155,6 +155,6 @@ export class Core {
   sync(h) { this.sc = h[0]; this.combo = Math.max(h[1], this.combo && this.time - this.comboT < .6 ? this.combo : 0); if (!this.fever) { this.m = h[2]; if (h[3] && !this.hot && !this.fever && this.time - this.fev > FEVER + 1) { this.hot = true; this.emit('hot', {}); } } this.stat = JSON.parse(JSON.stringify(h[4])); this.best = h[5]; this.bossHit = Math.max(this.bossHit, h[6] || 0); }
 }
 /** Çekirdeği şimdiye kadar ince dilimlerle yürüt: kare hızı düşse de otomatik oyuncu aynı oynar */
-export function advance(core, auto) {
-  if (!auto) return core.tick(); const t = core.c.time(), a = Math.max(core.last, t - 1.1); if (core.run?.n && t > a) for (let q = a + .035; q < t; q += .035) { core._t = q; core.tick(); auto.tick(); } core._t = undefined; core.tick(); auto.tick();
+export function advance(core, auto, t = core.c.time()) {
+  if (!auto) { core._t = t; core.tick(); core._t = undefined; return; } const a = Math.max(core.last, t - 1.1); if (core.run?.n && t > a) for (let q = a + .035; q < t; q += .035) { core._t = q; core.tick(); auto.tick(); } core._t = t; core.tick(); core._t = undefined; auto.tick();
 }

@@ -1,7 +1,7 @@
 // Ekran yönlendirici. Ekran modülü: js/screens/<ad>.js → export function mount(el, params, app) { …; return () => temizle; }
 // Eski ekran, yenisi çizilip hazır olana dek yerinde kalır; arkada tek ve sürekli bir gökyüzü (#sky), altta tek bir gezinme çubuğu (#dock) vardır.
 // Geçişler: sekmeler yan yana kayar (parmakla da çekilir, yarıda yön değiştirebilir); itilen ekran dokunulan yerden büyür; oyuna girerken adasına yaklaşılır.
-import { h, clamp } from './util.js';
+import { h, clamp, sustur } from './util.js';
 import { closeSheets, topSheet, confirmBox, toast } from './ui.js';
 import { audio } from './audio.js';
 import { exitApp, haptic } from './native.js';
@@ -62,7 +62,7 @@ export const app = {
   _un(c) { const f = c.un; c.un = null; try { f?.(); } catch (e) { console.error(e); } },
   /** Ekran artık etkin değil ama görüntüsü geçiş bitene dek canlı kalır; temizliği kalkarken yapılır (oyun çerçevesi ve aynı ekranın yenisi: hemen) */
   _retire(c, next) { if (!c || c.dead) return; c.dead = true; c.el.style.pointerEvents = 'none'; if (c.name === 'game' || c.name === next) { c.gone = true; this._un(c); } },
-  _drop(c) { this._live.delete(c); c.dead = true; stop(c.el); if (!c.gone) { c.gone = true; this._un(c); } c.el.remove(); },
+  _drop(c) { this._live.delete(c); c.dead = true; stop(c.el); if (!c.gone) { c.gone = true; this._un(c); } sustur(c.el); c.el.remove(); },
   /** Uygulamanın ölçüsü {w, h, l, t} — sayfayı yeniden hesaplatmadan */ boyut: () => kutu(),
   _point() { const p = this._pt, r = kutu(); return p && performance.now() - p.t < 1200 ? [p.x - r.l, p.y - r.t] : [r.w / 2, r.h * .45]; },
 

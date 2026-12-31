@@ -42,7 +42,7 @@ const CEVAP = { tatli: ['Güldürdün beni', 'Seni duyamıyorum, kazanıyorum', 
 
 /** {ad} {in} {e} {i} {le} {de} {den} → partnerin adı, ekiyle. {kim} → opts.kim oyuncusunun adı */
 export function doldur(s, ad, kim) { ad = kisaAd(ad); return String(s).replace(/^!/, '').replace(/\{(ad|in|e|i|le|de|den|kim)\}/g, (_, k) => k === 'ad' ? ad : k === 'kim' ? kisaAd(kim || ad) : ek(ad, k)); }
-const kisaAd = ad => { ad = String(ad || 'Partnerin').trim(); return ad.length > 10 && /\s/.test(ad) ? ad.split(/\s+/)[0] : ad; };
+export const kisaAd = ad => { ad = String(ad || 'Partnerin').trim(); return ad.length > 10 && /\s/.test(ad) ? ad.split(/\s+/)[0] : ad; };
 
 // ---------- söz torbası: bir an’ın sözleri tükenmeden tekrar etmez (oyunlar arasında da hatırlanır) ----------
 const torbalar = local.get('atTorba', {}); let tt;

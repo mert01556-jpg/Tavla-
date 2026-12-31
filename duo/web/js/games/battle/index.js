@@ -2,6 +2,7 @@
 import { local } from '../../core/store.js';
 import { mmss, clamp, rng } from '../../core/util.js';
 import { createAtisma } from '../../shared/atisma.js';
+import { ilkAd } from '../../shared/ad.js';
 import { TIP, SILAH, ISABET, BATIK, TEMAS, TEMIZ_S, atilir, gecerli, arti, alan3, merkez3, kareler, kareAdi, uyar, rastgeleFilo, denetle, other } from './kural.js';
 import { Cekirdek } from './cekirdek.js';
 import { dusun } from './zeka.js';
@@ -18,7 +19,7 @@ const RR = rng(Math.random() * 2 ** 32);
 const KILIT = 16;
 
 function create(ctx) {
-  const C = new Cekirdek(ctx), { A, ben, o } = C, N = A.N, T = A.filo, { audio, haptic } = ctx, renk = { A: '#6fdcf5', B: '#ff8fc4' }, ad = R => ctx.players[R].name, oad = ctx.partner.name;
+  const C = new Cekirdek(ctx), { A, ben, o } = C, N = A.N, T = A.filo, { audio, haptic } = ctx, renk = { A: '#6fdcf5', B: '#ff8fc4' }, ad = R => ctx.players[R].name, oad = ctx.partner.name, kad = ilkAd(oad); // kad: üst rozet ve düğme gibi dar yerler
   const at = createAtisma(ctx, { sozler: SOZLER, y: 40 }); ctx.phrases(SOZLER_HIZLI);
   let S, U, basladi = false, bitti = false, tur = -1, evre = '', cal = false, silah = 'top', hedef = -1, salvoL = [], elle = null, sis = null, kalan = 0, kontrol = false, oto = null, susKalp = 0, sonT = performance.now(), gokT = 9, oHazir = false, sonYazi = -1, deniz, geriden = false, ilkS = true, dizKalan = 0, uyuyor = 0, sonSira = '', kilitV = '', oKal = 0, firt = false;
   const kuyruk = [], islenen = new Set(), gos = [new Uint8Array(N * N), new Uint8Array(N * N)], bat = [[], []], partner = { on: 0, u: 0, v: 0 };
@@ -37,7 +38,7 @@ function create(ctx) {
   const kontrolVar = () => evre === 'savas' && !bitti;
   function dugme() {
     if (evre !== 'savas') return; if (sis) return U.dugme(sis.degisti ? 'hazir' : 'sec', 'sis', sis.degisti ? 'Sise bürün' : 'Gemini sürükle', sis.degisti ? `${gemiAd(sis.i)} kayboluyor` : 'Yara almamış olanı');
-    if (!kontrol) { const k = C.A.salvo && C.sh.get(`v/${C.tur}/${d_()?.volley}/${ben}`); return U.dugme('bekle', 'top', cal ? 'Ateş hattında' : k ? 'Kilitlendi' : `${oad} nişanda`, cal ? 'Gözler denizde' : k ? `${oad} hâlâ seçiyor` : hedef >= 0 ? `Sıradaki hedefin: ${kareAdi(hedef, N)}` : 'Sıradaki hedefini seç'); }
+    if (!kontrol) { const k = C.A.salvo && C.sh.get(`v/${C.tur}/${d_()?.volley}/${ben}`); return U.dugme('bekle', 'top', cal ? 'Ateş hattında' : k ? 'Kilitlendi' : `${kad} nişanda`, cal ? 'Gözler denizde' : k ? `${kad} hâlâ seçiyor` : hedef >= 0 ? `Sıradaki hedefin: ${kareAdi(hedef, N)}` : 'Sıradaki hedefini seç'); }
     if (S.nerede !== 'karsi') return U.dugme('hazir', 'top', 'Düşmana dön', 'Atış sırası sende');
     if (A.salvo && !SILAH[silah].bilgi) { const n = salvoL.length; return n >= A.atis ? U.dugme('hazir', 'top', 'Salvoyu ateşle!', `${n} hedef kilitli`) : U.dugme('sec', silah, silah === 'top' ? 'Hedef seç' : SILAH[silah].ad, silah === 'top' ? `${n} / ${A.atis} kilitli` : 'Bir kareye dokun'); }
     if (hedef >= 0 && gecerli(gos[0], N, silah, hedef)) U.dugme('hazir', silah, null, silah === 'torpido' ? `${'ABCDEFGHIJ'[hedef % N]} sütunu` : silah === 'bomba' || silah === 'radar' ? `${kareAdi(silah === 'radar' ? merkez3(hedef, N) : hedef, N)} çevresi` : kareAdi(hedef, N)); else U.dugme('sec', silah, silah === 'top' ? 'Hedef seç' : SILAH[silah].ad, hedef >= 0 ? 'Orası zaten belli' : silah === 'torpido' ? 'Bir sütuna dokun' : 'Bir kareye dokun');
@@ -90,7 +91,7 @@ function create(ctx) {
   }
   async function canlandir(e) {
     if (e.emir || e.salvo) return salvoOyna(e); const s = yan(e.R), biz = !s, w = e.w; hedefTemiz(); U.sure(1); if (sis) sisBitir(false); if (biz) S.nisanSil(0); await bak(biz ? 'karsi' : 'bizim', .8); const hazir = () => !!e.ev, cev = async () => { while (!e.ev && !S.olu) await bekle(30); return e.ev; };
-    if (!biz) U.sira(w === 'top' ? `${oad} ateşledi` : { radar: `${oad} tarıyor`, sonar: `${oad} dinliyor`, torpido: 'Torpido geliyor!', bomba: 'Bomba geliyor!', sis: 'Sis bastı' }[w], '', 'o', true); else U.sira({ top: 'Ateş!', radar: 'Taranıyor', sonar: 'Dinleniyor', torpido: 'Torpido yolda', bomba: 'Bomba havada', sis: 'Sis perdesi' }[w], '', 'ben');
+    if (!biz) U.sira(w === 'top' ? `${kad} ateşledi` : { radar: `${kad} tarıyor`, sonar: `${kad} dinliyor`, torpido: 'Torpido geliyor!', bomba: 'Bomba geliyor!', sis: 'Sis bastı' }[w], '', 'o', true); else U.sira({ top: 'Ateş!', radar: 'Taranıyor', sonar: 'Dinleniyor', torpido: 'Torpido yolda', bomba: 'Bomba havada', sis: 'Sis perdesi' }[w], '', 'ben');
     if (w === 'top' || w === 'bomba') { cal_('top', { vol: biz ? .95 : .55, hiz: w === 'bomba' ? .8 : 1 }); haptic(biz ? [30, 20, 18] : 12); cal_('islik', { vol: .32, gecik: .35, hiz: w === 'bomba' ? .8 : 1 }); if (!biz) at.kapat(); await S.atis(s, e.c, { hazir, boy: w === 'bomba' ? 1.9 : 1, sure: w === 'bomba' ? 1.35 : 1.1 }); const v = await cev(); if (S.olu) return;
       const kr = w === 'bomba' ? arti(e.c, N) : [e.c]; for (const c of kr) { const h = v.r.h.includes(c), m = v.r.m.includes(c); if (h || m) { gos[s][c] = h ? ISABET : 1; vurKare(s, c, h, w === 'bomba' && !h ? .8 : 1); S.deniz.yaz(s, gos[s]); if (kr.length > 1) await bekle(110); } } await sonuc(v, s); }
     else if (w === 'torpido') { cal_('torpido', { vol: .85, pan: pan(e.c) }); haptic([12, 60, 12]); const p0 = S.dunya(s, e.c % N); // iki ekranda da alttan yukarı: kare sırası aynı
@@ -123,11 +124,11 @@ function create(ctx) {
     const d = d_(); if (d.evre !== 'savas' || bitti) return; const bende = C.siraBende, degis = kontrol !== bende; kontrol = bende; elle = null; sonSira = siraKimi(d); oKal = A.salvo ? KILIT : A.sure;
     if (bende) { kalan = uyuyor >= 2 ? 9 : A.sure + (A.salvo ? 8 : 0); if (hedef >= 0 && !gecerli(gos[0], N, 'top', hedef)) hedef = -1; U.sira(A.salvo ? 'Hedeflerini seç' : 'Senin sıran', A.salvo ? `${A.atis} atış, aynı anda` : d.S[ben].seri ? 'Vurdun, bir daha!' : '', 'ben', degis); if (S.nerede !== 'karsi') bak('karsi'); if (degis || ilkS) audio.sfx('count', { pitch: 1.2 }); ilkS = false; if (hedef >= 0) S.nisan(0, hedef % N + .5, (hedef / N | 0) + .5);
       if (!d.olay.some(e => e.R === ben)) ip('nisan', A.salvo ? `${A.atis} kare seç, sonra salvoyu ateşle` : 'Bir kareye dokun, sonra Ateş’e bas'); else if (A.silah && C.enerji >= 3 && !d.olay.some(e => e.R === ben && e.w !== 'top')) ip('silah', 'Enerjin doldu! Parlayan silahı seç'); else if (d.S[o].K.includes(TEMAS) && C.enerji >= 3) ip('sis', 'Radara yakalandın. Sis ile kaçabilirsin'); else if (d.S[ben].K.includes(ISABET)) ip('dogru', 'Gemiler düz durur: yanındaki kareyi dene'); }
-    else { U.sure(1); const kilit = A.salvo && !!C.sh.get(`v/${d.t}/${d.volley}/${ben}`); U.sira(kilit ? 'Kilitlendi' : `${oad} nişan alıyor`, kilit ? `${oad} seçiyor` : '', 'o', degis); bak('bizim'); if (!A.salvo) ip('bekle', 'Beklerken “Düşman”a bas, sıradaki hedefini seç'); }
+    else { U.sure(1); const kilit = A.salvo && !!C.sh.get(`v/${d.t}/${d.volley}/${ben}`); U.sira(kilit ? 'Kilitlendi' : `${kad} nişan alıyor`, kilit ? `${kad} seçiyor` : '', 'o', degis); bak('bizim'); if (!A.salvo) ip('bekle', 'Beklerken “Düşman”a bas, sıradaki hedefini seç'); }
     taze(); kilitBak(d);
   }
   /** Salvo: partner kilitlediyse süre kısalır; bekleyen sıkılmaz, seçen telaşlanır */
-  function kilitBak(d) { if (!A.salvo || !kontrol || cal || !d.emir?.[o] || kilitV === `${d.t}/${d.volley}`) return; kilitV = `${d.t}/${d.volley}`; kalan = Math.min(kalan, KILIT); U.sira(`${oad} kilitledi!`, 'Mermileri hazır, seni bekliyor', 'ben', true); cal_('kilit', { vol: .8, hiz: .75 }); haptic([14, 40, 14]); }
+  function kilitBak(d) { if (!A.salvo || !kontrol || cal || !d.emir?.[o] || kilitV === `${d.t}/${d.volley}`) return; kilitV = `${d.t}/${d.volley}`; kalan = Math.min(kalan, KILIT); U.sira(`${kad} kilitledi!`, 'Mermileri hazır, seni bekliyor', 'ben', true); cal_('kilit', { vol: .8, hiz: .75 }); haptic([14, 40, 14]); }
   const hedefTemiz = () => { if (suan?.R === ben || suan?.emir) { hedef = -1; silah = 'top'; } };
   function ates() {
     if (!kontrol || cal) return; if (sis) { if (sis.degisti) { const { i, g } = sis; const ok = C.filo[i].join() !== g.join(); sisBitir(true); if (ok) { kontrol = false; C.sisle(i, g); } } return; }

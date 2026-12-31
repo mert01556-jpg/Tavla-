@@ -133,7 +133,7 @@ export default {
     { yuz: 'uzgun', m: '“…Savunmamı geri çekiyorum.”' },
   ],
   son: ['Sahte imzalar çözüldü, klinik Sibel’e kaldı. Levhanın altına bir satır ekledi: “Deniz manzarası yoktur.”', 'Hilmi Kaptan dümeni bıraktı, Deniz’in yanında yüzme kursuna yazıldı. Ferda, Kutup Yıldızı’nı artık kendi buluyor. Kazak hâlâ onda.'],
-  dosyaNotu: 'Dönüşte {A.i} deniz tuttu, {B} de kovayı tuttu. İkisi de “Bir daha asla” dedi. İkisi de fotoğraflara iki gün baktı.',
+  dosyaNotu: 'Dönüşte {A.i} deniz tuttu, {B.da} kovayı tuttu. İkisi de “Bir daha asla” dedi. İkisi de fotoğraflara iki gün baktı.',
   iz: { m: 'Simidin dikişi kırmızı, sık ve kusursuz. İçinde bir kumaş etiketi: “İkinci bölüm. Beden büyüdü.”' },
   sonSahne: 'yat',
 };

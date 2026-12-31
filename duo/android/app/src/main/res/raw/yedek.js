@@ -17,5 +17,6 @@
       localStorage.setItem(D, t); N.yedekYaz(JSON.stringify({ t: t, d: d }));
     } catch (x) { console.warn('yedek yazılamadı', x); }
   }
+  window.__duoYedek = yaz; // “Çık” denince kabuk çağırır: sayfa kapanmadan son kayıt da yazılsın
   document.addEventListener('visibilitychange', function () { if (document.hidden) setTimeout(yaz, 0); }); // 0: oyunun kendi son kaydı önce yazılsın
 })();

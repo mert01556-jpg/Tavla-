@@ -11,7 +11,7 @@ export function surumUyari() {
   if (session.uyumlu) return false; if (acik) return true; const eski = session.surumFarki < 0, k = kim();
   acik = sheet((el, close) => {
     const haber = btn('Mesajla haber ver', async () => { try { const { chat } = await import('../screens/lf-live.js'); chat.text(HABER); toast('Mesajın gitti', { ic: 'message-circle' }); haber.remove(); } catch (e) { console.warn(e); } }, { cls: 'cyan block', ic: 'message-circle' });
-    return [h('h3', 'İkiniz de güncelleyin'), h('p.dim', eski ? `Sende DUO’nun yeni sürümü var, ${ek(k, 'de')} hâlâ eskisi. Birlikte oynayabilmeniz için onun da güncellemesi gerekiyor.` : `${k} DUO’nun yeni sürümüne geçti. Birlikte oynayabilmeniz için senin de güncellemen gerekiyor.`),
+    return [h('h3', eski ? `${ek(k, 'de')}ki DUO eski kalmış` : 'Sendeki DUO eski kalmış'), h('p.dim', eski ? `Sende DUO’nun yeni sürümü var, ${ek(k, 'de')} hâlâ eskisi. Birlikte oynayabilmeniz için onun da güncellemesi gerekiyor.` : `${k} DUO’nun yeni sürümüne geçti. Birlikte oynayabilmeniz için senin de güncellemen gerekiyor.`),
       h('p.dim', { style: { marginTop: '10px' } }, 'Sohbetiniz, puanlarınız ve adanız yerinde duruyor; güncelleyince kaldığınız yerden sürer.'),
       h('div.col', { style: { gap: '10px', marginTop: '18px' } }, eski && canShareApk && btn('Yeni sürümü gönder', () => shareApk(), { cls: 'primary block', ic: 'share-2' }), eski && haber, btn('Tamam', () => close(), { cls: 'ghost block' }))];
   }, { mid: true, cls: 'surum', onClose: () => { acik = null; } }); return true;

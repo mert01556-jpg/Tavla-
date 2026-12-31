@@ -1,6 +1,6 @@
 // PAPAZ KAÇTI: kart salonunda karşı karşıya. Biri elini dizer ve mühürler, öbürü parmağını gezdirip birini kendine çeker. Kural ve düşünen taraf papaz-kural.js.
 // Gizlilik: dizilim tutanın mührüdür (K.muhur 't<el>'); çekenin seçimi de mühürlenmeden açılmaz. Hakem bile papazın yerini önceden bilmez.
-import { h, clamp, smooth } from '../../core/util.js';
+import { h, clamp, smooth, ek } from '../../core/util.js';
 import { icon } from '../../core/ui.js';
 import * as P from './papaz-kural.js';
 import { THREE, createCanli, dokun, eldivenKur, KUMAS, dogru, boya, birles } from './arac.js';
@@ -102,7 +102,7 @@ export default {
         if (x.papaz) { K.defter.say(x.tut, 'papazYedi'); otel.parla(0, p, '#ff4a2a', 2.6, .9, 1.4); K.ses.cal('patla', { vol: .55, pitch: .62 }); K.ses.cal('dus', { vol: .5 }); K.haptic(benC ? [50, 40, 90] : [15, 40, 15]); otel.stage.shake(benC ? .35 : .15, .4); K.duyur('PAPAZ!', { alt: x.kayip[x.cek] > 1 ? `Yalanı yuttu: −${x.kayip[x.cek]} mum` : `${K.isim(x.cek)} · −1 mum`, ton: 'kirmizi', sure: 1500 }); irk = 1; }
         else { K.ses.cal('zil', { vol: .45, pitch: 1.2 }); otel.parla(0, p, '#8fe0c8', 1.2, .8, 1.6); K.duyur('TEMİZ', { alt: x.yalan ? `Yemin yalandı: ${K.isim(x.tut)} −1 mum` : `${K.isim(x.cek)} kurtuldu`, ton: x.yalan ? 'altin' : 'yesil', sure: 1200 }); K.haptic(benC ? 12 : 8); }
         otel.isik(K.kural === 'karanlik' ? .62 : .9, x.papaz ? .5 : 0); for (const r of 'AB') for (let k = 0; k < x.kayip[r]; k++) sondur(r, S.s.mum[r] + k - (S.s.uzat && S.s.mum[r] === 1 && x.kayip[r] ? 1 : 0), .35 + k * .3); mumYaz(); const kotu = x.papaz ? x.cek : x.yalan ? x.tut : null; K.kisi[o]?.play(kotu === o ? 'sad' : kotu === ben ? 'cheer' : 'clap', { fade: .2 }); if (kotu) yuz(kotu === o ? 'sad' : 'laugh', 2); K.an(x.papaz ? (S.s.mum[x.cek] === 1 ? 'sonMum' : 'papazCekti') : x.yalan ? 'yalanBitti' : 'temizCekti', x.papaz || !x.yalan ? x.cek : x.tut); if (x.papaz) K.zarif.soyle('papazCik', { y: x.cek, k: x.tut }); else if (Math.random() < .3) K.zarif.soyle('papazTemiz', { k: x.cek });
-        await yol(.4, u => { acil.ac = u; }); await bekle(x.papaz ? 1.35 : .75); if (olu) return; if (x.son) { K.duyur('SON NEFES', { alt: `${K.isim(x.tut)} de çekmek zorunda`, ton: 'altin', sure: 1200 }); }
+        await yol(.4, u => { acil.ac = u; }); await bekle(x.papaz ? 1.35 : .75); if (olu) return; if (x.son) { K.duyur('SON NEFES', { alt: `${ek(K.isim(x.tut), 'da')} çekmek zorunda`, ton: 'altin', sure: 1200 }); }
         if (S.s.uzat && S.s.mum.A === 1 && S.s.mum.B === 1 && !S.s.kazanan) K.duyur('BERABERE', { alt: 'Birer mumla devam', ton: 'altin', sure: 1200 });
         if (S.s.kazanan) { K.muzik('sus'); otel.isik(.5); return; } K.ses.cal('kart', { vol: .5, pitch: .8 }); await yol(.4, u => { for (const k of kartlar) { k.g.position.y += (TZ + .02 - k.g.position.y) * u; k.g.position.x *= 1 - u; k.g.scale.setScalar(k.g.scale.x * (1 - u * .4)); } }); kartlar.forEach(k => { k.g.visible = k.golge.visible = false; }); acil = null; otur();
       },

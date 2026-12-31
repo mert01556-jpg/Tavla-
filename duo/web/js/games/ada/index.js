@@ -45,7 +45,7 @@ export default {
     // ───────── yapılar: kamera kutuları, evin geçici engeli ─────────
     function yapilar() {
       const { kamera, arazi, dunya, veri } = ada, y = (x, z, w, d, b, aci = 0, alt = -1) => kamera.kutu({ x, z, w, d, aci, y0: arazi.toprak(x, z) + alt, y1: arazi.toprak(x, z) + b }); y(-35.6, 2.6, 8.8, 6.6, 6.6); y(10.7, -15.4, 4.6, 4.3, 6.4); y(49.6, -10.2, 4.2, 4.2, 11); y(46.5, -10, 3.8, 3.6, 4); y(26.6, -1.3, 5.6, 5.6, 5.4, 0, 2.7); y(11.6, -34.6, 3.8, 3.8, 8, 0, 3.9);
-      kamera.bolge({ x: -.5, z: -24, r: 3.6, uz: 3.0, pit: .16 }); const [kx, kz, kw, kd] = veri.ev.kulube, k1 = arazi.engel({ x: kx, z: kz, w: kw, d: kd }), k2 = y(kx, kz, kw, kd, 4.4);
+      kamera.bolge({ x: -.5, z: -24, r: 3.6, uz: 3.0, pit: .16 }); /* ahırın içi: atla girince kamera duvarın dışında kalmasın */ kamera.bolge({ x: -35.6, z: 1.4, r: 3.6, uz: 5.0, pit: .15 }); const [kx, kz, kw, kd] = veri.ev.kulube, k1 = arazi.engel({ x: kx, z: kz, w: kw, d: kd }), k2 = y(kx, kz, kw, kd, 4.4);
       /** Ev modülü kendi evini koyunca çağırır: başlangıç kulübesi, engeli ve kamera kutusu kalkar */ ada.kulubeKaldir = () => { dunya.kulube.visible = false; k1(); k2(); };
     }
 
@@ -86,11 +86,12 @@ export default {
     // ───────── kare ─────────
     function kare(dt, gt) {
       const { ben, es, kamera, kumanda, dunya, gun, hud, arazi, ses } = ada, s = performance.now(); if (!once) { once = true; requestAnimationFrame(() => perde.classList.add('bye')); }
-      const y = kumanda.yon(); let ix = y.x, iz = y.z; const ist = Math.hypot(ix, iz); ada.istek = ist; if (ist > .3 && ben.durum !== 'gez' && !ada.tir && !ada.inis && !ben.birlik && !ada.kilit) kalk(); if (ada.cek && ist < .3) { ix = ada.cek[0]; iz = ada.cek[1]; } if (ada.kilit) ix = iz = 0;
+      const y = kumanda.yon(); let ix = y.x, iz = y.z; const ist = Math.hypot(ix, iz); ada.istek = ist; if (ist > .3 && ben.durum !== 'gez' && !ada.tir && !ada.inis && !ben.birlik && !ada.kilit) kalk(); if (ada.cek && ist < .3 && !ben.yolda) { ix = ada.cek[0]; iz = ada.cek[1]; } if (ada.kilit) ix = iz = 0;
       ben.yuru(ix, iz, dt); const tr = ada.tir; if (tr) { const h0 = tr.L[tr.i], dx = h0[0] - ben.x, dy = h0[1] - ben.y, dz = h0[2] - ben.z, d = Math.hypot(dx, dy, dz), a = tr.hiz * dt; ben.hiz = tr.hiz; if (d <= a) { ben.x = h0[0]; ben.y = h0[1]; ben.z = h0[2]; if (++tr.i >= tr.L.length) { ada.tir = null; ben.hiz = 0; tr.fn?.(); hudAna(); } } else { ben.x += dx / d * a; ben.y += dy / d * a; ben.z += dz / d * a; } }
       if (!ben.birlik) ben.ciz(dt); else ben.c.update(dt); es.kare(dt); ben.yayinla(s);
       for (let i = 0; i < mod.length; i++) try { mod[i].kare?.(dt, gt); } catch (e) { hata(mod[i], e); }
       kamera.kare(dt, ben); p2.v = (p2.v ?? 1) + (dunya.gunesli(ben.x, ben.z) - (p2.v ?? 1)) * (1 - Math.exp(-8 * dt)); gun.kare(dt, ben.g.position, p2.v); const l = gun.lamba; if ((t8 += dt) > .125) { t8 = 0; hudAna(); let e = null, ed = 7; if (gun.gece > .05) for (const q of dunya.isik.L) { const d = Math.hypot(q.x - ben.x, q.z - ben.z); if (d < ed && Math.abs(q.y - ben.y) < 5) { ed = d; e = q; } } ada._l = e; }
+      /* partnerin kafası kameranın dibine girip görüşü kapatmasın */ if (es.g.visible || p2.k && !es.gizli) { const c = stage.camera.position, e = p2.k, a = Math.hypot(c.x - es.x, c.y - es.y - 1.05, c.z - es.z); p2.k = a < (p2.k ? 1.75 : 1.6) && a + .6 < Math.hypot(c.x - ben.x, c.y - ben.y - 1.05, c.z - ben.z); if (p2.k) es.g.visible = false; else if (e) es.g.visible = true; }
       { const e = ada._l; if (e) { l.position.set(e.x, e.y - .2, e.z); } l.intensity += ((e ? 9 * gun.gece * (e.guc ?? 1) : 0) - l.intensity) * (1 - Math.exp(-5 * dt)); }
       if (ht > 0) { ht -= dt * 1.7; const k = clamp(ht); halka.scale.setScalar(1.5 - k * .5); halka.material.opacity = k * .9; halka.visible = ht > 0; }
       // adım sesi: yürüyüş evresinin yarım turlarında
@@ -103,7 +104,7 @@ export default {
 
     return {
       preload,
-      destroy() { olu = true; for (const m of mod) try { m.kapat?.(); } catch (e) { console.error(e); } mod = []; const gl = stage.renderer.getContext(), yz = ada ? [ada.ben, ada.es].flatMap(k => ['uFace', 'uIris'].map(u => k?.c.uniforms?.[u]?.value)) : []; stage.dispose(); /* yüz dokuları önbellekte yaşar ve kapanan ekran kartı bağlamını, o da bütün adayı bellekte tutar: bağ koparılır */ for (const t of yz) t?.dispose?.(); delete gl.shaderSource; ada = null; },
+      destroy() { olu = true; for (const m of mod) try { m.kapat?.(); } catch (e) { console.error(e); } mod = []; stage.dispose(); ada = null; },
       /** Testler ve ölçüm: autoplay(true) → adayı dolaşır */
       get test() { return ada && { ada, autoplay(on, ...a) { return gezdir(ada, on, ...a); } }; },
     };

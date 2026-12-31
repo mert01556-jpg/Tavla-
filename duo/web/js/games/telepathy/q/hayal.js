@@ -47,7 +47,7 @@ export default `
 {ad} hangi büyülü eşyayı ister?|wand-sparkles Dağınıklığı toplayan asa|wind Uçan halı|book-open Her soruyu bilen kitap|hourglass Günü uzatan kum saati
 {ad} bir robot tasarlasa en çok ne yapar?|washing-machine Çamaşırı katlar|coffee Kahveyi hazır eder|message-circle Dert dinler|broom Evi toplar
 {ad} ağaç ev yapsa içine ne koyar?|telescope Bir teleskop|sofa Kocaman minderler|book Bir kitaplık|cookie Gizli bir atıştırmalık dolabı
-{ad} rüyalarını kaydedebilse ne yapar?|film Film gibi izler|heart {es:e} de gösterir|trash-2 Bazılarını hemen siler|book Romana çevirir
+{ad} rüyalarını kaydedebilse ne yapar?|film Film gibi izler|heart Önce {es:e} gösterir|trash-2 Bazılarını hemen siler|book Romana çevirir
 {ad} bir günlüğüne çok küçülse nereye gider?|cake-slice Pastanın içine|flower Bir çiçeğin tepesine|shirt {es:in} cebine|toy-brick Oyuncak bir eve
 {ad} yıldızlardan birine isim verse?|heart {es:in} adını|dog Evcil hayvanının adını|user Kendi adını, utanmadan|cookie En sevdiği yemeği
 {ad:in} hayatı oyun olsa hangi bölümde takılır?|alarm-clock Sabah kalkma bölümünde|dumbbell Spora başlama bölümünde|wallet Para biriktirme bölümünde|circle-check Hiçbirinde, rekor kırar

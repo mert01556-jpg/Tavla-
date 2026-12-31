@@ -1,10 +1,9 @@
 // Link: aynı anda birkaç yoldan (WebRTC, MQTT, BroadcastChannel) çerçeve taşır, güvenilirliği kendisi sağlar.
 // Çerçeve = {i:oturum, f:karşı oturum, n:no, a:onay, q:[[seq,type,data]…], e:{kanal:[ver,obj]}, p:benimSaat, r:[onunSaati,bekleme]}
-import { Emitter, uid } from '../util.js';
+import { Emitter, uid, mono } from '../util.js';
 import { deriveRoom } from './crypto.js';
 import { MqttChannel, PeerChannel, BcChannel, DEFAULT_SIGNAL } from './signal.js';
 
-const mono = () => performance.timeOrigin + performance.now();
 const CHUNK = 2600;
 /** Konuşma için Opus: tek kanal, sessizlikte susan (DTX), kayba dayanıklı. Karşının SDP'sine yazılır, çünkü gönderenin kodlayıcısını karşının fmtp satırı yönetir. */
 const tune = sdp => { const pt = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp)?.[1]; return pt ? sdp.replace(new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`), (m, v) => `a=fmtp:${pt} ` + v.split(';').filter(x => !/^(stereo|sprop-stereo|usedtx|useinbandfec|maxaveragebitrate)=/.test(x.trim())).concat('stereo=0', 'usedtx=1', 'useinbandfec=1', 'maxaveragebitrate=32000').join(';')) : sdp; };
@@ -14,7 +13,7 @@ export class Link extends Emitter {
   /** side 'A' = kurucu (host), 'B' = katılan */
   constructor({ secret, side, dev = false, signal, bot = null }) {
     super(); this.side = side; this.sid = uid(8); this.peer = null; this.signal = Object.assign({}, DEFAULT_SIGNAL, signal);
-    this.connected = false; this.lastRx = 0; this.channels = []; this.rtcUp = false; this.rtt = 0; this.offset = 0; this.samples = []; this.closed = false; this.relayOnly = false;
+    this.connected = false; this.lastRx = 0; this.channels = []; this.rtcUp = false; this.rtt = 0; this.offset = 0; this.samples = []; this._sap = 0; this.closed = false; this.relayOnly = false;
     this._resetPeer();
     this._tick = setInterval(() => this.tick(), 33);
     this._init(secret, dev);
@@ -77,7 +76,7 @@ export class Link extends Emitter {
   }
   /** Çerçeveler sustu: ağdan hiç paket geliyor mu? Sağlam hatta ICE yoklaması ve ses, karşı sayfa donsa bile ~2,5 sn'de bir paket getirir. */
   async _probe() {
-    const t = mono(), pc = this.pc; if (!pc || t - (this._pb || 0) < 300) return; this._pb = t; let last = 0; try { (await pc.getStats()).forEach(r => { if (r.type === 'candidate-pair' && r.lastPacketReceivedTimestamp > last) last = r.lastPacketReceivedTimestamp; }); } catch { return; }
+    const t = performance.timeOrigin + performance.now() /* tarayıcının istatistik saati uykuda durur */, pc = this.pc; if (!pc || t - (this._pb || 0) < 300) return; this._pb = t; let last = 0; try { (await pc.getStats()).forEach(r => { if (r.type === 'candidate-pair' && r.lastPacketReceivedTimestamp > last) last = r.lastPacketReceivedTimestamp; }); } catch { return; }
     this._netDead = pc === this.pc && last && t - last > 3600 && this.quiet > 2500 ? pc : null;
   }
   _rtcDead() { if (!this.rtcUp) return; this.rtcUp = false; this.dcQuiet = 0; this.emit('rtc', false); this._restart(); }
@@ -134,7 +133,8 @@ export class Link extends Emitter {
     this.emit('msg', type, data);
   }
   _clock([mine, held], theirs, t) {
-    const rtt = Math.max(0, t - mine - held); this.samples.push([rtt, theirs + rtt / 2 - t]); if (this.samples.length > 40) this.samples.shift();
+    const rtt = Math.max(0, t - mine - held), of = theirs + rtt / 2 - t; this.samples.push([rtt, of]); if (this.samples.length > 40) this.samples.shift();
+    if (this.samples.length > 3 && Math.abs(of - this.offset) > rtt + 400) { if (++this._sap > 3) { this._sap = 0; this.samples.splice(0, this.samples.length - 3); } } else this._sap = 0; // iki saatin farkı gerçekten değişti (karşı telefon uyudu ya da saatini elle değiştirdi): eski örnekler sonucu bozmasın
     const best = [...this.samples].sort((a, b) => a[0] - b[0]).slice(0, 5); const off = best.reduce((s, b) => s + b[1], 0) / best.length; this.rtt = best[0][0] * .3 + this.samples.slice(-8).reduce((s, b) => s + b[0], 0) / Math.min(8, this.samples.length) * .7;
     const d = off - this.offset; this.offset = this.samples.length < 6 || Math.abs(d) > 120 ? off : this.offset + Math.max(-1.5, Math.min(1.5, d));
   }

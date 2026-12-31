@@ -17,8 +17,8 @@ export const wearOwned = (S, w) => !w.price || !!S.get('isl/own/' + w.id, 0);
 export const carOwned = (S, id) => !CARS.find(c => c.id === id)?.price || !!S.get('g/race/own/' + id, 0);
 export const carOf = (S, role) => CARS.find(c => c.id === S.get('g/race/skin' + role, CAR0[role])) || CARS[0];
 const GIRL = ['elif', 'mira'], BOY = ['can', 'deniz'];
-/** Oyuncunun kayıtlı seçimi {kind, outfit, hairStyle, hair, skin, eyes, acc}. Hiç giyinmemişse açılış sahnesindeki kalpli kapüşon */
-export function lookData(S, role, avatar) { const v = S.get('isl/look/' + role, null) || {}; return { kind: GIRL.includes(avatar) ? 'girl' : BOY.includes(avatar) ? 'boy' : role === 'B' ? 'girl' : 'boy', outfit: 'kapuson', acc: '', ...v }; }
+/** Oyuncunun kayıtlı seçimi {kind, outfit, hairStyle, hair, skin, eyes, acc}. Hiç giyinmemişse açılış sahnesindeki kalpli kapüşon; kombin seçmeden yalnız saçını değiştirmiş eski kayıt olduğu gibi (günlük) kalır */
+export function lookData(S, role, avatar) { const v = S.get('isl/look/' + role, null); return { kind: GIRL.includes(avatar) ? 'girl' : BOY.includes(avatar) ? 'boy' : role === 'B' ? 'girl' : 'boy', outfit: v ? 'gunluk' : 'kapuson', acc: '', ...v }; }
 /** createChibi'ye verilecek görünüm */
 export function lookOf(S, role, avatar, over) {
   const v = { ...lookData(S, role, avatar), ...over }, o = {}; for (const k of ['hairStyle', 'hair', 'skin', 'eyes']) if (v[k]) o[k] = v[k]; const l = lookFor(v.kind, v.outfit, o); if (v.acc && ACCESSORIES[v.kind].some(a => a.id === v.acc)) l.accessory = [...(l.accessory || []).filter(a => (a.type || a) !== v.acc), v.acc]; return l;

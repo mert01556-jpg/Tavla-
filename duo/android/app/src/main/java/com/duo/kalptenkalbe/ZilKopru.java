@@ -1,7 +1,6 @@
 package com.duo.kalptenkalbe;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -24,8 +23,8 @@ import org.json.JSONObject;
 final class ZilKopru {
     static final int IZIN = 13;
     interface Js { void calistir(String kod); }
-    private final Activity a; private final Js js; private boolean bagli, onde; private String acilis;
-    ZilKopru(Activity a, Js js) { this.a = a; this.js = js; }
+    private final MainActivity a; private final Js js; private boolean bagli, onde; private String acilis;
+    ZilKopru(MainActivity a, Js js) { this.a = a; this.js = js; }
     private SharedPreferences not() { return a.getSharedPreferences("zil", Context.MODE_PRIVATE); }
 
     // ---------- yaşam ----------
@@ -41,7 +40,7 @@ final class ZilKopru {
         JSONObject o = ZilAyar.nesne(s); if (o.length() == 0) return false; synchronized (this) { acilis = s; } js.calistir("window.__duoZil&&__duoZil('ac')"); return true;
     }
     void izinSonucu(String[] p, int[] g) {
-        for (int i = 0; i < p.length && i < g.length; i++) if (Manifest.permission.POST_NOTIFICATIONS.equals(p[i]) && g[i] != PackageManager.PERMISSION_GRANTED) { int n = not().getInt("soruldu", 0) + 1; not().edit().putInt("soruldu", n).putBoolean("kapali", n > 1 && !a.shouldShowRequestPermissionRationale(p[i])).apply(); }
+        for (String x : p) if (Manifest.permission.POST_NOTIFICATIONS.equals(x)) not().edit().putBoolean("kapali", a.kalici(x, not().getBoolean("kapali", false))).apply();
         duzenle(); js.calistir("window.__duoZil&&__duoZil('izin')");
     }
 
@@ -60,7 +59,7 @@ final class ZilKopru {
         boolean var = Build.VERSION.SDK_INT < 33 || a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED, acik = Haberci.acik(a); PowerManager p = (PowerManager) a.getSystemService(Context.POWER_SERVICE); ActivityManager m = (ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE);
         try { return new JSONObject().put("izin", acik ? "granted" : var || not().getBoolean("kapali", false) ? "denied" : "prompt").put("davet", Haberci.kanalAcik(a, Haberci.DAVET)).put("mesaj", Haberci.kanalAcik(a, Haberci.MESAJ)).put("marka", marka()).put("pil", p.isIgnoringBatteryOptimizations(a.getPackageName())).put("kisitli", Build.VERSION.SDK_INT >= 28 && m.isBackgroundRestricted()).put("servis", ZilAyar.gerekli(a)).put("hat", ZilAyar.nesne(ZilAyar.oku(a, "zil-durum.json"))).toString(); } catch (Exception e) { return "{}"; }
     }
-    @JavascriptInterface public void izin() { a.runOnUiThread(() -> { if (a.isDestroyed()) return; if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, IZIN); else izinSonucu(new String[0], new int[0]); }); }
+    @JavascriptInterface public void izin() { a.runOnUiThread(() -> { if (a.isDestroyed()) return; if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) a.izinIste(IZIN, Manifest.permission.POST_NOTIFICATIONS); else izinSonucu(new String[0], new int[0]); }); }
     /** Bu telefonda örnek bildirim → göründü mü */
     @JavascriptInterface public boolean dene(String defter, String ad, String renk, String yuz) { try { return Haberci.goster(a, "deneme", new Zil.Kisi(defter, ad, "A", null, new JSONObject().put("renk", renk).put("yuz", yuz)), new JSONObject(), null); } catch (Exception e) { return false; } }
 

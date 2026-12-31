@@ -21,7 +21,7 @@ const kindOf = x => x.slot ? 'wear' : x.cat === 'araba' ? 'car' : 'item', key = 
 const overOf = x => ({ [x.slot]: x.slot === 'hair' ? x.color : x.ref });
 const has = x => kindOf(x) === 'wear' ? wearOwned(S, x) : kindOf(x) === 'car' ? carOwned(S, x.id) : asay(S, x.id);
 const worn = x => { if (kindOf(x) === 'car') return carOf(S, role()).id === x.id; if (kindOf(x) !== 'wear') return false; const d = lookData(S, role(), av()), l = lookOf(S, role(), av()); return x.slot === 'outfit' ? d.outfit === x.ref : x.slot === 'acc' ? d.acc === x.ref : (l[x.slot] === (x.slot === 'hair' ? x.color : x.ref)); };
-function wear(x) { if (kindOf(x) === 'car') { S.set('g/race/skin' + role(), x.id); return; } const k = 'isl/look/' + role(), v = { ...(S.get(k, null) || {}) }, on = worn(x); if (x.slot === 'acc') v.acc = on ? '' : x.ref; else Object.assign(v, overOf(x)); S.set(k, v); }
+function wear(x) { if (kindOf(x) === 'car') { S.set('g/race/skin' + role(), x.id); return; } const k = 'isl/look/' + role(), v = { outfit: lookData(S, role(), av()).outfit, ...(S.get(k, null) || {}) }, on = worn(x); if (x.slot === 'acc') v.acc = on ? '' : x.ref; else Object.assign(v, overOf(x)); S.set(k, v); }
 
 export async function mount(el, params, app) {
   await css(); el.classList.add('sp'); let dead = false, slot = 'outfit'; const off = [], mine = lookData(S, role(), av()).kind, fromIsland = params?.from === 'island' || params?.isl;

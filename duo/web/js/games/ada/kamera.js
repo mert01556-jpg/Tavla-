@@ -12,6 +12,7 @@ export function createKamera(stage, arazi) {
     /** Bölgede en fazla uzaklık/en az eğim: {x,z,r,uz,pit}. Örn. mağara, ev içi */ bolge(b) { Kt.push(b); return () => { const i = Kt.indexOf(b); if (i >= 0) Kt.splice(i, 1); }; },
     cevir(dx, dy) { yaw -= dx; pit = clamp(pit + dy, -.12, 1.25); hy = -dx; hp = dy; bek = 0; }, savur(vx, vy) { hy = -vx; hp = vy; }, yakin(k) { uz = clamp(uz * k, 2.6, 13); },
     /** Sinematik/özel kadraj: {poz:v3, bak:v3, fov?} ya da her kare çağrılan işlev; null: takibe yumuşakça dön */ ozel(o, sn = .9) { ozel = o; ok = o && sn > 0 ? ok : o ? 1 : ok; K.gs = sn > 0 ? 3.2 / sn : 99; }, get ozelde() { return !!ozel; },
+    /** Oyuncudan bu yöne u metre içinde yapı var mı: boş kalan uzaklık */ bos: (y, p, u) => kutuCarp(f.x, f.y, f.z, sin(y) * cos(p), sin(p), cos(y) * cos(p), u),
     atla() { ilk = true; yuk = 0; dh = null; }, /** Kamerayı usulca bu yöne döndür (parmak değerse bırakır) */ don(y) { dh = y; }, /** Yapı arkasında damın üstünden bakıyor mu (0..1) */ get yukselme() { return yuk; },
     kare(dt, k) {
       bek += dt; if (abs(hy) + abs(hp) > 1e-5 && bek > .02) { yaw += hy * dt * 60; pit = clamp(pit + hp * dt * 60, -.12, 1.25); const s = exp(-6.5 * dt); hy *= s; hp *= s; }

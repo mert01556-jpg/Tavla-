@@ -139,7 +139,7 @@ export default {
     { yuz: 'saskin', m: '“O zaman ötekileri bulun. Geç kalmadan. Kantinci Nizam doğuya kaçıyordu, trenle.”' },
   ],
   son: ['Kule müzesi açıldı. Panoda artık şu yazıyor: “Kapı kilitliydi. Osman Kor bunu söyledi.” Altında bir demet fesleğen var.', 'Kule saatini artık Nurhan Hanım kuruyor. Ceren’in kurtardığı köpek yavrusu her on birde bir kez havlıyor. Yalnız bir kez.'],
-  dosyaNotu: 'Yüz seksen basamağın yüz onuncusunda {A} “Ayakkabım çözüldü” dedi, {B} de bekledi. Bağcıksız ayakkabıydı. Kimse üstelemedi.',
+  dosyaNotu: 'Yüz seksen basamağın yüz onuncusunda {A} “Ayakkabım çözüldü” dedi, {B.da} bekledi. Bağcıksız ayakkabıydı. Kimse üstelemedi.',
   iz: { m: 'Yangında ölen çocuğun adı kesinleşti: Defne, dokuz yaşında. Resmî kayıtlarda adı hiç geçmiyor. Birisi onu yıllardır unutmamış.' },
   sonSahne: 'fener',
 };

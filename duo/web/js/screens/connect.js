@@ -1,6 +1,6 @@
 // Eşleşme: oda kur (kod + QR) / koda katıl (tuş takımı + kamera) → iki ip birleşir. Eşleşmişse bağlantı yönetimi.
 // params: {yeni:1} eşleşmiş olsa bile kişi ekleme akışı, {defter:id} bağı kopmuş bir kişiyi yeniden bağlama, {game, level} eşleşince oyuna geç
-import { h } from '../core/util.js';
+import { h, ek } from '../core/util.js';
 import { icon, btn, ibtn, avatar, sheet, confirmBox, toast } from '../core/ui.js';
 import { audio } from '../core/audio.js';
 import { haptic, keepAwake, canShareApk, shareApk } from '../core/native.js';
@@ -80,7 +80,7 @@ export function mount(el, p, app) {
   // ---------- bu telefon kimin? ----------
   /** Buluşulan telefon tanınmıyor ve bu telefonda başka defterler var. Yanıt gelene dek hiçbir kayıt paylaşılmaz */
   function kim(a) {
-    keepAwake(true); const ad = a.kisi.name, sec = id => { audio.sfx('ok'); haptic.ok(); session.kimSec(id); bekle(); }, bekle = () => show('kim', head('Eşleşiyorsunuz', cancel), h('div.scroll.grow.cn-s.mid', h('div.cn-w', h('div.cn-th', avatar(session.me, 54), pairThreads('join'), avatar(a.kisi, 54)), h('b', 'Defteriniz hazırlanıyor'), h('p.dim', `${ad} de telefonunda onaylayınca biter.`))));
+    keepAwake(true); const ad = a.kisi.name, sec = id => { audio.sfx('ok'); haptic.ok(); session.kimSec(id); bekle(); }, bekle = () => show('kim', head('Eşleşiyorsunuz', cancel), h('div.scroll.grow.cn-s.mid', h('div.cn-w', h('div.cn-th', avatar(session.me, 54), pairThreads('join'), avatar(a.kisi, 54)), h('b', 'Defteriniz hazırlanıyor'), h('p.dim', `${ek(ad, 'da')} telefonunda onaylayınca biter.`))));
     const L = a.adaylar.slice().sort((x, y) => (y === hedef) - (x === hedef) || (kisiAdi(y).toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr')) - (kisiAdi(x).toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr'))), eski = async e => { if (await confirmBox(`${ad}, ${kisiAdi(e)} mi?`, `${kisiAdi(e)} ile olan sohbet, fotoğraflar ve puanların hepsi bu telefona gönderilecek.`, { yes: 'Evet, aynı kişi', no: 'Geri dön' })) sec(e.id); };
     audio.sfx('magic'); show('kim', head('Buluştunuz!', cancel), h('div.scroll.grow.cn-s', h('div.ks-bas', avatar(a.kisi, 96), h('h2', ad), h('p.dim', 'Bu telefonu ilk kez görüyoruz.')), h('button.big-c.b', { onclick: () => { haptic.tap(); sec(null); } }, h('span', icon('user', 30)), h('div', h('b', 'Yeni biri'), h('p', 'Ona ayrı, boş bir defter aç')), icon('chevron-right', 22)),
       h('p.dim', { style: { marginTop: '6px' } }, 'Yoksa tanıdığın biri, telefonunu mu yeniledi?'), h('div.kim-l', L.map(e => h('button', { onclick: () => { audio.sfx('tap'); haptic.tap(); eski(e); } }, yuz(e, 46), h('span.grow', h('b', kisiAdi(e)), h('small', `${etiket(e).ad} • defteriniz kaldığı yerden sürer`)), icon('chevron-right', 20))))));

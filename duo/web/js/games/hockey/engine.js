@@ -127,11 +127,11 @@ export function createEngine({ me = 'A', ice = 'kutup', solo = false, isi = fals
     const a = prep(mine), b = solo ? prep(foe) : null;
     for (let i = 0; i < n; i++) { tick++; const mx = mine.x, my = mine.y, fx = foe.x, fy = foe.y; mine.x += a[0]; mine.y += a[1]; if (b) { foe.x += b[0]; foe.y += b[1]; } for (const p of pucks.values()) if (p.own) ownStep(p, mx, my, fx, fy); }
     clampMallet(mine, mine.r, field.tam);
-    if (!solo) { samples.push([tick, mine.x, mine.y]); while (samples.length > 26) samples.shift(); foeAt(sec); const at = Math.max(1, n); for (const p of pucks.values()) if (!p.own) { cont(p, p.rel != null ? tick - p.rel : at); p.rel = null; } }
+    if (!solo) { samples.push([tick, mine.x, mine.y]); while (samples.length > 26) samples.shift(); foeAt(sec, clamp(t * HZ - to, 0, 1)); const at = Math.max(1, n); for (const p of pucks.values()) if (!p.own) { cont(p, p.rel != null ? tick - p.rel : at); p.rel = null; } }
     const fr = clamp(t * HZ - to, 0, 1), k = Math.exp(-sec * 15); for (const p of pucks.values()) { p.ex *= k; p.ey *= k; const f = p.own || p.fin ? fr : clamp(p.tau - p.ct, 0, 1); if (p.own && p.vl) { const v = at_(p), q = p.s; p.dx = v[0] + q.vx * f * DT * .7 + p.ex; p.dy = v[1] + q.vy * f * DT * .7 + p.ey; } else { p.dx = (p.own ? p.px + (p.s.x - p.px) * f : p.s.x + p.s.vx * f * DT) + p.ex; p.dy = (p.own ? p.py + (p.s.y - p.py) * f : p.s.y + p.s.vy * f * DT) + p.ey; } }
   };
-  function foeAt(sec) { // partnerin raketi: örnekler arasında ara değer, en çok 40 ms ileri tahmin
-    const w = tick - D; let x = foe.x, y = foe.y; if (fs.length) { let i = fs.length - 1; while (i > 0 && fs[i][0] > w) i--; const a = fs[i], b = fs[i + 1]; if (b && w >= a[0]) { const u = (w - a[0]) / Math.max(1, b[0] - a[0]); x = a[1] + (b[1] - a[1]) * u; y = a[2] + (b[2] - a[2]) * u; } else if (i && w > a[0]) { const c = fs[i - 1], u = Math.min(10, w - a[0]) / Math.max(1, a[0] - c[0]); x = a[1] + (a[1] - c[1]) * u; y = a[2] + (a[2] - c[2]) * u; } else { x = a[1]; y = a[2]; } }
+  function foeAt(sec, fr = 0) { // partnerin raketi: örnekler arasında ara değer, en çok 40 ms ileri tahmin
+    const w = tick - D + fr; let x = foe.x, y = foe.y; if (fs.length) { let i = fs.length - 1; while (i > 0 && fs[i][0] > w) i--; const a = fs[i], b = fs[i + 1]; if (b && w >= a[0]) { const u = (w - a[0]) / Math.max(1, b[0] - a[0]); x = a[1] + (b[1] - a[1]) * u; y = a[2] + (b[2] - a[2]) * u; } else if (i && w > a[0]) { const c = fs[i - 1], u = Math.min(10, w - a[0]) / Math.max(1, a[0] - c[0]); x = a[1] + (a[1] - c[1]) * u; y = a[2] + (a[2] - c[2]) * u; } else { x = a[1]; y = a[2]; } }
     const k = 1 - Math.exp(-sec * 60), nx = foe.x + (x - foe.x) * k, ny = foe.y + (y - foe.y) * k; foe.vx = (nx - foe.x) / sec; foe.vy = (ny - foe.y) / sec; foe.x = nx; foe.y = ny; foe.tx = nx; foe.ty = ny; }
 
   // ---------- ağ ----------

@@ -1,5 +1,6 @@
 // Arayüz: oyuncu plakaları (süre halkası, kalan toplar), durum satırı, güç kolu, falso topu, ince ayar tekeri, muziplikler, yakın çekim merceği.
-import { h, clamp, ek } from '../../core/util.js';
+import { h, clamp, ek, sigdir } from '../../core/util.js';
+import { adOturt } from '../../shared/ad.js';
 import { avatar, icon } from '../../core/ui.js';
 import { topRenk } from './sahne.js';
 import { R } from './masa.js';
@@ -25,7 +26,7 @@ export const MUZIP = [{ k: 'opucuk', ad: 'Öpücük', ic: 'heart' }, { k: 'lamba
 export function kurHud(ctx, cb) {
   if (!document.querySelector('link[data-pool]')) document.head.append(h('link', { rel: 'stylesheet', href: 'js/games/pool/style.css', dataset: { pool: 1 } }));
   const kok = ctx.root, plaka = {}, C = 2 * Math.PI * 25;
-  for (const r of ['A', 'B']) { const p = ctx.players[r], hl = h('span.pl-h', { html: `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/><circle class="s" cx="28" cy="28" r="25" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>` }), av = h('div.pl-av', avatar(p, 40), hl), ad = h('b.pl-ad', p.name), sk = h('span.pl-sk'), tp = h('div.pl-tp'); plaka[r] = { el: h('div.pl-p', { class: r }, av, h('div.pl-bi', h('div.pl-us', ad, sk), tp)), halka: hl.querySelector('.s'), sk, tp, av, son: '' }; }
+  for (const r of ['A', 'B']) { const p = ctx.players[r], hl = h('span.pl-h', { html: `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/><circle class="s" cx="28" cy="28" r="25" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>` }), av = h('div.pl-av', avatar(p, 40), hl), ad = h('b.pl-ad', p.name), sk = h('span.pl-sk'), tp = h('div.pl-tp'); plaka[r] = { el: h('div.pl-p', { class: r }, av, h('div.pl-bi', h('div.pl-us', ad, sk), tp)), halka: hl.querySelector('.s'), sk, tp, av, ad, son: '' }; }
   const ust = h('div.pl-ust', plaka.A.el, plaka.B.el);
   // durum satırı
   const durT = h('span'), dur = h('div.pl-dur', durT);
@@ -40,7 +41,7 @@ export function kurHud(ctx, cb) {
   const mz = h('div.pl-mz', { class: ctx.params.muz === 'kapali' ? 'yok' : '' }, h('div.pl-id', idB, idN), MUZIP.map(m => h('button', { 'aria-label': m.ad, dataset: { k: m.k }, onclick: () => cb.muzip?.(m.k) }, icon(m.ic, 21), h('small', m.kis || m.ad))));
   for (const r of ['A', 'B']) plaka[r].el.append(rozet[r] = h('span.pl-rz'));
   const alt = h('div.pl-alt', fal, tk, mz), mer = h('canvas.pl-mer'), ip = h('div.pl-ip'), et = h('div.pl-et'), kart = h('div.pl-kart'), num = h('div.pl-num'); mer.width = mer.height = 220;
-  kok.append(ust, num, guc, dur, alt, mer, falB, et, ip, kart);
+  kok.append(ust, num, guc, dur, alt, mer, falB, et, ip, kart); adOturt(ctx, ['A', 'B'].map(r => ({ el: plaka[r].ad, ad: ctx.players[r].name })), 15);
   const H = {
     ust, alt, dur, guc, plaka, et, falB, kart, elAlt: 0,
     /** Ekranı böl; masaya kalan dikdörtgeni döndür */
@@ -61,7 +62,7 @@ export function kurHud(ctx, cb) {
     },
     sira(i, oyun) { ['A', 'B'].forEach((r, k) => plaka[r].el.classList.toggle('on', oyun && k === i)); },
     sure(i, k, az) { ['A', 'B'].forEach((r, n) => { const v = n === i ? k : 0; plaka[r].halka.style.strokeDashoffset = C * (1 - v); plaka[r].el.classList.toggle('az', n === i && az); }); },
-    durum(t, cls = '') { if (dur.dataset.t === t + cls) return; dur.dataset.t = t + cls; dur.className = 'pl-dur ' + cls; durT.textContent = t; dur.classList.remove('gir'); void dur.offsetWidth; dur.classList.add('gir'); },
+    durum(t, cls = '') { if (dur.dataset.t === t + cls) return; dur.dataset.t = t + cls; dur.className = 'pl-dur ' + cls; durT.textContent = t; dur.classList.remove('gir'); void dur.offsetWidth; sigdir(15, 12, .5, p => { durT.style.fontSize = p + 'px'; }, () => durT.scrollWidth <= durT.clientWidth); /* uzun adla da tek satır, kesilmeden */ dur.classList.add('gir'); },
     kontrol(ben, acik) { kok.classList.toggle('pl-ben', ben); kok.classList.toggle('pl-acik', acik); },
     gucYaz(g, tut) { guc.style.setProperty('--g', g); guc.classList.toggle('tut', !!tut); kol.style.transform = `translateY(${g * (H.kolBoy || 300)}px)`; yuz.textContent = g > .02 ? '%' + Math.round(g * 100) : ''; guc.setAttribute('aria-valuenow', Math.round(g * 100)); },
     falsoYaz(a, b) { for (const e of [nk, nkB]) { e.style.left = 50 + a * 84 + '%'; e.style.top = 50 - b * 84 + '%'; } fal.classList.toggle('var', Math.abs(a) + Math.abs(b) > .02); },

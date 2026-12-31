@@ -41,7 +41,7 @@ function olustur(ctx) {
   function durumYaz() {
     if (D.evre !== 'oyun' || !basladi) return hud.durum(''); const p = ctx.partner.name, bn = mac.benimSira && mac.D.i === D.i; let t, c = bn ? 'ben' : '';
     if (sirada) { t = 'Hazır! Sıra gelince top kendiliğinden gider'; c = 'hazir'; }
-    else if (D.mod === 'birden') { const k = kilitli(); t = D.bit[ben] ? `Sen bitirdin, ${ctx.ek('i')} izle` : k[ben] ? `Hazırsın. ${p} de çekince toplar fırlar` : k[1 - ben] ? `${p} hazır, seni bekliyor` : 'İkiniz de çekin, birlikte fırlasın'; c = !D.bit[ben] && !k[ben] ? 'ben' : ''; }
+    else if (D.mod === 'birden') { const k = kilitli(); t = D.bit[ben] ? `Sen bitirdin, ${ctx.ek('i')} izle` : k[ben] ? `Hazırsın. ${ctx.ek('da')} çekince toplar fırlar` : k[1 - ben] ? `${p} hazır, seni bekliyor` : 'İkiniz de çekin, birlikte fırlasın'; c = !D.bit[ben] && !k[ben] ? 'ben' : ''; }
     else if (D.altin) t = bn ? 'Tek vuruş: deliğe en yakın kalan kazanır' : `Altın vuruş sırası ${ctx.ek('de')}`;
     else if (D.mod === 'tek') t = bn ? 'Sıra sende: ortak topu ilerlet' : `Sıra ${ctx.ek('de')}, topu sana bırakacak`;
     else { const o = 1 - D.sira, sonS = D.bit[o] === 1 && D.vur[D.sira] === D.vur[o] - 1; t = bn ? sonS ? 'Son şans: bu girerse eşitsiniz' : D.vur[ben] ? 'Sıra sende' : 'Sıra sende: çek ve bırak' : sonS ? `${p} için son şans` : `${p} nişan alıyor`; }
