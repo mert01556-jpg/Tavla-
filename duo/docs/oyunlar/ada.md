@@ -7,7 +7,7 @@ Yan ekran, üçüncü kişi. Sol başparmak çubuk, sağ altta tek **bağlam dü
 | Kod | `web/js/games/ada/` |
 | Varlık | `web/assets/games/ada/` (2,5 MB) |
 | Üretim | `tools/uretim/ada21/` |
-| Ölçüm | `node tools/ada-olc.mjs [--sure 40]`, `node tools/olc.mjs island --yatay` |
+| Ölçüm | `node tools/ada-olc.mjs [--sure 40] [--dolu]`, `node tools/olc.mjs island --yatay` |
 | Test | `node tools/test-oyunlar.mjs island --hafif` |
 
 ## Kayıt defterindeki yeri
@@ -18,6 +18,7 @@ Kimlik `island`, klasör `ada` (`registry.js` → `kaynak: 'ada'`): kimlik deği
 |---|---|
 | `index.js` | açılış, kare döngüsü, `ada` nesnesi, oturaklar, kule |
 | `modul.js` | takılı modüller (her biri bir satır) |
+| `saat.js` | uykudan uyanan telefonun saat düzeltmesi: adadaki `ctx.now()` |
 | `birlikte/` | selam, sarıl, el ele, dans. **Modül örneği** |
 | `kisi.js` | yürüyüş, pozlar (`adaGez, adaTirman, adaTut, adaEgil`), partnerin ara değerlemesi |
 | `kamera.js` `kumanda.js` | kamera; çubuk, sürükleme, dokunma, klavye |
@@ -86,7 +87,7 @@ Dönen nesneye eklediğin her işlev `ada.modul('ciftlik')` ile öteki modüller
 | `isik.ekle({x,y,z,r,renk,guc,hale})` | lamba. Haritaya yazılır: gerçek ışık ve gölgelendirici eklenmez. Dönen işlev söndürür. En çok 160 hale |
 | `dunya` | `model(ad)`, `M` (paylaşılan malzemeler), `cark`, `kayik` (`userData.serbest = true` → sallanmayı sen yönet), `gunesli(x,z)` |
 | `ses.ton(f, f2, sn, gecikme, ses, tür, yön)` | küçük ses; ötekiler için `ctx.audio` |
-| `olay` | `on/emit`: `otur`, `kalk`, `partner` |
+| `olay` | `on/emit`: `otur`, `kalk`, `partner`, `birak` (ev açılışı gibi ortak sahneden önce: at, olta, tarla, düzen kipi hemen bırakılır; yeni kip ekleyen dinlesin) |
 | `dilim(fn)` | işi kareler arasına yay (kare başına en çok 2 ms) |
 | `kulubeKaldir()` | başlangıç kulübesi, engeli ve kamera kutusu kalkar. Ev modülü kendi evini koyunca çağırır |
 
@@ -127,6 +128,8 @@ Sürüklerken A* haritası bozulmasın diye engel yalnız `kesin`de değişir. H
 Kurallar:
 - **Her nesne ayrı anahtar.** `esya/<id>` = `{t, x, z, r, …}`. Listeyi tek anahtara yazma: iki telefonun eklediğinden biri kaybolur.
 - **Kimlik çakışmaz:** `ctx.role + Date.now().toString(36)`.
+- **Bir kez olan ödeme ve ödül adıyla yazılır** (`harcaTek`, `kazanTek`): iki telefon ayrıyken ikisi de tarlayı açsa ya da aynı sırrı bulsa, birleşince tek sayılır. Sayaca yazılırsa iki kez sayılır.
+- **Saat:** her yerde `ctx.now()`. `saat.js` uykuda duran telefonu düzeltir; saati ileri olan telefonun damgaları `kayit.onar('önek/')` ile on saniyede bir şimdiye çekilir. Zamanı `enCokYaz` ile yazma: ileri damga bir daha geri alınamaz.
 - **Sayılan şey sayaçtır.** `yaz('para', al('para') + 5)` yazma; `artir('para/kazanc', 5)`.
 - **Bir kez verilen ödül** anahtarıyla verilir: `odul/<iş>` var mı diye bak, yoksa yaz ve öde.
 - **Zaman `ctx.now()`** ile damgalanır, büyüme damgadan hesaplanır; açık durmayı gerektirmez, yokluk cezalandırılmaz.
@@ -137,9 +140,11 @@ Bugünkü anahtarlar: `gun` {t0}, `ilk`, `son/A`, `son/B` [x, z]. Ayrılan önek
 ### Ekonomi arayüzü
 Ada parası çiftlik modülünündür ve şu üç işlevle dışarı açılır; ev ve keşif yalnız bunları kullanır:
 ```js
-ada.modul('ciftlik').para()            // bakiye = say('para/kazanc') - say('para/harcama')
+ada.modul('ciftlik').para()            // bakiye = 60 + para/kazanc - para/harcama + para/k/* - para/o/*
 ada.modul('ciftlik').kazan(n, x, z)    // artir('para/kazanc', n)
 ada.modul('ciftlik').harca(n)          // yeterse artir('para/harcama', n) → true
+ada.modul('ciftlik').harcaTek(ad, n)   // bir kez ödenen (tarla, ev basamağı): yaz('para/o/<ad>', n)
+ada.modul('ciftlik').kazanTek(ad, n)   // ömürde bir kez kazanılan (sır, mektup): yaz('para/k/<ad>', n), ikincide false
 ```
 **Gelir ölçüsü** (iki kişi, günde 10 dakika; tohum, tarla ve hayvan parası düştükten sonra eve kalan; fiyat koyarken buna bakın): ilk akşam ~250, ilk hafta toplam ~2 500, ilk ay ~16 000, iki ay ~47 000. Benzetim: `node tools/uretim/ada21/ciftlik_denge.mjs [gün]`. Ev basamakları (`ev/plan.js` `EVRE.f`): kulübe bedava · köy evi 900 · teras ve üst kat 4 000 · havuzlu taş ev 11 000; benzetimde 5–8, 19–25 ve 30–40. gün. Eşya 20–600 (küçük süs 20–60, mobilya 80–250, özel parça 300–600). Böylece ilk akşam bir basamak, sonra yaklaşık 12., 24. ve 42. günde birer basamak düşer (seyrek oynayanda 15., 32., 57.). Başlangıç parası 60. `ciftlik.para()` her karede çağrılabilir; `harca` yetmezse `false` döner ve kendisi “Paran yetmiyor” der. Mutfak penceresi: `ada.modul('ciftlik').mutfak()` (ocak ya da tezgâh eşyası bunu açar).
 
@@ -148,9 +153,9 @@ Modül henüz yoksa (`ada.modul('ciftlik')` boşsa) fiyat 0 sayılır. İki tele
 ## Akıcılık bütçesi
 | | Sınır | Ölçülen |
 |---|---|---|
-| Üçgen | 100 bin | üç modülle 200 bakışın 183'ü altında; en çok 119 bin (`orman`, kuzey) |
-| Çizim çağrısı | 60 | gezerken en çok 57; en geniş bakışlarda 66, fener balkonunda 69 |
-| JS / kare (%95) | 5 ms | 1,4 ms (yazılım çizimiyle) |
+| Üçgen | 100 bin | gezerken en çok 95 bin; 200 bakışın 191'i iki sınırın da altında, en çok 103 bin (`agil`, `orman`) |
+| Çizim çağrısı | 60 | gezerken en çok 57; en geniş bakışlarda 64 (`orman`, `iskeleucu`) |
+| JS / kare (%95) | 5 ms | 1,6–2,0 ms (yazılım çizimiyle) |
 | Oyunda gölgelendirici derleme | 0 | 0 |
 | 50 ms üstü iş | 0 | 0 |
 
@@ -178,7 +183,7 @@ Ekim, hayvanlar, dostlar, at, değirmen, mutfak, siparişler ve para. Kural say�
 
 **Dışarı açılan** (`ada.modul('ciftlik')`): `para() kazan(n, x, z) harca(n)`, `ekle(ürün, n) var(ürün)`, `seviye() xp(n)`, `hayvanlar() dostlar()`, `mutfak()` (pencere), `defter('bugun'|'kiler'|'hayvan')`, `efekt`, `test`.
 
-**Anahtarlar** (`ciftlik/`): `t/<i>` {k, t, r} ekili kare, `s/<i>` {t, r} sulama, `yatak` ve `yagmur` ve `elma` (en çok), `g|c/<ürün>` giren/çıkan sayaçları, `xp`, `gh/<iş>/<rol>` günün işi, `odul/…` (en çok; ödül iki kez verilmez), `sip/<yuva>`, `h|hu|hs|hp/<id>` hayvan, `yem`, `dost/kopek|kedi` {ad, renk, t}, `dt/<dost>`, `degirmen`, `firin/0|1`, `ikram/<rol>`, `tohum/<rol>`.
+**Anahtarlar** (`ciftlik/`): `t/<i>` {k, t, r} ekili kare, `s/<i>` {t, r} sulama, `yatak` (en çok), `yagmur`, `elma` (son zaman), `g|c/<ürün>` giren/çıkan sayaçları, `xp`, `gh/<iş>/<rol>` günün işi, `odul/s<sv>` (en çok), `odul/g`, `odul/g-<iş>` ödülü alınan son gün, `sip/<yuva>`, `h|hu|hs|hp/<id>` hayvan, `yem`, `dost/kopek|kedi` {ad, renk, t}, `dt/<dost>`, `degirmen/<rol>`, `firin/<rol><0|1>` (her telefon kendi gözüne yazar, ekranda birleşimi görünür; birlikteyken toplam iki yemek, bir öğütme), `ikram/<rol>`, `tohum/<rol>`.
 
 **İletiler**: `cf` {e: tut, birak, hal, at, arka, yedi…}; kaybolursa oyun bozulmaz, `at` binerken 2,5 sn'de bir yinelenir. `cfd` dostların konumu.
 
@@ -211,7 +216,7 @@ Kanallar: olay `ks` (`{t, …}`), durum `b` (olta), `kb` (kayık), `m` (marşmel
 
 **Masadan maça:** `runtime.play(oyun, 0, {…kurallar, ada: {m, A, B, hazir}})`. `params.ada` varsa ada bırakılmadan maça geçilir (`core/runtime.js`), karşılıklı oturanlar hazır ekranını atlar, maçtan çıkınca `screens/game.js` adayı `params.masa` ile yeniden açar ve iki telefon aynı oturağa oturur. Sonuç ekranında düğme "Adaya dön" olur; "Başka oyun" yine çalışır.
 
-**Kayıt:** `kesif/balik/<tür>` sayı, `kesif/rekor/<tür>` en ağır (gram), `kesif/bul/<tür>`, `kesif/gor/<manzara>`, `kesif/sir/<sır>`, `kesif/hik/<n>`, `kesif/hz/<gün>` hazine adımı, `kesif/al/<A|B>` bu dilimde toplananlar, `kesif/bas/<A|B>/<adım>`, `kesif/rs/<A|B>/…` sayaçlar, `foto/<id>`, `not/m/<id>` not ve `not/o/<id>` okundu.
+**Kayıt:** `kesif/balik/<tür>` sayı, `kesif/rekor/<tür>` en ağır (gram), `kesif/bul/<tür>`, `kesif/gor/<manzara>`, `kesif/sir/<sır>`, `kesif/hik/<n>`, `kesif/hz/<A|B>` [gün, hazine adımı], `kesif/gun/<iş>` günlük ödülün alındığı son gün, `kesif/al/<A|B>` bu dilimde toplananlar, `kesif/bas/<A|B>/<adım>`, `kesif/rs/<A|B>/…` sayaçlar, `foto/<id>`, `not/m/<id>` not ve `not/o/<id>` okundu.
 
 Öteki modüller için: `ada.modul('kesif').balikSay(tür)`, `.defter(sekme)`. Yeni balık ya da buluntu: `tools/uretim/ada21/kesif-katalog.py` içine model, `veri.js` içine satır.
 

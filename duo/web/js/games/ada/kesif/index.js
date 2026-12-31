@@ -22,6 +22,7 @@ export default {
     const L = [X.tekne, X.balik, X.manzara, X.sir, X.masa, X.keyif, X.foto, X.defter];
     // fotoğraf ve not, "Birlikte" menüsünde
     const menu = ada.hud.kok.querySelector('.ada-jest'); if (menu) for (const [ik, yz, fn] of [['kamera', 'Fotoğraf', X.foto.ac], ['kalem', 'Not', () => X.foto.yazPanel()]]) { const b = X.h('button', { html: X.simge(ik, 24) }); b.append(yz); ada.hud.bas(b, () => { menu.classList.remove('on'); ada.hud.kok.querySelector('[data-id=jest]')?.classList.remove('on'); fn(); }); menu.append(b); }
+    ada.olay.on('birak', () => X.kipKapat());
     return {
       X, defter: X.defter.ac, balikSay: id => ada.kayit.say('kesif/balik/' + id), balikBasla: X.balik.basla,
       kare(dt, t) { for (let i = 0; i < L.length; i++) L[i].kare?.(dt, t); ada.kamera.poz.acik = ada.kamera.ozelde && (ada.ben.durum === 'otur' || !!X.kipte); }, yavas() { ada.yerlesim.buda?.(ada.stage.camera.position); for (let i = 0; i < L.length; i++) L[i].yavas?.(); },

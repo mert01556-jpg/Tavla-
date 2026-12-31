@@ -36,3 +36,5 @@
 .ks-kipte .ada-bil{top:calc(var(--st) + 80px)}
 .ada .ks-haz{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}.ada .ks-haz::-webkit-scrollbar{display:none}.ada .ks-haz button{flex:none;white-space:nowrap}
 @media(max-height:380px){.ada .ks-ta{min-height:0;height:62px}}
+/* dar ekranda kart, sağdaki “Bırak” ile “Tekrar at” düğmelerinin altına girmesin */
+@media(max-width:740px){.game.yatay .ks-kart{left:calc(50% - 74px);max-width:46%}}

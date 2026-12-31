@@ -38,7 +38,7 @@ export const BUYUME = 3 * GUN, DOST_BUYUME = 7 * GUN, YAVRU_SEVGI = 12;
 export const TARLA_AC = [0, 150, 900, 2800], KARE = 24, SUT = 6, SAT = 4, SU_HIZ = 1.5, YAGMUR_SAAT = 6;
 export const seviyeXp = n => n < 2 ? 0 : Math.round(24 * (n - 1) + 15 * (n - 1) * (n - 1) * (1 + .16 * n)), seviye = xp => { let n = 1; while (n < 40 && xp >= seviyeXp(n + 1)) n++; return n; };
 /** 0..1 büyüme. t ekim, s sulama (yoksa 0) */
-export const buyume = (k, t, s, now) => { const D = EKIN[k].dk * DK; return s && s < now ? ((Math.max(s, t) - t) + (now - Math.max(s, t)) * SU_HIZ) / D : (now - t) / D; };
+export const buyume = (k, t, s, now) => { const D = EKIN[k].dk * DK; if (now < t) return 0; return s && s < now ? ((Math.max(s, t) - t) + (now - Math.max(s, t)) * SU_HIZ) / D : (now - t) / D; };
 export const kalan = (k, t, s, now) => { const D = EKIN[k].dk * DK, b = buyume(k, t, s, now); return Math.max(0, (1 - b) * D / (s ? SU_HIZ : 1)); };
 /** Sırayla rastgele (iki telefonda aynı) */
 export const zar = (a, b = 0, c = 0) => { let h = 2166136261 ^ a * 73856093 ^ b * 19349663 ^ c * 83492791; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^ h >>> 16) >>> 0) / 4294967296; };

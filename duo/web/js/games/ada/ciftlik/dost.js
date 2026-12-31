@@ -5,11 +5,11 @@ import { CEN } from './canli.js';
 const { sin, cos, min, max, abs, exp, hypot, floor, atan2, PI } = Math, R = Math.random, HAL = 'dur ye otur yat uyu gobek pati don sev oyun silkin zipla av bak cirp sevA'.split(' '), aci = a => atan2(sin(a), cos(a));
 export const YUVA = { kopek: [-11.9, 11.5, .3], kedi: [-10.7, 11.4, -.4] }, KULUBE = [-12.6, 10.2];
 export function createDost(ada, O) {
-  const { kayit: K, ctx, arazi, ben, es, etkilesim, yerlesim, gun, veri, kamera } = ada, { canli, kiler, efekt, ses, hud } = O, L = [], iz = [], v = new THREE.Vector3(); let izN = 0, sx = 0, sz = 0, gt = 0;
+  let d_im = '', d_t = 0, bt = 0; const { kayit: K, ctx, arazi, ben, es, etkilesim, yerlesim, gun, veri, kamera } = ada, { canli, kiler, efekt, ses, hud } = O, L = [], iz = [], v = new THREE.Vector3(); let izN = 0, sx = 0, sz = 0, gt = 0;
   const kur = tur => { const kk = K.al('ciftlik/dost/' + tur, null), o = canli.ekle({ ad: tur, pal: V.RENK[tur][kk?.renk || 0] }), y = YUVA[tur]; o.x = y[0]; o.z = y[1]; o.y = arazi.yer(o.x, o.z); o.yaw = y[2]; const d = { id: tur, tur, dost: true, o, v: kk, ad: kk?.ad || (tur === 'kopek' ? 'Yavru köpek' : 'Yavru kedi'), mod: 'bekle', t: 0, sure: 2, hx: o.x, hz: o.z, hal: 'otur', yuru: false, vx: 0, vz: 0, top: null, izn: 0, gx: 0, gz: 0, gy: 0, ga: 0, gh: 0, gv: 0, gT: -1e9, can: 0 };
     d.top = { d: 0, x: 0, y: -40, z: 0, vx: 0, vy: 0, vz: 0, y0: yerlesim.ekle({ tur: tur === 'kopek' ? 'cf_top' : 'cf_yumak', x: 0, z: 0, y: -40, engel: false }) }; if (d.top.y0) yerlesim.goster(d.top.y0, false);
     d.e = etkilesim.ekle({ id: 'dost-' + tur, x: o.x, z: o.z, r: 1.9, oncelik: -1, ad: () => !d.v ? 'Tanış' : d.tekrar > 0 ? 'Yine at' : 'Sev', ikon: () => !d.v ? 'pati' : d.tekrar > 0 ? 'top' : 'kalp', kosul: () => ben.durum === 'gez' && !o.tutan && O.bos() && d.mod !== 'top' && abs(o.y - ben.y) < 1.2, yap: () => { if (!d.v) return O.tanis(d); if (d.tekrar > 0) return at(d); sahiplen(d); O.sahne().ac(d, 'sev'); } }); L.push(d); boyla(d); return d; };
-  const boyla = d => { const b = d.v ? min(1, (ctx.now() - d.v.t) / V.DOST_BUYUME) : 0; d.o.k = (d.tur === 'kopek' ? .68 : .74) + (d.tur === 'kopek' ? .32 : .26) * b; d.o.kafa = 1.20 - .20 * b; };
+  const boyla = d => { const b = d.v ? max(0, min(1, (ctx.now() - d.v.t) / V.DOST_BUYUME)) : 0; d.o.k = (d.tur === 'kopek' ? .68 : .74) + (d.tur === 'kopek' ? .32 : .26) * b; d.o.kafa = 1.20 - .20 * b; };
   const sahibi = d => { const r = d.sahip || K.al('ciftlik/dt/' + d.id, d.tur === 'kopek' ? 'A' : 'B'); return r === ctx.role || !ctx.partnerHere ? ctx.role : r; }; const sahiplen = d => { d.sahip = null; K.yaz('ciftlik/dt/' + d.id, ctx.role); };
   const isin = d => { const o = d.o; for (let i = 0; i < 24; i++) { const a = ben.yaw + PI + (i % 2 ? 1 : -1) * floor(i / 2) * .4, r = 6 + (i % 3) * 1.5, x = ben.x + sin(a) * r, z = ben.z + cos(a) * r; if (arazi.acik(x, z) > .4 && abs(arazi.yer(x, z) - ben.y) < 2) { o.x = x; o.z = z; o.y = arazi.yer(x, z); return; } } o.x = ben.x; o.z = ben.z; o.y = ben.y; };
   // ───────── top ─────────
@@ -50,4 +50,3 @@ export function createDost(ada, O) {
     yavas() { for (const d of L) { const e = d.e.o; if (hypot(e.x - d.o.x, e.z - d.o.z) > .12) d.e.tasi(d.o.x, d.o.z); } if ((bt += .25) > 60) { bt = 0; for (const d of L) boyla(d); } }, kapat() { kes.forEach(f => f?.()); },
   };
 }
-let d_im = '', d_t = 0, bt = 0;

@@ -29,7 +29,7 @@ float gd(vec2 p){ return unpackRGBAToDepth(texture2D(uGt,p)); }
 float golge(){ vec2 a=abs(vG.xy-.5); if(uGp.y<.5||max(a.x,a.y)>.5||vG.z>1.) return 1.; float z=vG.z-.0012; vec2 e=vec2(uGp.x,-uGp.x)*.9; float s=step(z,gd(vG.xy+e.xx))+step(z,gd(vG.xy+e.xy))+step(z,gd(vG.xy+e.yx))+step(z,gd(vG.xy+e.yy)); return mix(1.,s*.25,smoothstep(.5,.42,max(a.x,a.y))); }
 float temas(vec3 w){ vec3 a=w-uK1.xyz,b=w-uK2.xyz; a.y*=.6; b.y*=.6; return (1.-.42*uK1.w*exp(-dot(a,a)*9.))*(1.-.42*uK2.w*exp(-dot(b,b)*9.)); }`;
 const VG = `uniform mat4 uGm; varying vec3 vG;`;
-const FENER = `uniform sampler2D uFener; vec3 fener(vec3 w){ vec4 l=texture2D(uFener,(w.xz-vec2(${X0}.,${Z0}.))/vec2(${EN}.,${BOY}.)); float h=l.a*20.-2.-w.y; return l.rgb*l.rgb*3.2*uGece*exp(-max(h*.13,-h*.7)); }`;
+const FENER = `uniform sampler2D uFener; vec3 fener(vec3 w){ vec4 l=texture2D(uFener,(w.xz-vec2(${X0}.,${Z0}.))/vec2(${EN}.,${BOY}.)); float h=l.a*20.-2.-w.y; vec3 f=l.rgb*l.rgb*3.2*uGece*exp(-max(h*.13,-h*.7)); return f/(1.+max(0.,f.r-.8)*.5); }`; // omuz: çok lambalı odada zemin ve eşya beyaza patlamasın
 const KES = `uniform vec3 uKs,uKh; float kes(vec3 w){ vec3 d=uKh-uKs; float t=clamp(dot(w-uKs,d)/dot(d,d),0.,.88); float r=length(w-uKs-d*t); return smoothstep(.55,1.35,r-(1.-t)*.9); }
 float bay(vec2 p){ vec2 q=floor(mod(p,4.)); vec4 m=q.y<1.?vec4(0.,8.,2.,10.):q.y<2.?vec4(12.,4.,14.,6.):q.y<3.?vec4(3.,11.,1.,9.):vec4(15.,7.,13.,5.); return ((q.x<1.?m.x:q.x<2.?m.y:q.x<3.?m.z:m.w)+.5)/16.; }`;
 const gerec = (U, ad, o) => { const m = new THREE.ShaderMaterial({ uniforms: U, ...o }); m.name = 'ada-' + ad; m.toneMapped = false; return m; };

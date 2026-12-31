@@ -78,7 +78,7 @@ export async function mount(el, params, app) {
 
   // ── senkron ──
   let deb; off.push(S.on('change', (k, v, remote) => {
-    if (remote && k.startsWith('ada/esya/h') && v?.t && v.x == null && !told.has(k)) { told.add(k); const n = aad(v.t); if (n) toast(`${pName()} adanıza “${n}” aldı`, { ic: 'heart' }); } if (!/^(isl\/|ada\/esya\/|g\/race\/|hearts|spent|c\/)/.test(k)) return; clearTimeout(deb); deb = setTimeout(() => { if (dead) return; if (S.hearts !== shown) { countUp(purse, S.hearts, { from: shown, ms: 700 }); shown = S.hearts; } setSig(); for (const c of CATS) fill(c); openNow?.draw(); }, 90);
+    if (remote && k.startsWith('ada/esya/h') && k[10] !== '-' && v?.t && v.x == null && !told.has(k)) { told.add(k); const n = aad(v.t); if (n) toast(`${pName()} adanıza “${n}” aldı`, { ic: 'heart' }); } if (!/^(isl\/|ada\/esya\/|g\/race\/|hearts|spent|c\/)/.test(k)) return; clearTimeout(deb); deb = setTimeout(() => { if (dead) return; if (S.hearts !== shown) { countUp(purse, S.hearts, { from: shown, ms: 700 }); shown = S.hearts; } setSig(); for (const c of CATS) fill(c); openNow?.draw(); }, 90);
   })); const told = new Set();
   audio.music('night', { vol: .5 }); setSig(); const cat = params?.cat && stalls.has(params.cat) ? params.cat : null; requestAnimationFrame(() => { if (dead) return; if (cat) go(cat, false); spy(); }); if (params?.item) { const x = [...ITEMS, ...WEAR, ...CARSKINS].find(i => i.id === params.item); if (x) open(x); }
   app.cur.onBack = () => { if (!fromIsland) return false; toIsland(); return true; };

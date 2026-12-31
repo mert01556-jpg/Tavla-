@@ -21,7 +21,7 @@ Canlı kanallar: `evh` hologram, `evk` kip, `evu2` çizilen oda; iletiler `evc` 
 Kulübe ücretsiz, köy evi 900, teraslı ev 4 000, taş ve ahşap ev 11 000. Usta: oda 40 + karesi 12, kapı 30, pencere 20, cam 40, duvar 10, yarım duvar 8. Kâğıt ve zemin 40, dış cephe 60, kapı rengi 30.
 
 ## Mağaza
-`js/screens/shop-ada.js` aynı kataloğu sevgi puanıyla satar. Eski adadan satın alınmış `isl/i/` eşyaları `goc.js` ile benzer bir eşyaya çevrilip depoya düşer (`ada/esya/he<id>`, işaret `ada/goc/<id>`); iki telefon aynı sonucu yazar, satılmazlar.
+`js/screens/shop-ada.js` aynı kataloğu sevgi puanıyla satar. Eski adadan satın alınmış `isl/i/` eşyaları `goc.js` ile benzer bir eşyaya çevrilip depoya düşer (`ada/esya/h-<id>`, işaret `ada/goc/<id>`); iki telefon aynı sonucu yazar, satılmazlar.
 
 ## Üretim ve test
 `tools/uretim/ada21/` içinde: `python esya.py ev-katalog.py <çalışma>`, sonra `node paketle.mjs <çalışma> web/assets/games/ada <node_modules> --esya ev`; `ev-kucuk.mjs` küçük resimler, `ev-asama.mjs` evre resimleri.

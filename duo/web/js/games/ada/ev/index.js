@@ -44,6 +44,7 @@ export default {
     // ışık işini kareler arasına yay
     const surdur = () => { if (!E.isci) return; const s = performance.now(); while (performance.now() - s < 1.6) if (E.isci.next().done) { E.isci = null; return; } ada.dilim(surdur); };
     /** Evi yeniden kur (usta modu, yeni evre). Işığı arkadan gelir */ E.yenile = (evre = E.P.evre) => { const vardi = !!E.isci; E.isci = E.kur(evre); E.esya.boz(); if (!vardi) ada.dilim(surdur); E.merdivenIsi(); };
+    ada.olay.on('birak', () => { E.havuz.cik?.(); E.doseme.kapat?.(); });
     const boyaD = kayit.dinle('ev/boya/*', () => E.boya()), ustaD = kayit.dinle('ev/u/*', () => { E.ustaKirli = true; });
     // merdiven: düğmeyle ya da çubukla
     let mk = []; E.merdivenIsi = () => { mk.forEach(e => e.sil()); mk = []; for (const m of E.P.merdiven) { const a = [m.x - .45, m.z + .5], b = [m.x + m.n + .5, m.z + .5], y = katY(m.k); mk.push(etkilesim.ekle({ id: 'ev-cik', x: a[0], z: a[1], y, r: 1.1, ad: 'Yukarı çık', ikon: 'tirman', oncelik: -.6, kosul: () => ben.durum === 'gez' && abs(ben.y - y) < .6, yap: () => ben.git([a, [m.x + .2, a[1]], b]) }), etkilesim.ekle({ id: 'ev-in', x: b[0], z: b[1], y: y + KH, r: 1.1, ad: 'Aşağı in', ikon: 'tirman', oncelik: -.6, kosul: () => ben.durum === 'gez' && ben.y > y + KH - .5, yap: () => ben.git([b, [m.x + m.n - .2, a[1]], a]) })); } }; E.merdivenIsi();
@@ -74,6 +75,6 @@ export default {
     };
     // mağazadan “Adaya yerleştir” ile gelindi
     if (ctx.params?.place) ctx.after(1400, () => { const id = String(ctx.params.place), v = kayit.al('esya/' + id, null); if (!v?.t) return; ben.koy(-11.7, 5.6, PI); E.doseme.ac('doseme'); ctx.after(700, () => { if (v.x == null) E.doseme.al(v.t, [id, v]); }); });
-    void dunya; void ctx; void cos; void sin; void sign; void PI; void EVRE; return D;
+    void dunya; void ctx; void cos; void sin; void sign; void PI; void EVRE; on = null; /* ada kapanınca bellekte kalmasın */ return D;
   },
 };

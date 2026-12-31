@@ -16,13 +16,14 @@ import { createEtkilesim } from './etkilesim.js';
 import { createHud } from './hud.js';
 import { createYerlesim } from './yerlesim.js';
 import { createSes } from './ses.js';
+import { saatli } from './saat.js';
 import { MODULLER } from './modul.js';
 
 document.querySelector('link[data-ada]') || document.head.append(h('link', { rel: 'stylesheet', href: 'js/games/ada/stil.css', 'data-ada': '' }));
 
 export default {
-  create(ctx) {
-    const kok = h('div.ada'); ctx.root.append(kok); const perde = h('div.ada-giris'), stage = createStage(ctx, { fov: 40, far: 340, near: .18, bloom: .55, threshold: .92, vignette: .16, saturation: 1.10, contrast: .10, exposure: 1.02 }); kok.append(perde);
+  create(ctx0) {
+    const ctx = saatli(ctx0), kok = h('div.ada'); ctx.root.append(kok); const perde = h('div.ada-giris'), stage = createStage(ctx, { fov: 40, far: 340, near: .18, bloom: .55, threshold: .92, vignette: .16, saturation: 1.10, contrast: .10, exposure: 1.02 }); kok.append(perde);
     let ada = null, mod = [], olu = false, t8 = 0, t4 = 0, evre = 0, adim = 0, once = false; const p2 = {};
 
     async function preload() {
@@ -80,27 +81,29 @@ export default {
     /** Vakti yumuşak örtüyle değiştir */ function vakit(s) { perde.style.transition = 'opacity .35s'; perde.classList.remove('bye'); setTimeout(() => { if (olu) return; ada.gun.atla(s); setTimeout(() => { perde.style.transition = ''; perde.classList.add('bye'); }, 120); }, 380); }
     const isler = []; function dilim(fn) { isler.push(fn); }
 
+    /** Bir modülün hatası ötekileri ve çizimi durdurmasın; aynı hata bir kez yazılır */ const hata = (m, e) => { if (m._h !== e?.message) { m._h = e?.message; console.error('ada', m.id, e); } };
+
     // ───────── kare ─────────
     function kare(dt, gt) {
       const { ben, es, kamera, kumanda, dunya, gun, hud, arazi, ses } = ada, s = performance.now(); if (!once) { once = true; requestAnimationFrame(() => perde.classList.add('bye')); }
       const y = kumanda.yon(); let ix = y.x, iz = y.z; const ist = Math.hypot(ix, iz); ada.istek = ist; if (ist > .3 && ben.durum !== 'gez' && !ada.tir && !ada.inis && !ben.birlik && !ada.kilit) kalk(); if (ada.cek && ist < .3) { ix = ada.cek[0]; iz = ada.cek[1]; } if (ada.kilit) ix = iz = 0;
       ben.yuru(ix, iz, dt); const tr = ada.tir; if (tr) { const h0 = tr.L[tr.i], dx = h0[0] - ben.x, dy = h0[1] - ben.y, dz = h0[2] - ben.z, d = Math.hypot(dx, dy, dz), a = tr.hiz * dt; ben.hiz = tr.hiz; if (d <= a) { ben.x = h0[0]; ben.y = h0[1]; ben.z = h0[2]; if (++tr.i >= tr.L.length) { ada.tir = null; ben.hiz = 0; tr.fn?.(); hudAna(); } } else { ben.x += dx / d * a; ben.y += dy / d * a; ben.z += dz / d * a; } }
       if (!ben.birlik) ben.ciz(dt); else ben.c.update(dt); es.kare(dt); ben.yayinla(s);
-      for (let i = 0; i < mod.length; i++) mod[i].kare?.(dt, gt);
+      for (let i = 0; i < mod.length; i++) try { mod[i].kare?.(dt, gt); } catch (e) { hata(mod[i], e); }
       kamera.kare(dt, ben); p2.v = (p2.v ?? 1) + (dunya.gunesli(ben.x, ben.z) - (p2.v ?? 1)) * (1 - Math.exp(-8 * dt)); gun.kare(dt, ben.g.position, p2.v); const l = gun.lamba; if ((t8 += dt) > .125) { t8 = 0; hudAna(); let e = null, ed = 7; if (gun.gece > .05) for (const q of dunya.isik.L) { const d = Math.hypot(q.x - ben.x, q.z - ben.z); if (d < ed && Math.abs(q.y - ben.y) < 5) { ed = d; e = q; } } ada._l = e; }
       { const e = ada._l; if (e) { l.position.set(e.x, e.y - .2, e.z); } l.intensity += ((e ? 9 * gun.gece * (e.guc ?? 1) : 0) - l.intensity) * (1 - Math.exp(-5 * dt)); }
       if (ht > 0) { ht -= dt * 1.7; const k = clamp(ht); halka.scale.setScalar(1.5 - k * .5); halka.material.opacity = k * .9; halka.visible = ht > 0; }
       // adım sesi: yürüyüş evresinin yarım turlarında
       evre += dt * (ben.hiz > .3 && ben.durum === 'gez' ? ben.hiz / BOY * (ben.hiz > 2.8 ? .70 : 1.55) * 2 : 0); if (evre - adim > 1) { adim = evre | 0; evre = adim; const q = ben.y - arazi.toprak(ben.x, ben.z); ses.ayak(q > .06 ? 'tahta' : arazi.toprak(ben.x, ben.z) < 1.1 ? 'kum' : ben.x > 22 && ben.z > -13 && ben.z < 0 ? 'tas' : 'cim', clamp(ben.hiz / 4, .35, 1)); }
       ses.kare(dt, ben); dunya.kare(dt, ben, es, kamera.poz);
-      if ((t4 += dt) > .25) { t4 = 0; const e = gun.evre; hud.saat(e, gun.yagmur); for (let i = 0; i < mod.length; i++) mod[i].yavas?.(); if (ctx.partnerHere && !es.gizli) { const dx = es.x - ben.x, dz = es.z - ben.z; hud.es(ctx.partner.name, Math.hypot(dx, dz), -(Math.atan2(dx, dz) - kamera.yaw + Math.PI)); } else hud.es(null); if (ben.durum === 'gez' && ben.hiz < .05 && (p2.x !== ben.x || p2.z !== ben.z) && (p2.n = (p2.n || 0) + 1) > 16) { p2.n = 0; p2.x = ben.x; p2.z = ben.z; ada.kayit.yaz('son/' + ctx.role, [+ben.x.toFixed(1), +ben.z.toFixed(1)]); } }
+      if ((t4 += dt) > .25) { t4 = 0; const e = gun.evre; hud.saat(e, gun.yagmur); for (let i = 0; i < mod.length; i++) try { mod[i].yavas?.(); } catch (e) { hata(mod[i], e); } if (ctx.partnerHere && !es.gizli) { const dx = es.x - ben.x, dz = es.z - ben.z; hud.es(ctx.partner.name, Math.hypot(dx, dz), -(Math.atan2(dx, dz) - kamera.yaw + Math.PI)); } else hud.es(null); if (ben.durum === 'gez' && ben.hiz < .05 && (p2.x !== ben.x || p2.z !== ben.z) && (p2.n = (p2.n || 0) + 1) > 16) { p2.n = 0; p2.x = ben.x; p2.z = ben.z; ada.kayit.yaz('son/' + ctx.role, [+ben.x.toFixed(1), +ben.z.toFixed(1)]); } }
       if (isler.length) { const s1 = performance.now(); while (isler.length && performance.now() - s1 < 2) { try { isler.shift()(); } catch (e) { console.error(e); } } }
       stage.render(dt);
     }
 
     return {
       preload,
-      destroy() { olu = true; for (const m of mod) try { m.kapat?.(); } catch (e) { console.error(e); } mod = []; stage.dispose(); },
+      destroy() { olu = true; for (const m of mod) try { m.kapat?.(); } catch (e) { console.error(e); } mod = []; const gl = stage.renderer.getContext(), yz = ada ? [ada.ben, ada.es].flatMap(k => ['uFace', 'uIris'].map(u => k?.c.uniforms?.[u]?.value)) : []; stage.dispose(); /* yüz dokuları önbellekte yaşar ve kapanan ekran kartı bağlamını, o da bütün adayı bellekte tutar: bağ koparılır */ for (const t of yz) t?.dispose?.(); delete gl.shaderSource; ada = null; },
       /** Testler ve ölçüm: autoplay(true) → adayı dolaşır */
       get test() { return ada && { ada, autoplay(on, ...a) { return gezdir(ada, on, ...a); } }; },
     };

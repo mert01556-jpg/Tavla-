@@ -48,7 +48,7 @@ export function balikci(X, { tekne }) {
   const kp = new THREE.Vector3(), kb = new THREE.Vector3(); let kf = 44, kilk = true;
   /** Kadraj: atarken omuz üstü, balık gelince önden; ikisi arasında kesintisiz süzülür */
   function kadraj(dt = 0) {
-    const s = sin(D.yaw), c = cos(D.yaw); if (faz === 'tuttu') { const y = D.yaw + (yer === 'iskele' ? .06 : .42), k = 2.45; kp.set(ben.x + sin(y) * k, max(su + .55, ben.y + 1.12), ben.z + cos(y) * k); kb.set(ben.x + c * .1, ben.y + .60, ben.z - s * .1); kf = 42; }
+    const s = sin(D.yaw), c = cos(D.yaw); if (faz === 'tuttu') { const y = D.yaw + (yer === 'iskele' ? .06 : .42), k = 3.0; kp.set(ben.x + sin(y) * k, max(su + .55, ben.y + 1.12), ben.z + cos(y) * k); kb.set(ben.x + c * .1, ben.y + .66, ben.z - s * .1); kf = 42; }
     else { const h = faz === 'nisan' ? uzak : hypot(q.x - D.x, q.z - D.z), o = .6 + h * .06, k = 1.6 + h * .5; kp.set(D.x - s * 2.9 - c * 1.75, D.y + 3.7, D.z - c * 2.9 + s * 1.75); kb.set(D.x + sin(D.yaw + bak * .6) * k, su + .35 - o * .1, D.z + cos(D.yaw + bak * .6) * k); kf = 44; }
     const e = kilk ? 1 : ys(faz === 'tuttu' ? 5 : 4, dt); kilk = false; kad.poz.lerp(kp, e); kad.bak.lerp(kb, e); kad.fov += (kf - kad.fov) * e; return kad;
   }

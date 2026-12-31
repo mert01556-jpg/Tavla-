@@ -17,6 +17,6 @@ const E = {
 /** Döner: bu telefonda ilk kez taşınan eşya sayısı */
 export function esyaGocu(kayit) {
   const S = kayit.store, L = S.list('isl/i/'); let n = 0; if (!L.length) return 0;
-  for (const e of L) { const id = String(e.id).split('/').pop(), t = E[e.v?.t]; if (!t || !ESYA[t] || /^d-/.test(id) || kayit.enCok('goc/' + id, 0)) continue; kayit.enCokYaz('goc/' + id, 1); if (!kayit.al('esya/he' + id, null)) { kayit.yaz('esya/he' + id, { t }); n++; } }
+  for (const e of L) { const id = String(e.id).split('/').pop(), t = E[e.v?.t]; if (!t || !ESYA[t] || /^d-/.test(id) || kayit.enCok('goc/' + id, 0)) continue; kayit.enCokYaz('goc/' + id, 1); if (!kayit.al('esya/h-' + id, null)) { kayit.yaz('esya/h-' + id, { t }); n++; } }
   return n;
 }

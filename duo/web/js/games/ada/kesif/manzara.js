@@ -17,7 +17,7 @@ export function manzaraci(X) {
   const cizgi = () => { let o = 0; for (const id in YON_) { const v = gorulmus(id) ? .8 : 0, n = GORUNTU[id].yildiz.length * 6; for (let i = 0; i < n; i += 3) { cc[o++] = v; cc[o++] = v * .85; cc[o++] = v * .55; } } cz.geometry.attributes.color.needsUpdate = true; };
   const par = glowSprite({ color: '#ffe6a8', size: 7, opacity: .8 }), lamba = glowSprite({ color: '#ffe0a0', size: 1, opacity: 1, intensity: 2.2 }); par.visible = lamba.visible = false; lamba.position.set(FEN[0], FEN[1] + 8.75, FEN[2]); stage.scene.add(par, lamba);
   const gorulmus = id => kayit.say('kesif/gor/' + id) > 0, kad = { poz: new THREE.Vector3(), bak: new THREE.Vector3(), fov: 40 }, tut = X.h('div.ks-tut', { hidden: true }), mek = X.h('div.ks-mek'); X.kok.append(tut, mek); X.kok.querySelector('.ks-kip').before(mek); X.kok.querySelector('.ks-kip').before(tut);
-  function goruldu(id) { const y = !gorulmus(id); kayit.artir('kesif/gor/' + id); if (!y) return; const g = GORUNTU[id]; X.kart({ resim: g.yildiz ? null : id, ikon: g.yildiz ? 'yildiz' : null, ust: 'Yeni gördün!', ad: g.ad, alt: g.d, sn: 4 }); X.para(20); ctx.audio.sfx('star'); ctx.haptic.ok(); if (g.yildiz) cizgi(); }
+  function goruldu(id) { const y = !gorulmus(id); kayit.artir('kesif/gor/' + id); if (!y) return; const g = GORUNTU[id]; X.kart({ resim: g.yildiz ? null : id, ikon: g.yildiz ? 'yildiz' : null, ust: 'Yeni gördün!', ad: g.ad, alt: g.d, sn: 4 }); X.odul('gor-' + id, 20); ctx.audio.sfx('star'); ctx.haptic.ok(); if (g.yildiz) cizgi(); }
   // ───────── dürbün ─────────
   let db = null; const hedef = new THREE.Vector3(), yv2 = new THREE.Vector3();
   const nerede = id => { const g = GORUNTU[id]; if (g.yildiz) return gun.gece > .6 ? hedef.copy(yonu(id, 0, 0)).add(db ? kad.poz : ben.g.position) : null; if (g.gece === 0 && gun.gece > .7 || id === 'yunus') return null; const m = M[id]; if (!m?.visible) return null; hedef.copy(m.position); if (id === 'balon') hedef.y += 6.5; if (id === 'yelkenli') hedef.y += 5; if (id === 'balina') hedef.y += 1.4; return hedef; };
@@ -41,7 +41,7 @@ export function manzaraci(X) {
   const bal = X.ag('b_istavrit'); let fokT = 9, fokS = 0, bt = -1; const b0 = new THREE.Vector3();
   function besle() { if (bt >= 0) return; bt = 0; fokT = 0; b0.copy(ben.g.position); b0.y += .8; bal.visible = true; ctx.audio.sfx('swoosh', { vol: .4 }); }
   // ───────── yunuslar ─────────
-  let yt = 0, yb = 20, yk = 0; const yo = new THREE.Vector3();
+  let yt = 0, yb = 20, yk = 0, kalp1 = 0; const yo = new THREE.Vector3();
 
   return {
     M, durbunAc, get durbunda() { return !!db; }, get fenerde() { return !!fn; }, _: { get db() { return db; }, nerede, cik }, besle, fokYakin: b => bt < 0 && fokT > 8 && hypot(b.x - FOK[0], b.z - FOK[1]) < 9 && b.v < 2 && X.balikVar(), gorulmus,
@@ -72,4 +72,3 @@ export function manzaraci(X) {
     partner() {},
   };
 }
-let kalp1 = 0;

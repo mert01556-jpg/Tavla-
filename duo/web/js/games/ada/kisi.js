@@ -75,7 +75,7 @@ export function createBen(ctx, stage, arazi) {
 export function createEs(ctx, stage, arazi) {
   const K = ortak(ctx, stage, arazi, ctx.partnerRole), N_ = 16, T = new Float64Array(N_), V = new Float32Array(N_ * 5); let n = 0, bas = 0, gec = 140, ara = 50, son = 0, ilk = true, mod = 0; K.gizli = true; K.var = false; K.gecikme = () => gec;
   ctx.onState('k', a => {
-    if (!Array.isArray(a) || !Number.isFinite(a[0])) return; const t = a[0]; if (n && t <= T[(bas + n - 1) % N_]) return; const now = ctx.now(); if (son) { const d = clamp(now - son, 5, 400); ara += (d - ara) * .1; } son = now; const g = clamp(now - t, 0, 600), ist = clamp(g + ara * 1.25 + 18, 70, 420); gec += (ist - gec) * (ist > gec ? .25 : .03);
+    if (!Array.isArray(a) || !Number.isFinite(a[0])) return; const t = a[0]; if (n && t < T[(bas + n - 1) % N_] - 3000) n = 0; /* saat düzeldi: eski sıra geçersiz */ if (n && t <= T[(bas + n - 1) % N_]) return; const now = ctx.now(); if (son) { const d = clamp(now - son, 5, 400); ara += (d - ara) * .1; } son = now; const g = clamp(now - t, 0, 600), ist = clamp(g + ara * 1.25 + 18, 70, 420); gec += (ist - gec) * (ist > gec ? .25 : .03);
     if (n === N_) { bas = (bas + 1) % N_; n--; } const i = (bas + n++) % N_; T[i] = t; for (let k = 0; k < 5; k++) V[i * 5 + k] = +a[k + 1] || 0; if (ilk) { ilk = false; K.x = a[1]; K.y = a[2]; K.z = a[3]; K.yaw = a[4]; } K.var = true; K.esya = a[9] || null;
     const m = a[6]; if (m !== mod || m && a[7] !== K.poz) { mod = m; K.durum = m === 0 ? 'gez' : m === 1 ? 'otur' : m === 2 ? 'tirman' : 'poz'; K.poz = a[7]; K.oturak = a[8]; if (!K.birlik) K.c.play(m === 0 ? 'adaGez' : a[7], m === 1 ? { seat: a[8] / BOY, fade: .3 } : { fade: .25 }); }
   });
